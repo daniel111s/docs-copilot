@@ -106,9 +106,24 @@ If any step fails, fix it or report it. Do not report a task as done otherwise.
 
 ## Git
 
-- Commit message format: `[DC-X] - <type>: <short description>`
+Branches
+- Never commit to `main` directly. Every task gets its own branch: `DC-<X>-<short-name>`, e.g. `DC-2-ingestion`.
+- Always uppercase `DC`. After the number: lowercase words separated by hyphens.
+- `X` is the task number. A new task gets the next number. Check the last one with `git log --oneline -5` and `git branch -a`. If unsure whether something is a new task, ask.
+- Start every branch from an up-to-date `main`: `git switch main && git pull && git switch -c DC-<X>-<short-name>`.
+
+Commits
+- Format: `[DC-X] - <type>: <short description>`
   Example: `[DC-1] - chore: init project with uv, CLAUDE.md and SCOPE.md`
-- `X` is the task number. All commits for one task share the same number. A new task gets the next number. Check the last one with `git log --oneline -5`. If unsure whether something is a new task, ask.
 - `<type>`: feat, fix, test, docs, refactor, chore.
-- One logical change per commit. The description says why, not only what.
+- All commits on one branch use the same `DC-X` as the branch.
+- One logical change per commit. The description says why, not only what. English only.
 - Never commit generated files except `evals/reports/`.
+- Never commit `.env`, `.venv/`, `CLAUDE.local.md` or anything with secrets.
+
+Pull requests
+- Changes reach `main` only through a PR. Create it with `gh pr create`.
+- PR title uses the commit format: `[DC-X] - <type>: <short description>`.
+- PR description (English): what changed, why, how it was verified (commands run, eval results if retrieval, prompts or generation changed).
+- Merge with squash only, then delete the branch: `gh pr merge --squash --delete-branch`.
+- Do not merge a PR with failing checks. Do not merge without my OK.

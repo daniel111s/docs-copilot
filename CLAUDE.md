@@ -23,11 +23,14 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - `docker compose up -d`: local Postgres with pgvector
 - `uv run python -m docs_copilot.ingest --source data/raw`: ingest docs into the DB
 - `uv run uvicorn docs_copilot.api.main:app --reload`: run the API locally
-- `uv run pytest`: unit tests (no network, no paid APIs)
-- `uv run pytest -m llm`: tests that call real APIs. Ask before running
+- `uv run pytest`: unit tests (no network, no paid APIs). Tests marked `integration` and `llm` are deselected by default
+- `uv run pytest -m integration`: tests that need Postgres (`docker compose up -d` first)
+- `uv run pytest -m llm`: tests that call real APIs. Calls paid APIs, always ask before running
 - `uv run ruff check . && uv run ruff format .`: lint and format
+- `uv run ruff format --check .`: format check without changing files (used in CI and in the definition of done)
 - `uv run mypy src`: type check (strict)
-- `uv run python -m evals.run_evals --variant <vector|hybrid|hybrid_rerank>`: evals on the golden set. Calls paid APIs. Ask before running
+- `uv run pre-commit run --all-files`: run all pre-commit hooks on the whole repo
+- `uv run python -m evals.run_evals --variant <vector|hybrid|hybrid_rerank>`: evals on the golden set. Calls paid APIs, always ask before running
 
 ## Layout
 
@@ -39,6 +42,7 @@ src/docs_copilot/
   api/           # FastAPI app, request/response models
   config.py      # settings via pydantic-settings, env vars only
   telemetry.py   # OTel setup
+tests/           # pytest tests. Markers: integration (needs Postgres), llm (paid API)
 prompts/         # versioned prompt files: answer_v1.txt, judge_faithfulness_v1.txt, ...
 evals/
   golden/        # golden.jsonl, frozen
@@ -48,6 +52,13 @@ evals/
   reports/       # latest report per variant, committed
 docs/
   architecture.md, failure-modes.md, decisions.md
+data/
+  raw/           # downloaded docs, not in git, filled by a download script (pinned version)
+.github/workflows/  # ci.yml, evals.yml, deploy.yml
+.pre-commit-config.yaml
+.env.example     # variable names only, never real values
+Dockerfile
+docker-compose.yml  # local Postgres with pgvector (added in DC-3)
 ```
 
 ## How to work with me
@@ -63,6 +74,7 @@ docs/
 A task is done only when all of these pass:
 
 - `uv run ruff check .`
+- `uv run ruff format --check .`
 - `uv run mypy src`
 - `uv run pytest`
 - for changes to retrieval, prompts or generation: evals run and no metric drops below `evals/thresholds.yaml`, and no new per-question regressions without an explanation
@@ -77,9 +89,9 @@ If any step fails, fix it or report it. Do not report a task as done otherwise.
 - Prompts are versioned files. Never edit an existing prompt version, create `_v2`, `_v3` and switch the config.
 - Do not add dependencies without a short entry in docs/decisions.md (what, why, alternatives).
 - No secrets in code, config or tests. Secrets come only from env vars (`.env` locally, Secret Manager in the cloud). `.env` is never committed.
-- Unit tests never call the network or paid APIs. Mock with respx or fakes. Real API tests carry `@pytest.mark.llm`.
-- Ask before any command that calls paid APIs more than ~20 times (full eval runs, benchmarks).
-- Do not touch infra. If something needs a cloud change, describe it and I will do it in `ai-platform-infra`.
+- Unit tests never call the network or paid APIs. Mock with respx or fakes. Real API tests carry `@pytest.mark.llm`. Tests that need Postgres carry `@pytest.mark.integration`.
+- Always ask before running any command that calls a paid API: `pytest -m llm`, evals, benchmarks, scripts. No exceptions and no call-count threshold.
+- Do not touch cloud infra. In this repo you may create and change `Dockerfile` and `.github/workflows/*.yml` (including `deploy.yml`). You must not create or change cloud resources: no Terraform, no `gcloud` commands that change configuration. If something needs a cloud change, describe it and I will do it in `ai-platform-infra`.
 
 ## Code conventions
 
@@ -120,10 +132,11 @@ Commits
 - One logical change per commit. The description says why, not only what. English only.
 - Never commit generated files except `evals/reports/`.
 - Never commit `.env`, `.venv/`, `CLAUDE.local.md` or anything with secrets.
+- Do not add `Co-Authored-By` trailers to commit messages.
 
 Pull requests
 - Changes reach `main` only through a PR. Create it with `gh pr create`.
 - PR title uses the commit format: `[DC-X] - <type>: <short description>`.
-- PR description (English): what changed, why, how it was verified (commands run, eval results if retrieval, prompts or generation changed).
+- PR description (English): what changed, why, how it was verified (commands run, eval results if retrieval, prompts or generation changed). Do not add a "Generated with Claude Code" line.
 - Merge with squash only, then delete the branch: `gh pr merge --squash --delete-branch`.
 - Do not merge a PR with failing checks. Do not merge without my OK.

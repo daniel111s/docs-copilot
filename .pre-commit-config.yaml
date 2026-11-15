@@ -1,0 +1,25 @@
+# Local hooks call the tools through uv, so they use the project's own virtual environment
+# (same versions as `uv run` and CI). Slow checks are fine here: the repo is small.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check .
+        language: system
+        pass_filenames: false
+      - id: ruff-format-check
+        name: ruff format --check
+        entry: uv run ruff format --check .
+        language: system
+        pass_filenames: false
+      - id: mypy
+        name: mypy src
+        entry: uv run mypy src
+        language: system
+        pass_filenames: false
+      - id: pytest
+        name: pytest (without llm and integration)
+        entry: uv run pytest
+        language: system
+        pass_filenames: false

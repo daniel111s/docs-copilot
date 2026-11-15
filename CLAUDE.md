@@ -1,0 +1,114 @@
+# docs-copilot
+
+Production RAG over the Spring Boot 3.x reference docs, with hybrid search, reranking, cited answers, an eval gate in CI and a deploy to Google Cloud Run. The point of the project is measured quality, not features.
+
+Scope is fixed in SCOPE.md. Do not work outside it.
+[SCOPE.md](SCOPE.md)
+
+## Stack
+
+- Python 3.12, uv, FastAPI, pydantic v2, httpx
+- Postgres 16 + pgvector (vectors) + tsvector (full-text), via psycopg 3
+- Fusion: Reciprocal Rank Fusion (RRF)
+- Reranker: see docs/decisions.md for the local vs API choice
+- LLM: Anthropic SDK (claude-sonnet). Later routed through llm-gateway (separate repo)
+- Embeddings: provider set in config, see docs/decisions.md
+- Tracing: OpenTelemetry to Langfuse
+- Tests: pytest, respx for HTTP mocks. Lint and types: ruff, mypy (strict)
+- Infra lives in the separate repo `ai-platform-infra`. No Terraform in this repo
+
+## Commands
+
+- `uv sync`: install
+- `docker compose up -d`: local Postgres with pgvector
+- `uv run python -m docs_copilot.ingest --source data/raw`: ingest docs into the DB
+- `uv run uvicorn docs_copilot.api.main:app --reload`: run the API locally
+- `uv run pytest`: unit tests (no network, no paid APIs)
+- `uv run pytest -m llm`: tests that call real APIs. Ask before running
+- `uv run ruff check . && uv run ruff format .`: lint and format
+- `uv run mypy src`: type check (strict)
+- `uv run python -m evals.run_evals --variant <vector|hybrid|hybrid_rerank>`: evals on the golden set. Calls paid APIs. Ask before running
+
+## Layout
+
+```
+src/docs_copilot/
+  ingest/        # loading, heading-aware chunking, embedding, writing to DB
+  retrieval/     # vector, full-text, RRF fusion, reranker
+  generation/    # prompt building, LLM client, citation parsing
+  api/           # FastAPI app, request/response models
+  config.py      # settings via pydantic-settings, env vars only
+  telemetry.py   # OTel setup
+prompts/         # versioned prompt files: answer_v1.txt, judge_faithfulness_v1.txt, ...
+evals/
+  golden/        # golden.jsonl, frozen
+  thresholds.yaml
+  run_evals.py
+  bootstrap.py   # paired comparison with BCa CI, copied from my MSc thesis repo
+  reports/       # latest report per variant, committed
+docs/
+  architecture.md, failure-modes.md, decisions.md
+```
+
+## How to work with me
+
+1. Start every task with a short plan: files to touch, approach, how it will be verified. Wait for my OK before writing code.
+2. Write or update tests first, then the implementation.
+3. Keep diffs small. One concern per change.
+4. After a change, give me 3-5 bullets: what changed, why, and what I should check. I need to be able to explain every part of this code in an interview.
+5. When you are unsure about a library API or version, say so and check the docs instead of guessing.
+
+## Definition of done
+
+A task is done only when all of these pass:
+
+- `uv run ruff check .`
+- `uv run mypy src`
+- `uv run pytest`
+- for changes to retrieval, prompts or generation: evals run and no metric drops below `evals/thresholds.yaml`, and no new per-question regressions without an explanation
+
+If any step fails, fix it or report it. Do not report a task as done otherwise.
+
+## Hard rules
+
+- Never edit anything in `evals/golden/`. New cases go to a new file (`golden_v2.jsonl`) and only when I ask.
+- Never write golden examples or human labels for judge calibration. I write those myself.
+- Never change SCOPE.md or `evals/thresholds.yaml` without my explicit OK.
+- Prompts are versioned files. Never edit an existing prompt version, create `_v2`, `_v3` and switch the config.
+- Do not add dependencies without a short entry in docs/decisions.md (what, why, alternatives).
+- No secrets in code, config or tests. Secrets come only from env vars (`.env` locally, Secret Manager in the cloud). `.env` is never committed.
+- Unit tests never call the network or paid APIs. Mock with respx or fakes. Real API tests carry `@pytest.mark.llm`.
+- Ask before any command that calls paid APIs more than ~20 times (full eval runs, benchmarks).
+- Do not touch infra. If something needs a cloud change, describe it and I will do it in `ai-platform-infra`.
+
+## Code conventions
+
+- Type hints everywhere. No `Any` without a comment explaining why.
+- pydantic v2 models at the API boundary and for config. Plain dataclasses inside the pipeline are fine.
+- Async endpoints in FastAPI. HTTP calls via a shared `httpx.AsyncClient`.
+- Deterministic where possible: temperature 0 for the judge, fixed seeds in evals.
+- Every LLM call goes through `generation/llm_client.py` so tokens, cost and latency are recorded in one place.
+- Log with the standard `logging` module. Include `trace_id` once tracing is in.
+- Keep functions small and named after what they do. No clever one-liners in retrieval code.
+
+## Domain rules
+
+- Chunking: heading-aware, 400-800 tokens, ~10% overlap, never split code blocks or tables.
+- Retrieval variant is chosen by config: `vector`, `hybrid` (vector + full-text + RRF), `hybrid_rerank`.
+- Answers cite sources as `[1]`, `[2]` mapped to chunk ids. A cited id that was not in the context is a bug and must fail a test.
+- When the context does not contain the answer, the model says so. It does not answer from general knowledge.
+
+## Evals
+
+- Retrieval: recall@5, MRR. Answers: faithfulness and correctness from an LLM judge with a YAML rubric.
+- Results are stored per question, not only as averages. Compare with `evals/bootstrap.py` against the last report on `main`.
+- A report lists questions that got worse, even when the average improved.
+
+## Git
+
+- Commit message format: `[DC-X] - <type>: <short description>`
+  Example: `[DC-1] - chore: init project with uv, CLAUDE.md and SCOPE.md`
+- `X` is the task number. All commits for one task share the same number. A new task gets the next number. Check the last one with `git log --oneline -5`. If unsure whether something is a new task, ask.
+- `<type>`: feat, fix, test, docs, refactor, chore.
+- One logical change per commit. The description says why, not only what.
+- Never commit generated files except `evals/reports/`.

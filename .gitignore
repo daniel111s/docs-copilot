@@ -218,3 +218,5 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+CLAUDE.local.md
+/ai-engineer-portfolio-plan-v2.md

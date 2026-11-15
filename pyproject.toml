@@ -1,0 +1,17 @@
+[project]
+name = "docs-copilot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Daniel Siara", email = "dsiara@warsawdynamics.com" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+docs-copilot = "docs_copilot:main"
+
+[build-system]
+requires = ["uv_build>=0.9.26,<0.10.0"]
+build-backend = "uv_build"

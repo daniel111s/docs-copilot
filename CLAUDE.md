@@ -21,7 +21,8 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 
 - `uv sync`: install
 - `docker compose up -d`: local Postgres with pgvector
-- `uv run python -m docs_copilot.ingest --source data/raw`: ingest docs into the DB
+- `uv run python -m docs_copilot.ingest.download`: download the pinned reference docs (HTML from docs.spring.io) into `data/raw` with `manifest.json`. Network, free, about 1.5 min
+- `uv run python -m docs_copilot.ingest --source data/raw [--reset]`: parse, chunk and write the docs into the DB (`--reset` recreates the table)
 - `uv run uvicorn docs_copilot.api.main:app --reload`: run the API locally
 - `uv run pytest`: unit tests (no network, no paid APIs). Tests marked `integration` and `llm` are deselected by default
 - `uv run pytest -m integration`: tests that need Postgres (`docker compose up -d` first)
@@ -36,7 +37,8 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 
 ```
 src/docs_copilot/
-  ingest/        # loading, heading-aware chunking, embedding, writing to DB
+  ingest/        # download, HTML parsing, heading-aware chunking, embedding, writing to DB
+  db.py          # schema and chunk writes (psycopg)
   retrieval/     # vector, full-text, RRF fusion, reranker
   generation/    # prompt building, LLM client, citation parsing
   api/           # FastAPI app, request/response models
@@ -53,12 +55,12 @@ evals/
 docs/
   architecture.md, failure-modes.md, decisions.md
 data/
-  raw/           # downloaded docs, not in git, filled by a download script (pinned version)
+  raw/           # downloaded HTML pages + manifest.json (version, SHA-256 per page), not in git
 .github/workflows/  # ci.yml, evals.yml, deploy.yml
 .pre-commit-config.yaml
 .env.example     # variable names only, never real values
 Dockerfile
-docker-compose.yml  # local Postgres with pgvector (added in DC-3)
+docker-compose.yml  # local Postgres with pgvector
 ```
 
 ## How to work with me

@@ -222,3 +222,7 @@ CLAUDE.local.md
 /ai-engineer-portfolio-plan-v2.md
 .claude/worktrees/
 .idea/
+.DS_Store
+
+# Downloaded documentation, rebuilt by the download script (see CLAUDE.md)
+data/raw/

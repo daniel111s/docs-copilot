@@ -130,3 +130,9 @@ def test_one_batch_cannot_be_larger_than_the_tokens_allowed_per_minute(
 
     with pytest.raises(ValidationError, match="embedding_max_batch_tokens"):
         make_settings()
+
+
+def test_retrieval_returns_five_chunks_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+
+    assert make_settings().retrieval_top_k == 5

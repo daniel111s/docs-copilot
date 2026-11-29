@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     tokenizer_sha256: str = "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
     tokenizer_path: Path = Path("data/tokenizer/voyage-4-lite.json")
 
+    # Retrieval: how many chunks go to the model as context.
+    retrieval_top_k: int = Field(default=5, gt=0)
+
     # Embeddings (Voyage AI). The key is optional here because only the embedding step needs it;
     # SecretStr keeps it out of logs and repr().
     voyage_api_key: SecretStr | None = None

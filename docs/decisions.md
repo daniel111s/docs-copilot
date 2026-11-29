@@ -29,9 +29,11 @@ in the production image.
 
 ## Database driver and settings (DC-3)
 
-**What:** `psycopg[binary]` (PostgreSQL driver, version 3) and `pydantic-settings`
-(typed settings read from environment variables and `.env`). Both are runtime dependencies.
-`pydantic` itself comes in through `pydantic-settings`.
+**What:** `psycopg[binary]` (PostgreSQL driver, version 3), `pydantic-settings`
+(typed settings read from environment variables and `.env`) and `pydantic` (validation).
+All three are runtime dependencies. `pydantic` is also pulled in by `pydantic-settings`, but
+`config.py` imports it directly, so it is declared directly too instead of relying on a
+transitive dependency.
 
 **Why:**
 - psycopg 3 is the driver named in the stack. One library covers both the plain blocking API

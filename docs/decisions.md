@@ -26,3 +26,26 @@ in the production image.
 - responses or pytest-httpx instead of respx: respx is built for httpx, which is our HTTP client.
 - Plain git hooks or lefthook instead of pre-commit: pre-commit is the common standard
   and its config is a single readable YAML file.
+
+## Database driver and settings (DC-3)
+
+**What:** `psycopg[binary]` (PostgreSQL driver, version 3) and `pydantic-settings`
+(typed settings read from environment variables and `.env`). Both are runtime dependencies.
+`pydantic` itself comes in through `pydantic-settings`.
+
+**Why:**
+- psycopg 3 is the driver named in the stack. One library covers both the plain blocking API
+  (used by the ingestion CLI, which is a batch job) and the async API (used later by the FastAPI app).
+- The `binary` extra ships a prebuilt client library, so installing needs no C compiler and
+  no system `libpq`. That keeps `uv sync` working the same on a laptop, in CI and in the container.
+- pydantic-settings turns environment variables into a typed object that is validated once at
+  startup. A missing or malformed variable fails immediately with a clear message, not deep
+  inside a query. It also reads `.env` locally, so no secret lives in code.
+
+**Alternatives considered:**
+- psycopg2: older generation, no built-in async support.
+- asyncpg: fast, but async only and with its own API, so the ingestion CLI would need an event loop.
+- SQLAlchemy: a large ORM layer. The schema is one table and the queries (vector search, full-text,
+  RRF) are easier to read and explain as plain SQL.
+- `os.environ` plus `python-dotenv` by hand: no validation or types, every module would parse
+  strings on its own.

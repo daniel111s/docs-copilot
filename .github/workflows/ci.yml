@@ -23,3 +23,30 @@ jobs:
       - run: uv run mypy src
       # Markers llm and integration are deselected by default (see pyproject.toml).
       - run: uv run pytest
+
+  integration:
+    runs-on: ubuntu-latest
+    # Same image as docker-compose.yml. The container lives only for this job and is not
+    # reachable from outside, so the password below is a throwaway value, not a secret.
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: docs_copilot
+          POSTGRES_PASSWORD: ci-only-throwaway
+          POSTGRES_DB: docs_copilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U docs_copilot -d docs_copilot"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://docs_copilot:ci-only-throwaway@localhost:5432/docs_copilot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - run: uv sync --locked
+      # Tests marked integration need Postgres. They create and drop their own test database.
+      - run: uv run pytest -m integration

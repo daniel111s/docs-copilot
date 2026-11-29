@@ -1,20 +1,29 @@
-"""Ingestion pipeline: downloaded HTML files -> parsed blocks -> chunks -> rows in Postgres.
+"""Ingestion pipeline: HTML files -> parsed blocks -> chunks -> embeddings -> rows in Postgres.
 
-Every step before the database write is a plain function without side effects, so it can be
-tested without a database. Only `ingest` touches Postgres.
+Parsing and chunking are plain functions without side effects, so they are tested without a
+database. Embeddings come from the cache when the same text was embedded before, and only new
+texts go to the embedding API.
 """
 
 import json
 import statistics
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import psycopg
 from psycopg.rows import TupleRow
 
-from docs_copilot.db import ChunkRecord, apply_schema, replace_chunks
-from docs_copilot.ingest.chunker import chunk_page
+from docs_copilot.db import (
+    ChunkRecord,
+    apply_schema,
+    content_hash,
+    load_cached_embeddings,
+    replace_chunks,
+    save_cached_embeddings,
+)
+from docs_copilot.embeddings import Embedder, InputType
+from docs_copilot.ingest.chunker import TokenCounter, chunk_page
 from docs_copilot.ingest.download import (
     MANIFEST_FILE,
     Manifest,
@@ -40,6 +49,8 @@ class IngestStats:
     max_tokens: int
     below_min: int  # chunks smaller than the configured minimum
     above_max: int  # chunks larger than the configured maximum (oversized code or tables)
+    embedded_now: int = 0  # distinct texts sent to the embedding API in this run
+    from_cache: int = 0  # distinct texts whose vectors came from the cache
 
 
 def load_manifest(source_dir: Path, expected_version: str) -> Manifest:
@@ -81,13 +92,18 @@ def build_records(
     min_tokens: int,
     max_tokens: int,
     overlap_ratio: float,
+    count_tokens: TokenCounter,
 ) -> list[ChunkRecord]:
     """Parse and chunk every page. Pages go in path order, so the result is always the same."""
     records: list[ChunkRecord] = []
     for page in sorted(manifest.pages, key=lambda p: p.path):
         parsed = parse_page(read_verified_page(source_dir, page))
         chunks = chunk_page(
-            parsed, min_tokens=min_tokens, max_tokens=max_tokens, overlap_ratio=overlap_ratio
+            parsed,
+            min_tokens=min_tokens,
+            max_tokens=max_tokens,
+            overlap_ratio=overlap_ratio,
+            count_tokens=count_tokens,
         )
         records.extend(
             ChunkRecord(
@@ -121,6 +137,36 @@ def summarize(
     )
 
 
+def embed_with_cache(
+    connection: psycopg.Connection[TupleRow],
+    texts: Sequence[str],
+    embedder: Embedder,
+    *,
+    model: str,
+    dimensions: int,
+) -> tuple[list[list[float]], int, int]:
+    """Vectors for `texts` in the same order, plus how many distinct texts were embedded now
+    and how many came from the cache.
+
+    Texts are keyed by their SHA-256, so an unchanged chunk is never paid for twice, even after
+    --reset or a change in chunking that leaves its text the same. New vectors are saved to the
+    cache before the chunks are written, so a later failure does not lose them.
+    """
+    hashes = [content_hash(text) for text in texts]
+    text_by_hash = dict(zip(hashes, texts, strict=True))  # duplicates collapse into one entry
+    cached = load_cached_embeddings(
+        connection, list(text_by_hash), model=model, dimensions=dimensions
+    )
+    missing = [text_hash for text_hash in text_by_hash if text_hash not in cached]
+    new_vectors: dict[str, list[float]] = {}
+    if missing:
+        vectors = embedder.embed([text_by_hash[h] for h in missing], InputType.DOCUMENT)
+        new_vectors = dict(zip(missing, vectors, strict=True))
+        save_cached_embeddings(connection, new_vectors, model=model, dimensions=dimensions)
+    all_vectors = cached | new_vectors
+    return [all_vectors[text_hash] for text_hash in hashes], len(missing), len(cached)
+
+
 def ingest(
     connection: psycopg.Connection[TupleRow],
     source_dir: Path,
@@ -129,12 +175,16 @@ def ingest(
     min_tokens: int,
     max_tokens: int,
     overlap_ratio: float,
+    count_tokens: TokenCounter,
+    embedder: Embedder,
+    embedding_model: str,
+    embedding_dimensions: int,
     reset: bool = False,
 ) -> IngestStats:
     """Run the whole pipeline and replace the chunks of this corpus version in the database.
 
-    All files are read and chunked before the database is touched, so a broken file never
-    leaves a half-written index behind.
+    All files are read, chunked and embedded before the chunks table changes, so a broken file
+    or a failed API call never leaves a half-written index behind.
     """
     manifest = load_manifest(source_dir, expected_version)
     records = build_records(
@@ -143,9 +193,18 @@ def ingest(
         min_tokens=min_tokens,
         max_tokens=max_tokens,
         overlap_ratio=overlap_ratio,
+        count_tokens=count_tokens,
     )
-    apply_schema(connection, reset=reset)
-    replace_chunks(connection, manifest.spring_boot_version, records)
-    return summarize(
+    apply_schema(connection, dimensions=embedding_dimensions, reset=reset)
+    vectors, embedded_now, from_cache = embed_with_cache(
+        connection,
+        [record.content for record in records],
+        embedder,
+        model=embedding_model,
+        dimensions=embedding_dimensions,
+    )
+    replace_chunks(connection, manifest.spring_boot_version, records, vectors)
+    stats = summarize(
         records, pages=len(manifest.pages), min_tokens=min_tokens, max_tokens=max_tokens
     )
+    return replace(stats, embedded_now=embedded_now, from_cache=from_cache)

@@ -90,6 +90,13 @@ the last chunk of a page. Example, 74 tokens:
 `features/external-config.html`, "Working With YAML > Directly Loading YAML" (two short
 paragraphs about `YamlPropertiesFactoryBean` and `YamlMapFactoryBean`).
 
+**Update (DC-4), counted with the real voyage-4-lite tokenizer:** the 4-characters-per-token
+estimate overcounted (example sentence: 13 estimated, 9 real tokens). With real counts the corpus
+is 192,162 tokens in 510 chunks, median 370 tokens, and 271 chunks (53%) are below 400 (76 below
+100). 6 are above 800 (large tables). No code block or table is split. The same text is now
+fewer tokens, so more sections fall under the minimum. This makes the eval comparison below
+more important, not less.
+
 **Decision:** keep the rule "a new h2 always starts a new chunk" for now.
 
 **Why:**
@@ -101,3 +108,43 @@ paragraphs about `YamlPropertiesFactoryBean` and `YamlMapFactoryBean`).
 
 **Alternative:** merge consecutive short h2 sections until the chunk reaches min_tokens.
 Fewer small chunks, but chunks that cover two topics.
+
+## Embeddings: Voyage AI voyage-4-lite over the REST API (DC-4)
+
+**What:** chunks are embedded with Voyage AI `voyage-4-lite` (1024 dimensions, 32,000-token
+context, `input_type="document"` for chunks and `"query"` for questions). Calls go straight to
+`POST https://api.voyageai.com/v1/embeddings` with the shared `httpx` client. Tokens are counted
+with the model's own tokenizer (`tokenizer.json` from Hugging Face `MongoDB/voyage-4-lite`) through
+the `tokenizers` library.
+
+**Why an API and not a local model:** this is how most production RAG systems work, and it brings
+the operational questions that matter (cost per query, batching, rate limits, retries, caching,
+re-embedding after a model change). It also keeps the Cloud Run image small: no model weights,
+no CPU inference.
+
+**Why Voyage and not OpenAI `text-embedding-3-small`:** both cost $0.02 per 1M tokens and both
+fit the largest chunk (about 1,200 tokens). Voyage gives 200M free tokens per account and bills
+monthly for usage, while OpenAI needs a $5 prepayment. The whole corpus is about 250K tokens, so
+the free tier covers the project. Voyage is also the provider the Anthropic docs point to, and its
+`input_type` (separate query and document embeddings) is built for retrieval.
+
+**Why plain httpx and not the `voyageai` SDK:** the SDK pulls in requests, aiohttp, numpy, pillow
+and langchain-text-splitters and does not use httpx, so respx could not mock it in tests. The
+REST call is one request; retries with exponential backoff on 429 and 5xx are written and tested
+here.
+
+**Settings that matter:**
+- `truncation=false`: the API truncates over-long inputs silently by default. An error is better
+  than an embedding of half a chunk.
+- The tokenizer file is downloaded with the corpus and pinned by its SHA-256, so ingestion works
+  offline and always counts tokens the same way.
+
+**Cost of the `tokenizers` dependency:** it also installs `huggingface-hub` and a few helpers
+(fsspec, tqdm, hf-xet). Only `Tokenizer.from_file` is used, with no calls to Hugging Face.
+
+**Alternatives considered:**
+- OpenAI `text-embedding-3-small`: the most widely known model, same price, but prepaid credits.
+- A local model (for example `bge-m3`): free and private, but a much larger image and CPU
+  inference on Cloud Run. Small local models (512-token limit) would truncate our chunks.
+- Approximate token counts (4 characters per token): no dependency, but chunk sizes would not
+  match what the model sees.

@@ -13,11 +13,13 @@ from docs_copilot.ingest.download import (
     UnsafePathError,
     VersionMismatchError,
     download_corpus,
+    download_tokenizer,
     page_file_name,
     reference_page_urls,
     reference_url_for,
     safe_path,
 )
+from docs_copilot.ingest.tokens import ChecksumMismatchError
 
 REFERENCE = "https://docs.spring.io/spring-boot/3.5/reference/"
 
@@ -132,3 +134,33 @@ def test_sitemap_with_a_traversal_url_stops_before_any_page_request(tmp_path: Pa
         download_corpus(client, "v3.5.16", tmp_path, sleep=lambda _: None)
 
     assert list(tmp_path.iterdir()) == []
+
+
+TOKENIZER_URL = "https://huggingface.co/MongoDB/voyage-4-lite/resolve/abc123/tokenizer.json"
+TOKENIZER_BYTES = b'{"version": "1.0"}'
+
+
+@respx.mock
+def test_tokenizer_is_saved_when_the_checksum_matches(tmp_path: Path) -> None:
+    respx.get(TOKENIZER_URL).respond(content=TOKENIZER_BYTES)
+    target = tmp_path / "tokenizer" / "voyage-4-lite.json"
+
+    with httpx.Client() as client:
+        download_tokenizer(
+            client, TOKENIZER_URL, hashlib.sha256(TOKENIZER_BYTES).hexdigest(), target
+        )
+
+    assert target.read_bytes() == TOKENIZER_BYTES
+
+
+@respx.mock
+def test_tokenizer_with_another_checksum_is_not_saved(tmp_path: Path) -> None:
+    respx.get(TOKENIZER_URL).respond(content=b"a different file")
+    target = tmp_path / "voyage-4-lite.json"
+
+    with httpx.Client() as client, pytest.raises(ChecksumMismatchError):
+        download_tokenizer(
+            client, TOKENIZER_URL, hashlib.sha256(TOKENIZER_BYTES).hexdigest(), target
+        )
+
+    assert not target.exists()

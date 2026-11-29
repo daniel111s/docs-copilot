@@ -12,7 +12,7 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - Fusion: Reciprocal Rank Fusion (RRF)
 - Reranker: see docs/decisions.md for the local vs API choice
 - LLM: Anthropic SDK (claude-sonnet). Later routed through llm-gateway (separate repo)
-- Embeddings: provider set in config, see docs/decisions.md
+- Embeddings: Voyage AI `voyage-4-lite` (1024 dims) over plain httpx, cached in Postgres by text hash. See docs/decisions.md
 - Tracing: OpenTelemetry to Langfuse
 - Tests: pytest, respx for HTTP mocks. Lint and types: ruff, mypy (strict)
 - Infra lives in the separate repo `ai-platform-infra`. No Terraform in this repo
@@ -21,8 +21,8 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 
 - `uv sync`: install
 - `docker compose up -d`: local Postgres with pgvector
-- `uv run python -m docs_copilot.ingest.download`: download the pinned reference docs (HTML from docs.spring.io) into `data/raw` with `manifest.json`. Network, free, about 1.5 min
-- `uv run python -m docs_copilot.ingest --source data/raw [--reset]`: parse, chunk and write the docs into the DB (`--reset` recreates the table)
+- `uv run python -m docs_copilot.ingest.download [--tokenizer-only]`: download the pinned reference docs (HTML from docs.spring.io) into `data/raw` with `manifest.json`, and the embedding model's tokenizer into `data/tokenizer`. Network, free, about 1.5 min
+- `uv run python -m docs_copilot.ingest --source data/raw [--reset]`: parse, chunk, embed and write the docs into the DB (`--reset` recreates the chunks table, the embedding cache stays). Sends texts that are not in the cache to the Voyage API (needs `VOYAGE_API_KEY`), so always ask before running
 - `uv run uvicorn docs_copilot.api.main:app --reload`: run the API locally
 - `uv run pytest`: unit tests (no network, no paid APIs). Tests marked `integration` and `llm` are deselected by default
 - `uv run pytest -m integration`: tests that need Postgres (`docker compose up -d` first)
@@ -38,7 +38,8 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 ```
 src/docs_copilot/
   ingest/        # download, HTML parsing, heading-aware chunking, embedding, writing to DB
-  db.py          # schema and chunk writes (psycopg)
+  db.py          # schema, chunk writes and embedding cache (psycopg)
+  embeddings.py  # Voyage client: batching, rate limiting, retries
   retrieval/     # vector, full-text, RRF fusion, reranker
   generation/    # prompt building, LLM client, citation parsing
   api/           # FastAPI app, request/response models
@@ -56,6 +57,7 @@ docs/
   architecture.md, failure-modes.md, decisions.md
 data/
   raw/           # downloaded HTML pages + manifest.json (version, SHA-256 per page), not in git
+  tokenizer/     # embedding model tokenizer, pinned by SHA-256 in config.py, not in git
 .github/workflows/  # ci.yml, evals.yml, deploy.yml
 .pre-commit-config.yaml
 .env.example     # variable names only, never real values

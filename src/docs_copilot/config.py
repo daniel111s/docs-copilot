@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,41 @@ class Settings(BaseSettings):
     chunk_min_tokens: int = Field(default=400, gt=0)
     chunk_max_tokens: int = Field(default=800, gt=0)
     chunk_overlap_ratio: float = Field(default=0.10, ge=0, lt=0.5)
+
+    # Tokenizer of the embedding model, pinned to one Hugging Face revision and one file checksum,
+    # so chunk sizes are counted the way the model counts them, the same way on every run.
+    tokenizer_url: str = (
+        "https://huggingface.co/MongoDB/voyage-4-lite/resolve/"
+        "0335ddf7698395712e3220733b4079006951cfef/tokenizer.json"
+    )
+    tokenizer_sha256: str = "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+    tokenizer_path: Path = Path("data/tokenizer/voyage-4-lite.json")
+
+    # Embeddings (Voyage AI). The key is optional here because only the embedding step needs it;
+    # SecretStr keeps it out of logs and repr().
+    voyage_api_key: SecretStr | None = None
+    embedding_url: str = "https://api.voyageai.com/v1/embeddings"
+    embedding_model: str = "voyage-4-lite"
+    embedding_dimensions: int = 1024
+    embedding_price_per_million_tokens: float = 0.02  # USD, used only to log the cost
+
+    # Request limits. Defaults fit a Voyage account with a payment method (Tier 1: 2000 requests
+    # and 16M tokens per minute). Without a card the dashboard showed 3 requests and 10,000 tokens
+    # per minute: set EMBEDDING_REQUESTS_PER_MINUTE=3, EMBEDDING_TOKENS_PER_MINUTE=10000 and
+    # EMBEDDING_MAX_BATCH_TOKENS=10000.
+    # The API itself allows at most 1000 texts and 1M tokens per request for voyage-4-lite.
+    embedding_max_batch_texts: int = Field(default=128, gt=0, le=1000)
+    embedding_max_batch_tokens: int = Field(default=100_000, gt=0, le=1_000_000)
+    embedding_requests_per_minute: int = Field(default=2000, gt=0)
+    embedding_tokens_per_minute: int = Field(default=16_000_000, gt=0)
+
+    @model_validator(mode="after")
+    def check_embedding_batch_fits_the_minute(self) -> Self:
+        if self.embedding_max_batch_tokens > self.embedding_tokens_per_minute:
+            raise ValueError(
+                "embedding_max_batch_tokens must not exceed embedding_tokens_per_minute"
+            )
+        return self
 
     @model_validator(mode="after")
     def check_chunk_sizes(self) -> Self:

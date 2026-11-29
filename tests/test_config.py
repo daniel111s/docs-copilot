@@ -16,6 +16,11 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "CHUNK_MIN_TOKENS",
         "CHUNK_MAX_TOKENS",
         "CHUNK_OVERLAP_RATIO",
+        "VOYAGE_API_KEY",
+        "EMBEDDING_MAX_BATCH_TOKENS",
+        "EMBEDDING_REQUESTS_PER_MINUTE",
+        "EMBEDDING_TOKENS_PER_MINUTE",
+        "EMBEDDING_MAX_BATCH_TEXTS",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -68,4 +73,60 @@ def test_overlap_ratio_must_be_small(monkeypatch: pytest.MonkeyPatch, ratio: str
     monkeypatch.setenv("CHUNK_OVERLAP_RATIO", ratio)
 
     with pytest.raises(ValidationError, match="chunk_overlap_ratio"):
+        make_settings()
+
+
+def test_embedding_defaults_match_voyage_4_lite(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+
+    settings = make_settings()
+
+    assert settings.embedding_model == "voyage-4-lite"
+    assert settings.embedding_dimensions == 1024
+    assert settings.voyage_api_key is None  # only needed when embeddings are computed
+
+
+def test_api_key_is_hidden_when_settings_are_printed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("VOYAGE_API_KEY", "pa-secret-value")
+
+    settings = make_settings()
+
+    assert "pa-secret-value" not in repr(settings)
+    assert settings.voyage_api_key is not None
+    assert settings.voyage_api_key.get_secret_value() == "pa-secret-value"
+
+
+def test_rate_limits_can_be_lowered_for_an_account_without_a_card(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("EMBEDDING_MAX_BATCH_TOKENS", "10000")
+    monkeypatch.setenv("EMBEDDING_REQUESTS_PER_MINUTE", "3")
+
+    settings = make_settings()
+
+    assert (settings.embedding_max_batch_tokens, settings.embedding_requests_per_minute) == (
+        10000,
+        3,
+    )
+
+
+def test_batch_size_cannot_exceed_the_api_limit_of_1000_texts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("EMBEDDING_MAX_BATCH_TEXTS", "1001")
+
+    with pytest.raises(ValidationError, match="embedding_max_batch_texts"):
+        make_settings()
+
+
+def test_one_batch_cannot_be_larger_than_the_tokens_allowed_per_minute(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("EMBEDDING_TOKENS_PER_MINUTE", "10000")  # batch default is 100,000
+
+    with pytest.raises(ValidationError, match="embedding_max_batch_tokens"):
         make_settings()

@@ -51,3 +51,33 @@ transitive dependency.
   RRF) are easier to read and explain as plain SQL.
 - `os.environ` plus `python-dotenv` by hand: no validation or types, every module would parse
   strings on its own.
+
+## Corpus source: published HTML from docs.spring.io (DC-3)
+
+**What:** the corpus is the rendered reference documentation from
+`https://docs.spring.io/spring-boot/3.5/reference/` (83 pages listed in the site's sitemap),
+downloaded with `httpx` and parsed with `beautifulsoup4` using Python's built-in `html.parser`.
+`httpx` is a runtime dependency here (it was only a dev dependency through respx before) and is
+also the HTTP client the rest of the stack uses.
+
+**Why:**
+- The source files in the Spring Boot repository are AsciiDoc built with Antora. Antora-specific
+  macros (`javadoc:`, module `xref:`s, attributes from `antora.yml`) are only resolved by the full
+  Antora build. The published HTML is the output of that build, so the text is already clean.
+- In HTML, code blocks (`<pre>`), tables (`<table>`) and headings (`<h2>`...) are separate
+  elements, which makes "never split code blocks or tables" straightforward.
+- Every chunk can keep the URL of its page, so citations can link to the official docs.
+- Writing an AsciiDoc parser adds no value for this project's goal (measured RAG quality).
+
+**Pinning trade-off:** docs.spring.io only serves the minor line (`/3.5/`); `/3.5.16/` redirects to
+it. The download script therefore checks the version on every page (the "Edit this page" link
+points to the `v3.5.16` git tag) and refuses to continue on any other version. It also writes a
+manifest with URL, download time and SHA-256 per page, and ingestion verifies those checksums.
+
+**Alternatives considered:**
+- Own AsciiDoc parser over the git sources: exact tag pinning, but a lot of parsing code with no
+  AI engineering value, and Antora macros would still need handling.
+- Asciidoctor (Ruby or Node): adds a non-Python runtime to development, CI and the image, does not
+  resolve Antora macros on its own, and its HTML output would still need parsing.
+- `selectolax` or `lxml` instead of BeautifulSoup: faster, but speed does not matter for 83 pages,
+  and BeautifulSoup is the most widely known API.

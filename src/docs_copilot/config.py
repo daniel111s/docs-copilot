@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -33,6 +33,19 @@ class Settings(BaseSettings):
     )
     tokenizer_sha256: str = "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
     tokenizer_path: Path = Path("data/tokenizer/voyage-4-lite.json")
+
+    # Answer generation. LLM_PROVIDER picks the client in generation/llm_client.py.
+    # Prices are list prices used only to log a cost; the Gemini free tier itself costs nothing.
+    llm_provider: Literal["gemini", "anthropic"] = "gemini"
+    gemini_api_key: SecretStr | None = None
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    llm_model: str = "gemini-3.5-flash-lite"
+    llm_thinking_level: str = (
+        "MINIMAL"  # Gemini 3+: little to no thinking, answers come from context
+    )
+    llm_max_output_tokens: int = Field(default=1024, gt=0)
+    llm_price_input_per_million: float = 0.30
+    llm_price_output_per_million: float = 2.50
 
     # Retrieval: how many chunks go to the model as context.
     retrieval_top_k: int = Field(default=5, gt=0)

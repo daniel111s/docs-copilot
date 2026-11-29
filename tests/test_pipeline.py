@@ -1,17 +1,20 @@
 """Ingestion pipeline tests: manifest checks and the path from HTML files to chunk records."""
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import psycopg
 import pytest
 from psycopg.rows import TupleRow
 
-from docs_copilot.db import ChunkRecord
+from docs_copilot.db import ChunkRecord, apply_schema
+from docs_copilot.embeddings import InputType
 from docs_copilot.ingest.download import MANIFEST_FILE, UnsafePathError, sha256_of
 from docs_copilot.ingest.pipeline import (
     ManifestError,
     build_records,
+    embed_with_cache,
     ingest,
     load_manifest,
     summarize,
@@ -140,14 +143,68 @@ def test_summary_counts_chunks_outside_the_size_range() -> None:
     assert (stats.below_min, stats.above_max) == (1, 1)
 
 
+class FakeEmbedder:
+    """Stands in for Voyage: a 3-number vector per text, and a record of every call."""
+
+    def __init__(self) -> None:
+        self.calls: list[list[str]] = []
+
+    def embed(self, texts: Sequence[str], input_type: InputType) -> list[list[float]]:
+        self.calls.append(list(texts))
+        return [[float(len(text)), 1.0, 0.5] for text in texts]
+
+
+EMBEDDING = {"embedding_model": "fake-model", "embedding_dimensions": 3}
+
+
+def fresh_tables(connection: psycopg.Connection[TupleRow]) -> None:
+    connection.execute("DROP TABLE IF EXISTS chunks, embedding_cache")
+    connection.commit()
+
+
 @pytest.mark.integration
 def test_ingest_writes_all_records_and_can_run_twice(
     tmp_path: Path, db_connection: psycopg.Connection[TupleRow]
 ) -> None:
+    fresh_tables(db_connection)
     write_corpus(tmp_path, PAGES)
+    embedder = FakeEmbedder()
 
-    ingest(db_connection, tmp_path, expected_version=VERSION, reset=True, **CHUNKING)
-    stats = ingest(db_connection, tmp_path, expected_version=VERSION, **CHUNKING)
+    first = ingest(
+        db_connection,
+        tmp_path,
+        expected_version=VERSION,
+        embedder=embedder,
+        reset=True,
+        **EMBEDDING,
+        **CHUNKING,
+    )
+    second = ingest(
+        db_connection,
+        tmp_path,
+        expected_version=VERSION,
+        embedder=embedder,
+        **EMBEDDING,
+        **CHUNKING,
+    )
 
     row = db_connection.execute("SELECT count(*) FROM chunks").fetchone()
-    assert row is not None and row[0] == stats.chunks == 3
+    assert row is not None and row[0] == second.chunks == 3
+    assert (first.embedded_now, first.from_cache) == (3, 0)
+    assert (second.embedded_now, second.from_cache) == (0, 3)  # the cache saves every API call
+    assert len(embedder.calls) == 1
+
+
+@pytest.mark.integration
+def test_identical_texts_are_embedded_once(db_connection: psycopg.Connection[TupleRow]) -> None:
+    fresh_tables(db_connection)
+    apply_schema(db_connection, dimensions=3)
+    embedder = FakeEmbedder()
+
+    vectors, embedded_now, from_cache = embed_with_cache(
+        db_connection, ["same", "other", "same"], embedder, model="fake-model", dimensions=3
+    )
+
+    assert embedder.calls == [["same", "other"]]
+    assert vectors[0] == vectors[2]
+    assert (embedded_now, from_cache) == (2, 0)

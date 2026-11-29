@@ -1,0 +1,22 @@
+# Local Postgres 16 with the pgvector extension. Credentials come from .env (never committed).
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    ports:
+      # Bound to localhost only, the database is not reachable from the network.
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-docs_copilot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-docs_copilot}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # $$ keeps the variable for the container shell instead of expanding it in compose.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

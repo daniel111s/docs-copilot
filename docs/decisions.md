@@ -81,3 +81,23 @@ manifest with URL, download time and SHA-256 per page, and ingestion verifies th
   resolve Antora macros on its own, and its HTML output would still need parsing.
 - `selectolax` or `lxml` instead of BeautifulSoup: faster, but speed does not matter for 83 pages,
   and BeautifulSoup is the most widely known API.
+
+## Small chunks: keep h2 boundaries, decide with evals (DC-3)
+
+**Problem:** on the full corpus, 245 of 561 chunks (44%) are below the 400-token minimum
+(57 below 100). 182 of them are small because the next h2 section starts a new chunk, 56 are
+the last chunk of a page. Example, 74 tokens:
+`features/external-config.html`, "Working With YAML > Directly Loading YAML" (two short
+paragraphs about `YamlPropertiesFactoryBean` and `YamlMapFactoryBean`).
+
+**Decision:** keep the rule "a new h2 always starts a new chunk" for now.
+
+**Why:**
+- There is no retrieval metric yet. Merging short h2 sections would mix two topics in one chunk,
+  which may also hurt retrieval, and that cannot be judged without numbers.
+- Once the golden dataset exists, both variants are compared on recall@5. That is a cheap
+  experiment: re-ingestion takes seconds.
+- Small chunks are not broken chunks: no code block or table is split (checked on all pages).
+
+**Alternative:** merge consecutive short h2 sections until the chunk reaches min_tokens.
+Fewer small chunks, but chunks that cover two topics.

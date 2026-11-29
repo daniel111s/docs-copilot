@@ -25,6 +25,15 @@ class Settings(BaseSettings):
     chunk_max_tokens: int = Field(default=800, gt=0)
     chunk_overlap_ratio: float = Field(default=0.10, ge=0, lt=0.5)
 
+    # Tokenizer of the embedding model, pinned to one Hugging Face revision and one file checksum,
+    # so chunk sizes are counted the way the model counts them, the same way on every run.
+    tokenizer_url: str = (
+        "https://huggingface.co/MongoDB/voyage-4-lite/resolve/"
+        "0335ddf7698395712e3220733b4079006951cfef/tokenizer.json"
+    )
+    tokenizer_sha256: str = "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+    tokenizer_path: Path = Path("data/tokenizer/voyage-4-lite.json")
+
     @model_validator(mode="after")
     def check_chunk_sizes(self) -> Self:
         if self.chunk_min_tokens >= self.chunk_max_tokens:

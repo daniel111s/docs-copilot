@@ -8,6 +8,9 @@ Steps:
 3. Check that every page was built from the pinned git tag (e.g. v3.5.16). docs.spring.io only
    serves the minor line, so a newer patch release would silently change the corpus otherwise.
 4. Only when all pages are fine: write them to disk plus a manifest.json with a SHA-256 per page.
+
+It also downloads the embedding model's tokenizer file (pinned revision and SHA-256 in settings).
+`--tokenizer-only` skips the pages.
 """
 
 import argparse
@@ -26,6 +29,7 @@ import httpx
 
 from docs_copilot.config import get_settings
 from docs_copilot.ingest.html_parser import find_source_version
+from docs_copilot.ingest.tokens import ChecksumMismatchError, sha256_of_bytes
 
 logger = logging.getLogger(__name__)
 
@@ -157,14 +161,31 @@ def sha256_of(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def download_tokenizer(client: httpx.Client, url: str, expected_sha256: str, path: Path) -> None:
+    """Download the tokenizer file and save it only if its SHA-256 matches the pinned one."""
+    response = client.get(url)
+    response.raise_for_status()
+    if sha256_of_bytes(response.content) != expected_sha256:
+        raise ChecksumMismatchError(f"{url} does not match the pinned SHA-256")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(response.content)
+
+
 def main() -> None:
     settings = get_settings()
     parser = argparse.ArgumentParser(description="Download the Spring Boot reference docs.")
     parser.add_argument("--target", type=Path, default=settings.corpus_dir)
+    parser.add_argument("--tokenizer-only", action="store_true", help="skip the docs pages")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     with httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS, follow_redirects=True) as client:
+        download_tokenizer(
+            client, settings.tokenizer_url, settings.tokenizer_sha256, settings.tokenizer_path
+        )
+        logger.info("Wrote the tokenizer to %s", settings.tokenizer_path)
+        if args.tokenizer_only:
+            return
         manifest = download_corpus(client, settings.spring_boot_version, args.target)
     logger.info("Wrote %d pages and %s to %s", len(manifest.pages), MANIFEST_FILE, args.target)
 

@@ -226,3 +226,4 @@ CLAUDE.local.md
 
 # Downloaded documentation, rebuilt by the download script (see CLAUDE.md)
 data/raw/
+data/tokenizer/

@@ -11,6 +11,7 @@ from pathlib import Path
 from docs_copilot.config import get_settings
 from docs_copilot.db import connect
 from docs_copilot.ingest.pipeline import ingest
+from docs_copilot.ingest.tokens import load_token_counter
 
 logger = logging.getLogger("docs_copilot.ingest")
 
@@ -23,6 +24,7 @@ def main() -> None:
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    count_tokens = load_token_counter(settings.tokenizer_path, settings.tokenizer_sha256)
     with connect(settings.database_url) as connection:
         stats = ingest(
             connection,
@@ -31,6 +33,7 @@ def main() -> None:
             min_tokens=settings.chunk_min_tokens,
             max_tokens=settings.chunk_max_tokens,
             overlap_ratio=settings.chunk_overlap_ratio,
+            count_tokens=count_tokens,
             reset=args.reset,
         )
     logger.info(

@@ -19,7 +19,18 @@ from docs_copilot.ingest.pipeline import (
 
 VERSION = "v3.5.16"
 REFERENCE = "https://docs.spring.io/spring-boot/3.5/reference/"
-CHUNKING = {"min_tokens": 400, "max_tokens": 800, "overlap_ratio": 0.1}
+
+
+def count_words(text: str) -> int:
+    return len(text.split())
+
+
+CHUNKING = {
+    "min_tokens": 400,
+    "max_tokens": 800,
+    "overlap_ratio": 0.1,
+    "count_tokens": count_words,
+}
 
 
 def page_html(title: str, sections: list[tuple[str, str]]) -> str:
@@ -61,6 +72,14 @@ def test_records_carry_page_path_url_and_heading_path(tmp_path: Path) -> None:
     assert first.source_url == REFERENCE + "features/external-config.html"
     assert first.heading_path == ("Externalized Configuration", "Command Line")
     assert first.content == "Command line text."
+
+
+def test_token_counts_come_from_the_given_counter(tmp_path: Path) -> None:
+    write_corpus(tmp_path, PAGES)
+
+    records = build_records(tmp_path, load_manifest(tmp_path, VERSION), **CHUNKING)
+
+    assert [r.token_count for r in records] == [count_words(r.content) for r in records]
 
 
 def test_pages_are_processed_in_path_order_with_positions_per_page(tmp_path: Path) -> None:

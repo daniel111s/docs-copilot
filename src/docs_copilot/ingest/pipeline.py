@@ -14,7 +14,7 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from docs_copilot.db import ChunkRecord, apply_schema, replace_chunks
-from docs_copilot.ingest.chunker import chunk_page
+from docs_copilot.ingest.chunker import TokenCounter, chunk_page
 from docs_copilot.ingest.download import (
     MANIFEST_FILE,
     Manifest,
@@ -81,13 +81,18 @@ def build_records(
     min_tokens: int,
     max_tokens: int,
     overlap_ratio: float,
+    count_tokens: TokenCounter,
 ) -> list[ChunkRecord]:
     """Parse and chunk every page. Pages go in path order, so the result is always the same."""
     records: list[ChunkRecord] = []
     for page in sorted(manifest.pages, key=lambda p: p.path):
         parsed = parse_page(read_verified_page(source_dir, page))
         chunks = chunk_page(
-            parsed, min_tokens=min_tokens, max_tokens=max_tokens, overlap_ratio=overlap_ratio
+            parsed,
+            min_tokens=min_tokens,
+            max_tokens=max_tokens,
+            overlap_ratio=overlap_ratio,
+            count_tokens=count_tokens,
         )
         records.extend(
             ChunkRecord(
@@ -129,6 +134,7 @@ def ingest(
     min_tokens: int,
     max_tokens: int,
     overlap_ratio: float,
+    count_tokens: TokenCounter,
     reset: bool = False,
 ) -> IngestStats:
     """Run the whole pipeline and replace the chunks of this corpus version in the database.
@@ -143,6 +149,7 @@ def ingest(
         min_tokens=min_tokens,
         max_tokens=max_tokens,
         overlap_ratio=overlap_ratio,
+        count_tokens=count_tokens,
     )
     apply_schema(connection, reset=reset)
     replace_chunks(connection, manifest.spring_boot_version, records)

@@ -51,7 +51,9 @@ SOURCE_VERSION_PATTERN = re.compile(
 
 def parse_page(html: str) -> ParsedPage:
     """Parse one docs page. Raises ValueError if the page has no documentation article."""
-    soup = BeautifulSoup(html, "html.parser")
+    # NUL characters carry no meaning in HTML, and Postgres rejects them in text columns.
+    # Two pages (logging, spring-application) have them inside pasted console output.
+    soup = BeautifulSoup(html.replace("\x00", ""), "html.parser")
     article = soup.find("article", class_="doc")
     if not isinstance(article, Tag):
         raise ValueError('page has no <article class="doc"> element')

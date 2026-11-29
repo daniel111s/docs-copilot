@@ -188,3 +188,17 @@ def test_source_version_is_read_from_the_edit_link() -> None:
 
 def test_source_version_is_none_without_edit_link() -> None:
     assert find_source_version(page("")) is None
+
+
+def test_nul_characters_are_removed_because_postgres_rejects_them() -> None:
+    # Real case: console output in features/logging.html contains 112 NUL characters.
+    html = page(
+        '<div class="literalblock"><div class="content">'
+        "<pre>Started MyApplication\n\x00\x00\x00Commencing graceful shutdown</pre>"
+        "</div></div>"
+    )
+
+    code = parse_page(html).blocks[-1]
+
+    assert "\x00" not in code.text
+    assert code.text == "```\nStarted MyApplication\nCommencing graceful shutdown\n```"

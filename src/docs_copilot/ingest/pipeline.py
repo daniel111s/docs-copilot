@@ -15,7 +15,13 @@ from psycopg.rows import TupleRow
 
 from docs_copilot.db import ChunkRecord, apply_schema, replace_chunks
 from docs_copilot.ingest.chunker import chunk_page
-from docs_copilot.ingest.download import MANIFEST_FILE, Manifest, ManifestPage, sha256_of
+from docs_copilot.ingest.download import (
+    MANIFEST_FILE,
+    Manifest,
+    ManifestPage,
+    safe_path,
+    sha256_of,
+)
 from docs_copilot.ingest.html_parser import parse_page
 
 DOWNLOAD_COMMAND = "uv run python -m docs_copilot.ingest.download"
@@ -58,8 +64,11 @@ def load_manifest(source_dir: Path, expected_version: str) -> Manifest:
 
 
 def read_verified_page(source_dir: Path, page: ManifestPage) -> str:
-    """Read one page and check that its content still matches the checksum in the manifest."""
-    html = (source_dir / page.path).read_text(encoding="utf-8")
+    """Read one page and check that its content still matches the checksum in the manifest.
+
+    The path comes from manifest.json, so it must stay inside source_dir (see safe_path).
+    """
+    html = safe_path(source_dir, page.path).read_text(encoding="utf-8")
     if sha256_of(html) != page.sha256:
         raise ManifestError(f"{page.path} changed after download (checksum mismatch)")
     return html

@@ -8,7 +8,7 @@ import pytest
 from psycopg.rows import TupleRow
 
 from docs_copilot.db import ChunkRecord
-from docs_copilot.ingest.download import MANIFEST_FILE, sha256_of
+from docs_copilot.ingest.download import MANIFEST_FILE, UnsafePathError, sha256_of
 from docs_copilot.ingest.pipeline import (
     ManifestError,
     build_records,
@@ -81,6 +81,18 @@ def test_changed_file_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(ManifestError, match="web/servlet.html"):
         build_records(tmp_path, load_manifest(tmp_path, VERSION), **CHUNKING)
+
+
+def test_manifest_path_outside_the_corpus_is_rejected(tmp_path: Path) -> None:
+    corpus = tmp_path / "raw"
+    corpus.mkdir()
+    write_corpus(corpus, PAGES)
+    manifest = json.loads((corpus / MANIFEST_FILE).read_text(encoding="utf-8"))
+    manifest["pages"][0]["path"] = "../outside.html"
+    (corpus / MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(UnsafePathError):
+        build_records(corpus, load_manifest(corpus, VERSION), **CHUNKING)
 
 
 def test_missing_manifest_is_reported(tmp_path: Path) -> None:

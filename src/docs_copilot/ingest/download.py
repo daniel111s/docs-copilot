@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -38,6 +39,10 @@ LOC_PATTERN = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
 
 class VersionMismatchError(Exception):
     """A downloaded page was built from a different Spring Boot version than the pinned one."""
+
+
+class UnsafePathError(ValueError):
+    """A page URL or manifest path would read or write a file outside the corpus directory."""
 
 
 @dataclass(frozen=True)
@@ -67,7 +72,33 @@ def reference_page_urls(sitemap_xml: str, reference_url: str) -> list[str]:
 
 
 def page_file_name(url: str, reference_url: str) -> str:
-    return url.removeprefix(reference_url)
+    """The file path of a page below the corpus directory, e.g. 'features/external-config.html'.
+
+    The URL comes from the network, so it is checked before it becomes a file path: same https
+    host as the reference docs, and no '..', '.' or empty path segments that could climb out of
+    the corpus directory.
+    """
+    page, reference = urlsplit(url), urlsplit(reference_url)
+    if page.scheme != "https" or page.netloc != reference.netloc:
+        raise UnsafePathError(f"{url} is not on {reference.netloc} over https")
+    if page.query or page.fragment or not page.path.startswith(reference.path):
+        raise UnsafePathError(f"{url} is not a reference page")
+    relative = page.path.removeprefix(reference.path)
+    if not relative or any(segment in ("", ".", "..") for segment in relative.split("/")):
+        raise UnsafePathError(f"{url} has an unsafe path")
+    return relative
+
+
+def safe_path(base_dir: Path, relative: str) -> Path:
+    """base_dir / relative, but only if the result really stays inside base_dir.
+
+    resolve() turns '..' and symlinks into the real absolute path, so this is the final check
+    before any file is read or written.
+    """
+    path = (base_dir / relative).resolve()
+    if not path.is_relative_to(base_dir.resolve()):
+        raise UnsafePathError(f"{relative} points outside {base_dir}")
+    return path
 
 
 def download_corpus(
@@ -85,6 +116,8 @@ def download_corpus(
     sitemap = fetch_text(client, SITEMAP_URL)
     urls = reference_page_urls(sitemap, reference_url)
     logger.info("Found %d reference pages for %s", len(urls), version)
+    # Check every file name before the first page request, so a bad sitemap stops early.
+    file_names = {url: page_file_name(url, reference_url) for url in urls}
 
     pages: dict[str, str] = {}
     for index, url in enumerate(urls):
@@ -100,10 +133,7 @@ def download_corpus(
     manifest = Manifest(
         spring_boot_version=version,
         downloaded_at=datetime.now(UTC).isoformat(timespec="seconds"),
-        pages=[
-            write_page(target_dir, page_file_name(url, reference_url), url, html)
-            for url, html in pages.items()
-        ],
+        pages=[write_page(target_dir, file_names[url], url, html) for url, html in pages.items()],
     )
     manifest_path = target_dir / MANIFEST_FILE
     manifest_path.write_text(json.dumps(asdict(manifest), indent=2) + "\n", encoding="utf-8")
@@ -117,7 +147,7 @@ def fetch_text(client: httpx.Client, url: str) -> str:
 
 
 def write_page(target_dir: Path, file_name: str, url: str, html: str) -> ManifestPage:
-    path = target_dir / file_name
+    path = safe_path(target_dir, file_name)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(html, encoding="utf-8")
     return ManifestPage(url=url, path=file_name, sha256=sha256_of(html))

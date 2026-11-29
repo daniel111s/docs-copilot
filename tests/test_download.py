@@ -10,11 +10,13 @@ import respx
 
 from docs_copilot.ingest.download import (
     SITEMAP_URL,
+    UnsafePathError,
     VersionMismatchError,
     download_corpus,
     page_file_name,
     reference_page_urls,
     reference_url_for,
+    safe_path,
 )
 
 REFERENCE = "https://docs.spring.io/spring-boot/3.5/reference/"
@@ -96,3 +98,37 @@ def test_http_error_stops_the_download(tmp_path: Path) -> None:
 
     with httpx.Client() as client, pytest.raises(httpx.HTTPStatusError):
         download_corpus(client, "v3.5.16", tmp_path, sleep=lambda _: None)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"{REFERENCE}../../../../tmp/evil.html",  # climbs out of the target directory
+        f"{REFERENCE}features/../../evil.html",
+        f"{REFERENCE}features//evil.html",  # empty segment
+        f"{REFERENCE}./evil.html",
+        "https://evil.example/spring-boot/3.5/reference/evil.html",  # other host
+        "http://docs.spring.io/spring-boot/3.5/reference/evil.html",  # not https
+        REFERENCE,  # no page at all
+    ],
+)
+def test_unsafe_page_urls_are_rejected(url: str) -> None:
+    with pytest.raises(UnsafePathError):
+        page_file_name(url, REFERENCE)
+
+
+def test_path_outside_the_target_directory_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(UnsafePathError):
+        safe_path(tmp_path, "../outside.html")
+
+
+@respx.mock
+def test_sitemap_with_a_traversal_url_stops_before_any_page_request(tmp_path: Path) -> None:
+    evil = f"{REFERENCE}../../../../tmp/evil.html"
+    respx.get(SITEMAP_URL).respond(text=f"<urlset><url><loc>{evil}</loc></url></urlset>")
+
+    # respx fails on any request without a route, so no page can be fetched here.
+    with httpx.Client() as client, pytest.raises(UnsafePathError):
+        download_corpus(client, "v3.5.16", tmp_path, sleep=lambda _: None)
+
+    assert list(tmp_path.iterdir()) == []

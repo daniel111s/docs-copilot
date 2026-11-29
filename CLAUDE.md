@@ -23,6 +23,7 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - `docker compose up -d`: local Postgres with pgvector
 - `uv run python -m docs_copilot.ingest.download [--tokenizer-only]`: download the pinned reference docs (HTML from docs.spring.io) into `data/raw` with `manifest.json`, and the embedding model's tokenizer into `data/tokenizer`. Network, free, about 1.5 min
 - `uv run python -m docs_copilot.ingest --source data/raw [--reset]`: parse, chunk, embed and write the docs into the DB (`--reset` recreates the chunks table, the embedding cache stays). Sends texts that are not in the cache to the Voyage API (needs `VOYAGE_API_KEY`), so always ask before running
+- `uv run python -m docs_copilot.ask "How do I ...?"`: answer one question from the command line (vector retrieval + LLM, prints cited sources, tokens and cost). Calls the Voyage and LLM APIs, so ask before running
 - `uv run uvicorn docs_copilot.api.main:app --reload`: run the API locally
 - `uv run pytest`: unit tests (no network, no paid APIs). Tests marked `integration` and `llm` are deselected by default
 - `uv run pytest -m integration`: tests that need Postgres (`docker compose up -d` first)
@@ -41,7 +42,8 @@ src/docs_copilot/
   db.py          # schema, chunk writes and embedding cache (psycopg)
   embeddings.py  # Voyage client: batching, rate limiting, retries
   retrieval/     # vector, full-text, RRF fusion, reranker
-  generation/    # prompt building, LLM client, citation parsing
+  generation/    # prompt building, LLM client (provider-neutral), citation parsing, answer pipeline
+  ask.py         # command line: one question -> answer with sources
   api/           # FastAPI app, request/response models
   config.py      # settings via pydantic-settings, env vars only
   telemetry.py   # OTel setup

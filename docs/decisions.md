@@ -90,6 +90,13 @@ the last chunk of a page. Example, 74 tokens:
 `features/external-config.html`, "Working With YAML > Directly Loading YAML" (two short
 paragraphs about `YamlPropertiesFactoryBean` and `YamlMapFactoryBean`).
 
+**Update (DC-4), counted with the real voyage-4-lite tokenizer:** the 4-characters-per-token
+estimate overcounted (example sentence: 13 estimated, 9 real tokens). With real counts the corpus
+is 192,162 tokens in 510 chunks, median 370 tokens, and 271 chunks (53%) are below 400 (76 below
+100). 6 are above 800 (large tables). No code block or table is split. The same text is now
+fewer tokens, so more sections fall under the minimum. This makes the eval comparison below
+more important, not less.
+
 **Decision:** keep the rule "a new h2 always starts a new chunk" for now.
 
 **Why:**

@@ -29,3 +29,27 @@ The text comes from the Spring Boot docs themselves, not from the download.
 
 **What went right:** the chunks are written in one transaction, so the failed run left the
 previous index untouched instead of half of a new one.
+
+## 2. Vector search ranked the wrong "port" first (DC-5)
+
+**Symptom:** for "How do I change the server port?" the top vector result was
+`actuator/monitoring.html > Customizing the Management Server Port` (similarity 0.602), which is
+about the separate Actuator port. The chunk that shows `server.port` for the application,
+`web/servlet.html > Customizing Embedded Servlet Containers`, was only fifth (0.543).
+
+**How it was found:** a manual check of the first real retrieval results, before any LLM was
+involved.
+
+**Cause:** embeddings compare meaning, not exact words. "Management server port" is
+semantically almost the same as "server port", so it wins even though the property name differs.
+`server.port` itself appears in 11 chunks. A second cause is the corpus scope: the classic
+"Change the HTTP Port" page lives in the how-to guides (`/how-to/...`), which are not part of
+the reference documentation this project downloads.
+
+**Fix (planned):** hybrid search (full-text on `content_tsv` + RRF) should rank the exact term
+`server.port` higher; a reranker is the next step after that. Adding the how-to guides would
+change the corpus defined in SCOPE.md, so it is a separate decision, best made after the first
+evals show how often such questions fail.
+
+**Guard:** this question goes into the evaluation, so the vector and hybrid variants can be
+compared on it with numbers.

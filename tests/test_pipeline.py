@@ -74,7 +74,9 @@ def test_records_carry_page_path_url_and_heading_path(tmp_path: Path) -> None:
     assert first.source_path == "features/external-config.html"
     assert first.source_url == REFERENCE + "features/external-config.html"
     assert first.heading_path == ("Externalized Configuration", "Command Line")
-    assert first.content == "Command line text."
+    assert first.content == (
+        "# Externalized Configuration\n\n## Command Line\n\nCommand line text."
+    )
 
 
 def test_token_counts_come_from_the_given_counter(tmp_path: Path) -> None:

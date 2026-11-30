@@ -62,7 +62,8 @@ def test_a_code_block_larger_than_the_limit_stays_whole() -> None:
     chunks = chunks_of(heading(2, "A"), paragraph(5), big, paragraph(5))
 
     assert sum(big.text in chunk.text for chunk in chunks) == 1
-    assert any(chunk.text == big.text for chunk in chunks)
+    # Alone in its chunk, only with the heading lines of its section in front.
+    assert any(chunk.text == "# Title\n\n## A\n\n" + big.text for chunk in chunks)
 
 
 def test_every_code_block_and_table_appears_whole_in_some_chunk() -> None:
@@ -87,7 +88,7 @@ def test_split_inside_a_section_repeats_the_last_short_paragraph_as_overlap() ->
 
     assert len(chunks) == 2
     assert chunks[0].text.endswith("bridge")
-    assert chunks[1].text.startswith("bridge")
+    assert chunks[1].text.startswith("# Title\n\n## A\n\nbridge")
 
 
 def test_no_overlap_across_sections_and_code_is_never_repeated() -> None:
@@ -101,8 +102,8 @@ def test_no_overlap_across_sections_and_code_is_never_repeated() -> None:
         overlap_ratio=0.25,
     )
 
-    assert chunks[-1].text.startswith("fresh")
-    assert not chunks[1].text.startswith("```")
+    assert chunks[-1].text.startswith("# Title\n\n## B\n\nfresh")
+    assert "```" not in chunks[1].text
 
 
 def test_positions_are_sequential_and_output_is_deterministic() -> None:
@@ -113,6 +114,83 @@ def test_positions_are_sequential_and_output_is_deterministic() -> None:
 
     assert [chunk.position for chunk in first] == list(range(len(first)))
     assert first == second
+
+
+def test_every_chunk_starts_with_the_full_heading_path_of_its_first_section() -> None:
+    # Only the chunk text is embedded, not the heading path, so the headings must be in the text.
+    chunks = chunks_of(
+        heading(2, "A"), *[paragraph(7, f"p{i}") for i in range(4)], heading(2, "B"), paragraph(3)
+    )
+
+    assert len(chunks) > 2
+    assert all(chunk.text.startswith("# Title\n\n## A\n\n") for chunk in chunks[:-1])
+    assert chunks[-1].text.startswith("# Title\n\n## B\n\n")
+
+
+def test_a_chunk_never_spans_two_top_level_sections() -> None:
+    # B has no text of its own, only a subsection. It must still start a new chunk, or the
+    # heading path is cut to the title and B is lost.
+    chunks = chunks_of(
+        heading(2, "A"),
+        heading(3, "A1"),
+        paragraph(3, "alpha"),
+        heading(2, "B"),
+        heading(3, "B1"),
+        paragraph(3, "beta"),
+    )
+
+    assert [chunk.heading_path for chunk in chunks] == [("Title", "A", "A1"), ("Title", "B", "B1")]
+    assert chunks[1].text.startswith("# Title\n\n## B\n\n### B1\n\nbeta")
+
+
+def test_a_section_joining_a_chunk_writes_every_heading_the_chunk_does_not_have_yet() -> None:
+    # A2 has no text of its own, so x is its first section with text. Both headings are new.
+    chunks = chunks_of(
+        heading(2, "A"),
+        heading(3, "A1"),
+        paragraph(2, "alpha"),
+        heading(3, "A2"),
+        heading(4, "x"),
+        paragraph(2, "beta"),
+    )
+
+    assert len(chunks) == 1
+    assert "### A2\n\n#### x\n\nbeta" in chunks[0].text
+
+
+def test_a_section_that_opens_a_chunk_keeps_its_heading_when_a_sibling_joins() -> None:
+    # A1 starts a fresh chunk and A2 joins it, so the heading path is cut to the common
+    # ("Title", "A"). The text must still name A1, or A1 is lost from the chunk.
+    chunks = chunks_of(
+        heading(2, "A"),
+        paragraph(12),
+        heading(3, "A1"),
+        paragraph(3, "alpha"),
+        heading(3, "A2"),
+        paragraph(3, "beta"),
+    )
+
+    assert len(chunks) == 2
+    assert chunks[1].heading_path == ("Title", "A")
+    assert chunks[1].text.startswith("# Title\n\n## A\n\n### A1\n\nalpha")
+    assert "### A2\n\nbeta" in chunks[1].text
+
+
+def test_overlap_never_carries_text_from_a_previous_section() -> None:
+    chunks = chunks_of(
+        heading(2, "A"),
+        heading(3, "A1"),
+        paragraph(2, "first"),
+        paragraph(1, "old"),
+        heading(3, "A2"),
+        paragraph(1, "own"),
+        paragraph(9, "long"),
+        overlap_ratio=0.5,  # up to 10 words: "old" and A2 together would fit
+    )
+
+    assert len(chunks) == 2
+    assert "old" not in chunks[1].text
+    assert chunks[1].text.startswith("# Title\n\n## A\n\n### A2\n\nown")
 
 
 def test_page_with_only_a_title_has_no_chunks() -> None:

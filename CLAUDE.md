@@ -30,8 +30,10 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - `uv run pytest -m llm`: tests that call real APIs. Calls paid APIs, always ask before running
 - `uv run ruff check . && uv run ruff format .`: lint and format
 - `uv run ruff format --check .`: format check without changing files (used in CI and in the definition of done)
-- `uv run mypy src`: type check (strict)
+- `uv run mypy src evals`: type check (strict)
 - `uv run pre-commit run --all-files`: run all pre-commit hooks on the whole repo
+- `uv run python -m evals.check_golden [path] [--db]`: check the golden file (format, and that every expected page and heading exists in `data/raw`; with `--db` also that every expected source matches an ingested chunk). Local files and database only, free
+- `uv run python -m evals.find_sources "words"`: full-text search over the ingested chunks, shows pages and headings to use as expected sources. Local database only, free
 - `uv run python -m evals.run_evals --variant <vector|hybrid|hybrid_rerank>`: evals on the golden set. Calls paid APIs, always ask before running
 
 ## Layout
@@ -51,6 +53,8 @@ tests/           # pytest tests. Markers: integration (needs Postgres), llm (pai
 prompts/         # versioned prompt files: answer_v1.txt, judge_faithfulness_v1.txt, ...
 evals/
   golden/        # golden.jsonl, frozen
+  golden_set.py  # golden case format, loading and source checks
+  check_golden.py, find_sources.py  # helpers for writing the golden set
   thresholds.yaml
   run_evals.py
   bootstrap.py   # paired comparison with BCa CI, copied from my MSc thesis repo
@@ -81,7 +85,7 @@ A task is done only when all of these pass:
 
 - `uv run ruff check .`
 - `uv run ruff format --check .`
-- `uv run mypy src`
+- `uv run mypy src evals`
 - `uv run pytest`
 - for changes to retrieval, prompts or generation: evals run and no metric drops below `evals/thresholds.yaml`, and no new per-question regressions without an explanation
 
@@ -89,8 +93,8 @@ If any step fails, fix it or report it. Do not report a task as done otherwise.
 
 ## Hard rules
 
-- Never edit anything in `evals/golden/`. New cases go to a new file (`golden_v2.jsonl`) and only when I ask.
-- Never write golden examples or human labels for judge calibration. I write those myself.
+- `evals/golden/golden.jsonl` is drafted by Claude, then reviewed and corrected by me case by case, then frozen by the commit that adds it. After that, never edit anything in `evals/golden/`. New cases go to a new file (`golden_v2.jsonl`) and only when I ask.
+- Never write human labels for judge calibration. I write those myself: labels written by a model would make Cohen's kappa compare a model with a model.
 - Never change SCOPE.md or `evals/thresholds.yaml` without my explicit OK.
 - Prompts are versioned files. Never edit an existing prompt version, create `_v2`, `_v3` and switch the config.
 - Do not add dependencies without a short entry in docs/decisions.md (what, why, alternatives).

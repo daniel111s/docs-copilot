@@ -14,8 +14,8 @@ repos:
         language: system
         pass_filenames: false
       - id: mypy
-        name: mypy src
-        entry: uv run mypy src
+        name: mypy src evals
+        entry: uv run mypy src evals
         language: system
         pass_filenames: false
       - id: pytest

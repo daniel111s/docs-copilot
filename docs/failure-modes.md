@@ -53,3 +53,44 @@ evals show how often such questions fail.
 
 **Guard:** this question goes into the evaluation, so the vector and hybrid variants can be
 compared on it with numbers.
+
+## 3. The chunker dropped section headings (DC-7)
+
+**Symptom:** three golden cases pointed at sections that no chunk matched, although the
+sections were in the database: `actuator/metrics.html > Prometheus`,
+`features/external-config.html > Profile Specific Files` and
+`data/sql.html > Supported Connection Pools`. Their recall would have been 0 for every
+retrieval variant.
+
+**How it was found:** a review of the draft golden set counted, for each expected source, how
+many ingested chunks match it. The chunk that starts with "Prometheus expects to scrape..."
+had the heading path `Metrics > Supported Monitoring Systems` and no "Prometheus" heading at all.
+
+**Cause:** a chunk's heading path keeps only the headings shared by all its sections. A small
+section (h3, h4) that opened a fresh chunk got no heading line in the text, because heading
+lines were written only for sections that started in the middle of a chunk. When a sibling
+section was then added to the same chunk, the heading path was cut to the parent and the
+section's own heading disappeared from the chunk completely. 427 of 510 chunks with
+position > 0 did not start with a heading line. Only the chunk text is embedded, so the
+heading was also missing from the vectors and from what the LLM sees as context.
+
+A second form of the same bug: an h2 with no text of its own (its first text is in an h3) did
+not start a new chunk, because the chunker decided by the level of the section with text. Four
+chunks spanned two h2 sections, for example `OAuth2 > Authorization Server` and
+`SAML 2.0 > Build Configuration` on `web/spring-security.html`; their heading path was cut to the
+page title and "SAML 2.0" was not written anywhere.
+
+**Fix:** a chunk never spans two top-level sections: the chunker compares the h2 ancestor, not
+the level. Every chunk starts with the full heading path of its first section as Markdown
+heading lines (`# Spring Security`, `## SAML 2.0`, `### Build Configuration`), and every
+further section in the chunk adds the headings the previous section did not have. The overlap
+now comes only from the current section, so the repeated headings never label text from an
+earlier section. The page title is now in every chunk, so as an expected source in the golden
+set it means only the page intro (chunks whose heading path is the title alone).
+
+**Guard:** `test_every_chunk_starts_with_the_full_heading_path_of_its_first_section`,
+`test_a_chunk_never_spans_two_top_level_sections`,
+`test_a_section_joining_a_chunk_writes_every_heading_the_chunk_does_not_have_yet` and
+`test_a_section_that_opens_a_chunk_keeps_its_heading_when_a_sibling_joins` in
+`tests/test_chunker.py`, and `check_golden --db`, which fails when an expected source matches
+no ingested chunk.

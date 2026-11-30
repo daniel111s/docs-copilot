@@ -11,7 +11,7 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from docs_copilot.db import vector_literal
-from docs_copilot.embeddings import Embedder, InputType
+from docs_copilot.embeddings import QueryEmbedder
 
 
 @dataclass(frozen=True)
@@ -34,9 +34,9 @@ NEAREST_CHUNKS_SQL = """
 """
 
 
-def retrieve_by_vector(
-    connection: psycopg.Connection[TupleRow],
-    embedder: Embedder,
+async def retrieve_by_vector(
+    connection: psycopg.AsyncConnection[TupleRow],
+    embedder: QueryEmbedder,
     question: str,
     *,
     corpus_version: str,
@@ -48,13 +48,12 @@ def retrieve_by_vector(
     if k <= 0:
         raise ValueError("k must be positive")
 
-    # Questions are embedded as queries: Voyage builds a slightly different vector for a
-    # question than for a stored document, which helps them meet in the same space.
-    [query_vector] = embedder.embed([question], InputType.QUERY)
-    rows = connection.execute(
+    query_vector = await embedder.embed_query(question)
+    cursor = await connection.execute(
         NEAREST_CHUNKS_SQL,
         {"query": vector_literal(query_vector), "corpus_version": corpus_version, "k": k},
-    ).fetchall()
+    )
+    rows = await cursor.fetchall()
     return [
         RetrievedChunk(
             chunk_id=int(chunk_id),

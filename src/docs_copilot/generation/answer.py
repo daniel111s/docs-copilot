@@ -1,12 +1,12 @@
 """Answer one question: retrieve chunks, build the prompt, call the LLM, parse the citations.
 
-Retrieval is passed in as a plain function, so this module knows nothing about the database or
+Retrieval is passed in as an async function, so this module knows nothing about the database or
 the embedding API, and tests can hand it a list of chunks.
 """
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from docs_copilot.generation.citations import ParsedAnswer, parse_answer
@@ -16,7 +16,8 @@ from docs_copilot.retrieval.vector import RetrievedChunk
 
 logger = logging.getLogger(__name__)
 
-Retriever = Callable[[str], list[RetrievedChunk]]
+# An async function: question in, chunks out. Called with `await retrieve(question)`.
+Retriever = Callable[[str], Awaitable[list[RetrievedChunk]]]
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,7 @@ async def answer_question(
 ) -> AskResult:
     """Raises InvalidCitationError if the model cites a source it was not given."""
     started = time.perf_counter()
-    chunks = retrieve(question)
+    chunks = await retrieve(question)
     retrieval_ms = (time.perf_counter() - started) * 1000
 
     if not chunks:

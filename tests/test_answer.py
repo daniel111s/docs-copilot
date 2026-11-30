@@ -35,7 +35,7 @@ class FakeLLM:
 
 
 def retriever(chunks: list[RetrievedChunk]) -> Retriever:
-    def retrieve(question: str) -> list[RetrievedChunk]:
+    async def retrieve(question: str) -> list[RetrievedChunk]:
         return chunks
 
     return retrieve

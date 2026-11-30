@@ -10,14 +10,13 @@ import logging
 from functools import partial
 
 import httpx
+import psycopg
 
 from docs_copilot.config import get_settings
-from docs_copilot.db import connect
-from docs_copilot.embeddings import create_embedder
+from docs_copilot.embeddings import create_query_embedder
 from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.llm_client import create_llm_client
 from docs_copilot.generation.prompt import load_prompt
-from docs_copilot.ingest.tokens import load_token_counter
 from docs_copilot.retrieval.vector import retrieve_by_vector
 
 HTTP_TIMEOUT_SECONDS = 60.0
@@ -45,27 +44,25 @@ def format_result(result: AskResult) -> str:
 
 async def run(question: str) -> AskResult:
     settings = get_settings()
-    count_tokens = load_token_counter(settings.tokenizer_path, settings.tokenizer_sha256)
     system_prompt = load_prompt(settings.prompts_dir, settings.answer_prompt_version)
-    with (
-        httpx.Client(timeout=HTTP_TIMEOUT_SECONDS) as sync_http,
-        connect(settings.database_url) as connection,
+    async with (
+        httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as http,
+        await psycopg.AsyncConnection.connect(settings.database_url) as connection,
     ):
-        async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as async_http:
-            retrieve = partial(
-                retrieve_by_vector,
-                connection,
-                create_embedder(settings, sync_http, count_tokens),
-                corpus_version=settings.spring_boot_version,
-                k=settings.retrieval_top_k,
-            )
-            return await answer_question(
-                question,
-                retrieve=retrieve,
-                llm=create_llm_client(settings, async_http),
-                system_prompt=system_prompt,
-                max_output_tokens=settings.llm_max_output_tokens,
-            )
+        retrieve = partial(
+            retrieve_by_vector,
+            connection,
+            create_query_embedder(settings, http),
+            corpus_version=settings.spring_boot_version,
+            k=settings.retrieval_top_k,
+        )
+        return await answer_question(
+            question,
+            retrieve=retrieve,
+            llm=create_llm_client(settings, http),
+            system_prompt=system_prompt,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
 
 
 def main() -> None:

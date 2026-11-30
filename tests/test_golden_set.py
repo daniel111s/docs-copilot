@@ -13,6 +13,7 @@ from evals.golden_set import (
     ExpectedSource,
     GoldenCase,
     GoldenSetError,
+    check_against_chunks,
     check_sources,
     load_golden,
 )
@@ -200,6 +201,26 @@ def test_chunk_from_another_page_or_section_does_not_match() -> None:
     assert not source.matches(chunk("web/other.html", ("Page A", "Section B")))
     assert not source.matches(chunk("web/a.html", ("Page A", "Section C")))
     assert not source.matches(chunk("web/a.html", ("Page A",), "Section B is mentioned here."))
+
+
+def test_the_page_title_matches_only_the_page_intro() -> None:
+    # Every chunk of a page has the title in its heading path, so matching on it would make
+    # the whole page count as the expected source.
+    source = ExpectedSource(page="web/a.html", heading="Page A")
+
+    assert source.matches(chunk("web/a.html", ("Page A",), "# Page A\n\nIntro."))
+    # Every chunk starts with the "# Page A" line, so the line alone must not count either.
+    in_section_b = chunk("web/a.html", ("Page A", "Section B"), "# Page A\n\n## Section B")
+    assert not source.matches(in_section_b)
+
+
+def test_sources_that_match_no_ingested_chunk_are_reported() -> None:
+    cases = [golden_case(("web/a.html", "Section B"), ("web/a.html", "Section C"))]
+    chunks = [chunk("web/a.html", ("Page A", "Section B"))]
+
+    assert check_against_chunks(cases, chunks) == [
+        "t001: no ingested chunk matches web/a.html > Section C"
+    ]
 
 
 # The check command

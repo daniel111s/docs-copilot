@@ -10,6 +10,9 @@ A source is a page plus a heading, not a chunk id: chunk ids change every time t
 ingested again or chunked differently, while pages and headings stay the same for the pinned
 Spring Boot version. Questions the docs do not answer have no sources, `answerable: false` and
 the category `not_in_docs`; they test that the service says so instead of guessing.
+
+A case with several expected sources lists alternatives: the docs answer the question in more
+than one place, and retrieving any one of them counts as finding the answer.
 """
 
 import difflib
@@ -46,13 +49,19 @@ class ExpectedSource(BaseModel):
     heading: Text  # exact heading text on that page, the page title included
 
     def matches(self, chunk: RetrievedChunk) -> bool:
-        """True when the chunk comes from this page and from the section under this heading."""
+        """True when the chunk comes from this page and from the section under this heading.
+
+        The page title is the first heading of every chunk on the page, so as a source it means
+        only the page intro: the chunks with no other heading.
+        """
         if chunk.source_path != self.page:
             return False
+        if chunk.heading_path[:1] == (self.heading,):
+            return chunk.heading_path == (self.heading,)
         if self.heading in chunk.heading_path:
             return True
         # A chunk that spans several sections keeps only their common heading path, but its
-        # text still has a Markdown heading line ("## Heading") for every section it starts.
+        # text has a Markdown heading line ("### Heading") for every section in it.
         return any(is_heading_line(line, self.heading) for line in chunk.content.splitlines())
 
 
@@ -148,3 +157,19 @@ def headings_by_page(corpus_dir: Path, manifest: Manifest) -> dict[str, list[str
 def suggestion(heading: str, candidates: list[str]) -> str:
     close = difflib.get_close_matches(heading, candidates, n=1, cutoff=0.6)
     return f" (did you mean: {close[0]})" if close else ""
+
+
+def check_against_chunks(cases: list[GoldenCase], chunks: list[RetrievedChunk]) -> list[str]:
+    """Problems for expected sources that no ingested chunk matches.
+
+    Retrieval could never find such a source, so its case would fail for every variant. It
+    happens when the chunker loses a heading (see docs/failure-modes.md).
+    """
+    problems = []
+    for case in cases:
+        for source in case.expected_sources:
+            if not any(source.matches(chunk) for chunk in chunks):
+                problems.append(
+                    f"{case.id}: no ingested chunk matches {source.page} > {source.heading}"
+                )
+    return problems

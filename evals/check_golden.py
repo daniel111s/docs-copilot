@@ -1,8 +1,9 @@
 """Check the golden file: uv run python -m evals.check_golden [evals/golden/golden.jsonl]
 
 Validates the format of every case and that every expected source (page and heading) exists in
-the downloaded corpus. Prints all problems at once, or a summary when there are none. Reads only
-local files: no database, no API calls.
+the downloaded corpus. With --db it also checks that every expected source matches at least one
+chunk in the local database. Prints all problems at once, or a summary when there are none.
+No API calls.
 """
 
 import argparse
@@ -10,11 +11,29 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
+import psycopg
+from psycopg.rows import TupleRow
+
 from docs_copilot.config import get_settings
+from docs_copilot.db import connect
 from docs_copilot.ingest.pipeline import ManifestError
-from evals.golden_set import GoldenCase, GoldenSetError, check_sources, load_golden
+from docs_copilot.retrieval.vector import RetrievedChunk
+from evals.golden_set import (
+    GoldenCase,
+    GoldenSetError,
+    check_against_chunks,
+    check_sources,
+    load_golden,
+)
 
 DEFAULT_GOLDEN = Path("evals/golden/golden.jsonl")
+
+CHUNKS_SQL = """
+    SELECT id, source_path, source_url, heading_path, content
+    FROM chunks
+    WHERE corpus_version = %(corpus_version)s
+    ORDER BY id
+"""
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -34,6 +53,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ManifestError as error:  # corpus not downloaded, other version or changed files
         print(error)
         return 1
+    if not problems and args.db:
+        with connect(get_settings().database_url) as connection:
+            problems = check_against_chunks(cases, load_chunks(connection, args.version))
     if problems:
         print_problems(problems)
         return 1
@@ -41,11 +63,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
+def load_chunks(connection: psycopg.Connection[TupleRow], version: str) -> list[RetrievedChunk]:
+    """All ingested chunks of one corpus version. Score is 0: they are not search results."""
+    rows = connection.execute(CHUNKS_SQL, {"corpus_version": version}).fetchall()
+    return [
+        RetrievedChunk(
+            chunk_id=int(chunk_id),
+            source_path=str(page),
+            source_url=str(url),
+            heading_path=tuple(heading_path),
+            content=str(content),
+            score=0.0,
+        )
+        for chunk_id, page, url, heading_path, content in rows
+    ]
+
+
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Check the golden set file.")
     parser.add_argument("golden", nargs="?", type=Path, default=DEFAULT_GOLDEN)
     parser.add_argument("--corpus", type=Path, help="downloaded docs (default: from settings)")
     parser.add_argument("--version", help="Spring Boot version (default: from settings)")
+    parser.add_argument(
+        "--db", action="store_true", help="also check the sources against the ingested chunks"
+    )
     args = parser.parse_args(argv)
     # Settings are read only when needed, so tests can pass everything on the command line.
     if args.corpus is None or args.version is None:

@@ -32,7 +32,7 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - `uv run ruff format --check .`: format check without changing files (used in CI and in the definition of done)
 - `uv run mypy src evals`: type check (strict)
 - `uv run pre-commit run --all-files`: run all pre-commit hooks on the whole repo
-- `uv run python -m evals.check_golden [path]`: check the golden file (format, and that every expected page and heading exists in `data/raw`). Local files only, free
+- `uv run python -m evals.check_golden [path] [--db]`: check the golden file (format, and that every expected page and heading exists in `data/raw`; with `--db` also that every expected source matches an ingested chunk). Local files and database only, free
 - `uv run python -m evals.find_sources "words"`: full-text search over the ingested chunks, shows pages and headings to use as expected sources. Local database only, free
 - `uv run python -m evals.run_evals --variant <vector|hybrid|hybrid_rerank>`: evals on the golden set. Calls paid APIs, always ask before running
 

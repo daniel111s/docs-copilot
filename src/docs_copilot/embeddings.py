@@ -1,17 +1,19 @@
 """Text embeddings from Voyage AI, called over plain HTTP with httpx.
 
-Three small parts:
-- make_batches: split texts into requests that respect the API's size limits,
-- RateLimiter: wait before a request when the per-minute limits would be exceeded,
-- VoyageEmbedder: send a batch, retry on 429 and 5xx, check the answer and log the cost.
+Two clients for two jobs:
+- VoyageEmbedder (blocking, for ingestion): many documents, split by make_batches into requests
+  that respect the API's size limits, paced by RateLimiter, retried on 429 and 5xx.
+- VoyageQueryEmbedder (async, for answering): one question per request, so it needs no batching
+  and no rate limiter, and it does not block the server while it waits for the API.
 
 Time is passed in (clock, sleep) so tests can use a fake clock and never really wait.
 """
 
+import asyncio
 import logging
 import time
 from collections import deque
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -188,7 +190,7 @@ class VoyageEmbedder:
         except ValidationError as error:
             raise EmbeddingError(f"unexpected answer from {self.url}: {error}") from error
 
-        vectors = self.vectors_in_input_order(parsed, len(texts))
+        vectors = vectors_in_input_order(parsed, len(texts), self.dimensions)
         self.total_tokens += parsed.usage.total_tokens
         cost = parsed.usage.total_tokens * self.price_per_million_tokens / 1_000_000
         logger.info(
@@ -207,7 +209,7 @@ class VoyageEmbedder:
         last_response: httpx.Response | None = None  # kept for its Retry-After header
         for attempt in range(MAX_RETRIES + 1):
             if attempt > 0:
-                self.sleep(self.retry_delay(attempt - 1, last_response))
+                self.sleep(retry_delay(attempt - 1, last_response))
             last_response = None
             try:
                 response = self.client.post(self.url, json=body, headers=self.headers)
@@ -223,25 +225,103 @@ class VoyageEmbedder:
             return response
         raise EmbeddingError(f"gave up after {MAX_RETRIES} retries, last error: {last_problem}")
 
-    @staticmethod
-    def retry_delay(retry_number: int, response: httpx.Response | None) -> float:
-        retry_after = response.headers.get("Retry-After") if response is not None else None
-        if retry_after is not None and retry_after.isdigit():
-            return float(retry_after)
-        # 1, 2, 4, 8, ... seconds, capped. 2.0 (not 2) keeps the result a float for mypy.
-        return min(BACKOFF_BASE_SECONDS * 2.0**retry_number, BACKOFF_MAX_SECONDS)
 
-    def vectors_in_input_order(self, parsed: EmbeddingResponse, count: int) -> list[list[float]]:
-        if len(parsed.data) != count:
-            raise EmbeddingError(f"sent {count} texts, got {len(parsed.data)} vectors")
-        items = sorted(parsed.data, key=lambda item: item.index)
-        for item in items:
-            if len(item.embedding) != self.dimensions:
-                raise EmbeddingError(
-                    f"got a vector with {len(item.embedding)} dimensions, "
-                    f"expected {self.dimensions}"
-                )
-        return [item.embedding for item in items]
+class QueryEmbedder(Protocol):
+    """Turns one question into a vector. Async, so a server can do other work meanwhile."""
+
+    async def embed_query(self, text: str) -> list[float]: ...
+
+
+class VoyageQueryEmbedder:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        *,
+        api_key: str,
+        url: str,
+        model: str,
+        dimensions: int,
+        price_per_million_tokens: float = 0.0,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        self.client = client
+        self.headers = {"Authorization": f"Bearer {api_key}"}
+        self.url = url
+        self.model = model
+        self.dimensions = dimensions
+        self.price_per_million_tokens = price_per_million_tokens
+        self.sleep = sleep
+
+    async def embed_query(self, text: str) -> list[float]:
+        body = {
+            "input": [text],
+            "model": self.model,
+            # Voyage builds a slightly different vector for a question than for a stored
+            # document, which helps the two meet in the same space.
+            "input_type": InputType.QUERY.value,
+            "truncation": False,
+            "output_dimension": self.dimensions,
+        }
+        started = time.perf_counter()
+        response = await self.post_with_retries(body)
+        try:
+            parsed = EmbeddingResponse.model_validate_json(response.content)
+        except ValidationError as error:
+            raise EmbeddingError(f"unexpected answer from {self.url}: {error}") from error
+
+        [vector] = vectors_in_input_order(parsed, 1, self.dimensions)
+        cost = parsed.usage.total_tokens * self.price_per_million_tokens / 1_000_000
+        logger.info(
+            "Embedded the question: %d tokens, $%.6f, %.0f ms",
+            parsed.usage.total_tokens,
+            cost,
+            (time.perf_counter() - started) * 1000,
+        )
+        return vector
+
+    async def post_with_retries(self, body: dict[str, object]) -> httpx.Response:
+        """The same retry rules as VoyageEmbedder.post_with_retries, with an async wait."""
+        last_problem = ""
+        last_response: httpx.Response | None = None
+        for attempt in range(MAX_RETRIES + 1):
+            if attempt > 0:
+                await self.sleep(retry_delay(attempt - 1, last_response))
+            last_response = None
+            try:
+                response = await self.client.post(self.url, json=body, headers=self.headers)
+            except httpx.TransportError as error:
+                last_problem = f"network error: {error}"
+                continue
+            if response.status_code == 429 or response.status_code >= 500:
+                last_response = response
+                last_problem = f"HTTP {response.status_code}"
+                continue
+            if response.status_code >= 400:
+                raise EmbeddingError(f"HTTP {response.status_code}: {error_detail(response)}")
+            return response
+        raise EmbeddingError(f"gave up after {MAX_RETRIES} retries, last error: {last_problem}")
+
+
+def retry_delay(retry_number: int, response: httpx.Response | None) -> float:
+    retry_after = response.headers.get("Retry-After") if response is not None else None
+    if retry_after is not None and retry_after.isdigit():
+        return float(retry_after)
+    # 1, 2, 4, 8, ... seconds, capped. 2.0 (not 2) keeps the result a float for mypy.
+    return min(BACKOFF_BASE_SECONDS * 2.0**retry_number, BACKOFF_MAX_SECONDS)
+
+
+def vectors_in_input_order(
+    parsed: EmbeddingResponse, count: int, dimensions: int
+) -> list[list[float]]:
+    if len(parsed.data) != count:
+        raise EmbeddingError(f"sent {count} texts, got {len(parsed.data)} vectors")
+    items = sorted(parsed.data, key=lambda item: item.index)
+    for item in items:
+        if len(item.embedding) != dimensions:
+            raise EmbeddingError(
+                f"got a vector with {len(item.embedding)} dimensions, expected {dimensions}"
+            )
+    return [item.embedding for item in items]
 
 
 def error_detail(response: httpx.Response) -> str:
@@ -271,5 +351,19 @@ def create_embedder(
         rate_limiter=RateLimiter(
             settings.embedding_requests_per_minute, settings.embedding_tokens_per_minute
         ),
+        price_per_million_tokens=settings.embedding_price_per_million_tokens,
+    )
+
+
+def create_query_embedder(settings: Settings, client: httpx.AsyncClient) -> VoyageQueryEmbedder:
+    """Build the question embedder from the settings. Fails early when the API key is missing."""
+    if settings.voyage_api_key is None:
+        raise EmbeddingError("VOYAGE_API_KEY is not set (see .env.example)")
+    return VoyageQueryEmbedder(
+        client,
+        api_key=settings.voyage_api_key.get_secret_value(),
+        url=settings.embedding_url,
+        model=settings.embedding_model,
+        dimensions=settings.embedding_dimensions,
         price_per_million_tokens=settings.embedding_price_per_million_tokens,
     )

@@ -184,3 +184,28 @@ over plain httpx. All generation code depends only on a small `LLMClient` protoc
   improvement once Claude is the provider.
 - The `google-genai` SDK: one more dependency for a single REST call; plain httpx matches the
   Voyage client and is mocked with respx in tests.
+
+## HTTP API: FastAPI, uvicorn and psycopg-pool (DC-6)
+
+**What:** `POST /ask` and `GET /health` served by FastAPI on uvicorn. Database connections come
+from an async `psycopg_pool.AsyncConnectionPool`; one shared `httpx.AsyncClient` carries the
+Voyage and LLM calls. Both are created once at startup (FastAPI `lifespan`) and closed at
+shutdown.
+
+**Why:**
+- FastAPI is the stack named in CLAUDE.md: async endpoints, pydantic v2 models for the request
+  and response, generated OpenAPI docs, and dependency overrides that let tests replace the
+  pipeline with fakes.
+- uvicorn is the usual ASGI server for FastAPI and runs as a single process in the Cloud Run
+  container.
+- A pool instead of one connection per request: opening a Postgres connection costs a network
+  round trip and authentication. The pool keeps a few open, checks a connection before handing
+  it out (Cloud Run may drop idle connections) and gives it back right after retrieval, so it
+  is not held during the slow LLM call.
+
+**Alternatives considered:**
+- Blocking retrieval in a thread pool (`run_in_threadpool`): smaller change, but two HTTP
+  clients and a thread per waiting request.
+- A new connection per request without a pool: no dependency, but slower and no limit on the
+  number of connections.
+- Flask or Django: synchronous by default, or more framework than one endpoint needs.

@@ -13,6 +13,9 @@ the category `not_in_docs`; they test that the service says so instead of guessi
 
 A case with several expected sources lists alternatives: the docs answer the question in more
 than one place, and retrieving any one of them counts as finding the answer.
+
+golden_v2.jsonl adds optional labels to each case: `style`, `messy`, `author` and, for reworded
+questions, `original_question`. They let the report show scores per kind of question.
 """
 
 import difflib
@@ -40,6 +43,26 @@ class Category(StrEnum):
     HOWTO = "howto"  # how to do a task
     CONCEPT = "concept"  # how something works or why
     NOT_IN_DOCS = "not_in_docs"  # the documentation does not answer it
+
+
+class Style(StrEnum):
+    """How the question is asked (v2 labels), to see which kinds of wording retrieval misses."""
+
+    SYMPTOM = "symptom"  # describes what goes wrong, not the feature that fixes it
+    TASK = "task"  # what the user wants to get done
+    IDENTIFIER = "identifier"  # names a property or class, maybe an old or wrong one
+    VAGUE = "vague"  # short, underspecified
+    CONCEPT = "concept"  # how or why something works
+    MULTI = "multi"  # needs two pieces of information
+    NEAR_MISS = "near_miss"  # sounds answerable but the reference docs do not answer it
+
+
+class Author(StrEnum):
+    """Who wrote the question (v2 labels). Questions written with the docs open may be easier."""
+
+    GEMINI = "gemini"  # written by Gemini without the docs, kept as written
+    GEMINI_EDITED = "gemini_edited"  # written by Gemini, reworded in review so it can be graded
+    CLAUDE = "claude"  # added in review, written with the docs open
 
 
 class ExpectedSource(BaseModel):
@@ -78,6 +101,11 @@ class GoldenCase(BaseModel):
     expected_sources: list[ExpectedSource]
     category: Category
     answerable: bool
+    # Labels added in golden_v2.jsonl. The frozen v1 file has none of them.
+    style: Style | None = None
+    messy: bool | None = None  # typos, missing punctuation, chat-like wording
+    author: Author | None = None
+    original_question: Text | None = None  # the wording before review, for reworded questions
 
     @model_validator(mode="after")
     def sources_match_answerable(self) -> Self:

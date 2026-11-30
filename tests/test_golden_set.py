@@ -9,10 +9,12 @@ from docs_copilot.ingest.download import MANIFEST_FILE, sha256_of
 from docs_copilot.retrieval.vector import RetrievedChunk
 from evals import check_golden
 from evals.golden_set import (
+    Author,
     Category,
     ExpectedSource,
     GoldenCase,
     GoldenSetError,
+    Style,
     check_against_chunks,
     check_sources,
     load_golden,
@@ -60,6 +62,26 @@ def test_valid_file_is_loaded_in_order(tmp_path: Path) -> None:
     assert not cases[1].answerable
 
 
+def test_v2_labels_are_loaded_and_optional(tmp_path: Path) -> None:
+    labelled = case(
+        id="t002",
+        style="symptom",
+        messy=True,
+        author="gemini_edited",
+        original_question="Fixture question as first written?",
+    )
+    path = write_golden(tmp_path / "golden.jsonl", [case(), labelled])
+
+    plain, v2 = load_golden(path)
+
+    # A v1 case has no labels, so golden.jsonl still loads unchanged.
+    assert (plain.style, plain.messy, plain.author, plain.original_question) == (None,) * 4
+    assert v2.style is Style.SYMPTOM
+    assert v2.messy is True
+    assert v2.author is Author.GEMINI_EDITED
+    assert v2.original_question == "Fixture question as first written?"
+
+
 def test_blank_lines_are_ignored(tmp_path: Path) -> None:
     path = tmp_path / "golden.jsonl"
     path.write_text("\n" + json.dumps(case()) + "\n\n", encoding="utf-8")
@@ -77,6 +99,8 @@ def test_blank_lines_are_ignored(tmp_path: Path) -> None:
         (case(answerable=False, category="not_in_docs"), "expected_sources"),
         (case(answerable=False, expected_sources=[]), "not_in_docs"),  # category must match
         (case(expected_sources=[{"page": "web/a.html"}]), "heading"),
+        (case(style="riddle"), "style"),
+        (case(author="human"), "author"),
     ],
 )
 def test_invalid_case_is_reported_with_its_line_number(

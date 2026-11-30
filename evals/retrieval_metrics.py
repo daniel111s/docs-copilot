@@ -17,7 +17,7 @@ from collections.abc import Sequence
 from pydantic import BaseModel, computed_field
 
 from docs_copilot.retrieval.vector import RetrievedChunk
-from evals.golden_set import Category, GoldenCase
+from evals.golden_set import Author, Category, GoldenCase, Style
 
 RECALL_K = 5
 RETRIEVE_K = 10
@@ -37,6 +37,10 @@ class QuestionResult(BaseModel):
     question: str
     rank: int | None
     retrieved: list[str]  # "page > heading > ..." of every retrieved chunk, best first
+    # Copied from the golden case (v2 labels), None for v1 cases.
+    style: Style | None = None
+    messy: bool | None = None
+    author: Author | None = None
 
     @computed_field  # type: ignore[prop-decorator]  # mypy does not know pydantic's decorator
     @property
@@ -82,4 +86,8 @@ class RetrievalReport(BaseModel):
     metadata: ReportMetadata
     overall: Scores
     by_category: dict[str, Scores]
+    # Empty when the golden set has no v2 labels. pydantic copies the {} default per report.
+    by_style: dict[str, Scores] = {}
+    by_messy: dict[str, Scores] = {}  # keys "messy" and "clean"
+    by_author: dict[str, Scores] = {}
     questions: list[QuestionResult]

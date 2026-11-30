@@ -36,7 +36,9 @@ Generation
 
 Evaluation
 - Golden dataset: 50 questions with expected answer and expected sources, drafted by Claude,
-  reviewed and corrected by me case by case, frozen.
+  reviewed and corrected by me case by case, frozen. Kept as a regression set.
+- Golden dataset v2: questions written by Gemini without the docs plus reviewer additions
+  marked by author, sources and expected answers drafted by Claude, reviewed by me, frozen.
 - Retrieval metrics: recall@5, MRR, stored per question.
 - Answer metrics: faithfulness and correctness from an LLM judge with a YAML rubric.
 - Judge calibration: 50 answers labelled by me, Cohen's kappa before and after rubric changes.

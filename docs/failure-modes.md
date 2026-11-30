@@ -94,3 +94,34 @@ set it means only the page intro (chunks whose heading path is the title alone).
 `test_a_section_that_opens_a_chunk_keeps_its_heading_when_a_sibling_joins` in
 `tests/test_chunker.py`, and `check_golden --db`, which fails when an expected source matches
 no ingested chunk.
+
+## 4. The golden set was too easy for retrieval (DC-8)
+
+**Symptom:** the first retrieval eval gave the plain vector variant recall@5 1.000 and MRR
+0.938 on the 45 answerable questions of `golden.jsonl`. 41 questions had the expected source at
+rank 1, the other four at rank 3 or 5. A metric at its ceiling cannot show that hybrid search or
+a reranker is better, so the planned comparison would have measured nothing.
+
+**How it was found:** the result looked too good, so it was checked before being trusted. A
+random retriever is the control: a question has a median of 1 matching chunk out of 518, so
+picking 5 chunks at random finds it with probability about 0.016. The scoring code was right;
+the questions were too easy.
+
+**Cause:** the questions were written with the docs open, by the same model that drafted the
+expected sources. They reuse the words of the headings and of the text they point at (54% of
+question words appear in the headings), and most ask about a section whose topic has only one
+place in the corpus. Real users describe a symptom in their own words, use an old property
+name or ask about a small section inside a long page.
+
+**Fix:** a second golden set, `golden_v2.jsonl`. The questions were written by another model
+(Gemini) from a prompt that described the corpus but did not include the docs, then reviewed:
+duplicates of v1 and questions that cannot be graded were dropped, questions the reference docs
+do not answer (how-to guides, the properties appendix) became `not_in_docs`, and 15 questions
+were added for small sections in long pages. Every case records its `author`, `style` and
+whether it is `messy`, so the report can show if the added questions are easier. v1 stays as a
+regression set. The prompt and the raw Gemini output are kept in `evals/golden/v2_source/`.
+
+**Guard:** the eval report shows scores per question style and per author, and the random
+control above is the check to repeat whenever a metric is at its ceiling. The limit of a set
+this size stays: with about 55 answerable questions, only a recall difference of about 0.10 or
+more between two variants can be told apart from noise.

@@ -45,11 +45,13 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.mypy]
 strict = true
-files = ["src"]
+files = ["src", "evals"]
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The repo root on the import path, so tests can import the evals/ package next to src/.
+pythonpath = ["."]
 # Paid-API and database tests are opt-in: `pytest -m llm` and `pytest -m integration`.
 addopts = "--strict-markers -m 'not llm and not integration'"
 markers = [

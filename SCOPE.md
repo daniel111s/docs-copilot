@@ -35,7 +35,8 @@ Generation
 - Prompts versioned as files.
 
 Evaluation
-- Golden dataset: 50 questions with expected answer and expected sources, written by me, frozen.
+- Golden dataset: 50 questions with expected answer and expected sources, drafted by Claude,
+  reviewed and corrected by me case by case, frozen.
 - Retrieval metrics: recall@5, MRR, stored per question.
 - Answer metrics: faithfulness and correctness from an LLM judge with a YAML rubric.
 - Judge calibration: 50 answers labelled by me, Cohen's kappa before and after rubric changes.

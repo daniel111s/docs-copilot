@@ -93,8 +93,8 @@ If any step fails, fix it or report it. Do not report a task as done otherwise.
 
 ## Hard rules
 
-- Never edit anything in `evals/golden/`. New cases go to a new file (`golden_v2.jsonl`) and only when I ask.
-- Never write golden examples or human labels for judge calibration. I write those myself.
+- `evals/golden/golden.jsonl` is drafted by Claude, then reviewed and corrected by me case by case, then frozen by the commit that adds it. After that, never edit anything in `evals/golden/`. New cases go to a new file (`golden_v2.jsonl`) and only when I ask.
+- Never write human labels for judge calibration. I write those myself: labels written by a model would make Cohen's kappa compare a model with a model.
 - Never change SCOPE.md or `evals/thresholds.yaml` without my explicit OK.
 - Prompts are versioned files. Never edit an existing prompt version, create `_v2`, `_v3` and switch the config.
 - Do not add dependencies without a short entry in docs/decisions.md (what, why, alternatives).

@@ -1,0 +1,87 @@
+[
+ {
+  "n": 6,
+  "question": "How do I configure Spring Cloud Config Server to refresh @RefreshScope beans automatically when a Git repository changes?",
+  "reason": "obviously Spring Cloud: tests nothing, keeps not_in_docs near 12"
+ },
+ {
+  "n": 7,
+  "question": "Hibernate keeps dropping and recreating my H2 tables on startup and seems to ignore the schema.sql file I placed in src/main/resources.",
+  "reason": "two-in-one: schema.sql half is in the how-to guides, ddl-auto half duplicates v1 g007"
+ },
+ {
+  "n": 8,
+  "question": "how enable gzip response compression on embedded tomcat",
+  "reason": "server.compression not in the docs, only a list mention: too borderline to grade"
+ },
+ {
+  "n": 14,
+  "question": "how do I hide internal admin endpoints from my springdoc swager ui page in boot 3.5?",
+  "reason": "duplicate of v1 g048 (Swagger)"
+ },
+ {
+  "n": 25,
+  "question": "How do I configure Spring Boot to connect to an Apache Pulsar cluster with TLS enabled?",
+  "reason": "Pulsar SSL section only links to other docs"
+ },
+ {
+  "n": 26,
+  "question": "When should I use @ConfigProperties with constructor bindning instead of putting @Value on fields?",
+  "reason": "duplicate of v1 g045"
+ },
+ {
+  "n": 28,
+  "question": "upgraded an old service to boot 3 and suddenly every endpoint asks for a login popup with a random password printed in the console, where did WebSecurityConfigurerAdapter go?",
+  "reason": "half outside the docs (WebSecurityConfigurerAdapter), other half duplicates v1 g044"
+ },
+ {
+  "n": 30,
+  "question": "What are the breaking changes and step-by-step migration instructions for upgrading a Spring Boot 2.7 project to Spring Boot 3.5?",
+  "reason": "duplicate of v1 g050 (migration)"
+ },
+ {
+  "n": 31,
+  "question": "spring boot r2dbc vs jdbc",
+  "reason": "docs have no R2DBC vs JDBC comparison: cannot be graded"
+ },
+ {
+  "n": 39,
+  "question": "How do I expose Actuator endpoints on a separate internal port so they are not reachable through our public load balancer?",
+  "reason": "duplicate of v1 g006"
+ },
+ {
+  "n": 43,
+  "question": "How do I disable a specific auto-configuration class like DataSourceAutoConfiguration without turning off the rest of auto-configuration?",
+  "reason": "duplicate of v1 g022"
+ },
+ {
+  "n": 47,
+  "question": "What is the exact difference between adding @ComponentScan manually versus relying on @SpringBootApplication?",
+  "reason": "too vague; replaced by C04"
+ },
+ {
+  "n": 48,
+  "question": "How can I make Spring Boot use Java 21 virtual threads for both incoming web requests and @Async background tasks?",
+  "reason": "duplicate of v1 g009"
+ },
+ {
+  "n": 58,
+  "question": "whats the recommended way to deploy a boot 3.5 service to aws ecs fargate with alb health checks pls",
+  "reason": "duplicate of v1 g046 (cloud deployment)"
+ },
+ {
+  "n": 59,
+  "question": "spring boot parent pom vs bom",
+  "reason": "docs do not explain parent POM vs BOM"
+ },
+ {
+  "n": 62,
+  "question": "How do I enable graceful shutdown on embedded Tomcat so active requests get a 30-second window to finish before the server stops?",
+  "reason": "duplicate of v1 g010"
+ },
+ {
+  "n": 63,
+  "question": "How does Spring Boot's auto-configuration handle message conversion for JMS compared to AMQP with RabbitMQ?",
+  "reason": "comparison invites synthesis; replaced by C13"
+ }
+]

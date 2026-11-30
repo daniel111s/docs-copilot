@@ -8,7 +8,13 @@ import pytest
 from docs_copilot.retrieval.vector import RetrievedChunk
 from evals.golden_set import GoldenCase
 from evals.retrieval_metrics import ReportMetadata, RetrievalReport
-from evals.run_evals import build_report, evaluate_retrieval, format_summary, write_report
+from evals.run_evals import (
+    build_report,
+    evaluate_retrieval,
+    format_summary,
+    report_path,
+    write_report,
+)
 
 URL = "https://docs.spring.io/spring-boot/3.5/reference/"
 
@@ -18,7 +24,9 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
-def case(case_id: str, question: str, page: str, category: str = "property") -> GoldenCase:
+def case(
+    case_id: str, question: str, page: str, category: str = "property", **labels: object
+) -> GoldenCase:
     return GoldenCase.model_validate(
         {
             "id": case_id,
@@ -27,6 +35,7 @@ def case(case_id: str, question: str, page: str, category: str = "property") -> 
             "expected_sources": [{"page": page, "heading": "B"}],
             "category": category,
             "answerable": True,
+            **labels,
         }
     )
 
@@ -95,6 +104,55 @@ async def test_report_has_overall_and_per_category_scores() -> None:
     assert report.overall.recall_at_5 == 0.5
     assert report.by_category["property"].mrr == 1.0
     assert report.by_category["concept"].mrr == 0.0
+
+
+LABELLED = [
+    case("t001", "found?", "web/a.html", style="symptom", messy=True, author="gemini"),
+    case("t002", "missed?", "web/missing.html", style="symptom", messy=False, author="claude"),
+    case("t003", "also found?", "web/a.html", style="task", messy=False, author="gemini"),
+]
+
+
+@pytest.mark.anyio
+async def test_report_has_scores_per_style_messiness_and_author() -> None:
+    report = build_report(METADATA, await evaluate_retrieval(LABELLED, FakeRetriever()))
+
+    assert report.by_style["symptom"].recall_at_5 == 0.5
+    assert report.by_style["task"].recall_at_5 == 1.0
+    assert report.by_messy["messy"].questions == 1
+    assert report.by_messy["clean"].questions == 2
+    assert report.by_author["gemini"].recall_at_5 == 1.0
+    assert report.by_author["claude"].recall_at_5 == 0.0
+
+
+@pytest.mark.anyio
+async def test_cases_without_labels_have_no_label_groups() -> None:
+    # The v1 golden set has no labels; its report must not show an empty "None" group.
+    report = build_report(METADATA, await evaluate_retrieval(CASES, FakeRetriever()))
+
+    assert (report.by_style, report.by_messy, report.by_author) == ({}, {}, {})
+
+
+@pytest.mark.parametrize(
+    ("golden", "expected"),
+    [
+        ("evals/golden/golden.jsonl", "evals/reports/retrieval_vector.json"),
+        ("evals/golden/golden_v2.jsonl", "evals/reports/retrieval_vector_golden_v2.json"),
+    ],
+)
+def test_report_name_depends_on_the_golden_set(golden: str, expected: str) -> None:
+    # v1 keeps its old name, so its report can still be compared with the one on main.
+    assert report_path("vector", Path(golden)) == Path(expected)
+
+
+@pytest.mark.anyio
+async def test_summary_shows_label_groups() -> None:
+    report = build_report(METADATA, await evaluate_retrieval(LABELLED, FakeRetriever()))
+
+    summary = format_summary(report)
+
+    assert "By style:" in summary and "symptom" in summary
+    assert "By author:" in summary and "claude" in summary
 
 
 @pytest.mark.anyio

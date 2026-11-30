@@ -1,0 +1,562 @@
+[
+ {
+  "n": 1,
+  "question": "Whenever my Spring MVC endpoint throws an unhandled exception, the JSON error response leaves out the message and stack trace fields even though I am testing locally.",
+  "style": "symptom",
+  "area": "web",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 2,
+  "question": "How do I create a CDS archive for my Spring Boot jar so it starts up faster in our containers?",
+  "style": "task",
+  "area": "packaging",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 3,
+  "question": "what is that spring.data.mongodb auto index creation setting set to by default in boot 3, and should I turn it on?",
+  "style": "identifier",
+  "area": "data",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 4,
+  "question": "actuator change log level runtime",
+  "style": "vague",
+  "area": "actuator",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 5,
+  "question": "In what order does Spring Boot resolve externalized configuration properties when the same key is defined in an environment variable, a command-line argument, and a profile-specific YAML file?",
+  "style": "concept",
+  "area": "features",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 6,
+  "question": "How do I configure Spring Cloud Config Server to refresh @RefreshScope beans automatically when a Git repository changes?",
+  "style": "near_miss",
+  "area": "other",
+  "messy": false,
+  "docs_likely_answer": false
+ },
+ {
+  "n": 7,
+  "question": "Hibernate keeps dropping and recreating my H2 tables on startup and seems to ignore the schema.sql file I placed in src/main/resources.",
+  "style": "symptom",
+  "area": "data",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 8,
+  "question": "how enable gzip response compression on embedded tomcat",
+  "style": "task",
+  "area": "web",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 9,
+  "question": "How do I secure Actuator endpoints with Spring Security so /actuator/health stays public while /actuator/env and /actuator/beans require an ADMIN role?",
+  "style": "multi",
+  "area": "actuator",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 10,
+  "question": "split my application.yml into multiple documents with --- and put spring.profiles: prod on the second one, why does the app refuse to start now?",
+  "style": "symptom",
+  "area": "features",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 11,
+  "question": "When should I choose RestClient over WebClient or RestTemplate in a new Spring Boot 3.5 servlet application?",
+  "style": "concept",
+  "area": "io",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 12,
+  "question": "Is @MockBean completely gone in Boot 3.5 or should I switch to @MockitoBean now, and do they behave the exact same way?",
+  "style": "identifier",
+  "area": "testing",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 13,
+  "question": "want to switch default in-memory cache to caffiene with a 10 minute ttl and max 5000 entries",
+  "style": "task",
+  "area": "io",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 14,
+  "question": "how do I hide internal admin endpoints from my springdoc swager ui page in boot 3.5?",
+  "style": "near_miss",
+  "area": "other",
+  "messy": true,
+  "docs_likely_answer": false
+ },
+ {
+  "n": 15,
+  "question": "DevTools is not triggering an automatic restart when I edit Java classes in IntelliJ, even though spring-boot-devtools is listed in my Gradle dependencies.",
+  "style": "symptom",
+  "area": "using",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 16,
+  "question": "How do I connect a Spring Boot application to an Elasticsearch cluster over HTTPS with basic authentication?",
+  "style": "task",
+  "area": "data",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 17,
+  "question": "spring graphql subscriptions websocket",
+  "style": "vague",
+  "area": "web",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 18,
+  "question": "Why does Spring Boot recommend placing the main @SpringBootApplication class in a root package above your controllers and services?",
+  "style": "concept",
+  "area": "using",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 19,
+  "question": "We're running RabbitMQ in Docker locally on Apple Silicon for a small internal service, and I set both spring.rabbitmq.addresses and spring.rabbitmq.host in my cfg, why is Boot ignoring the host and port values?",
+  "style": "symptom",
+  "area": "messaging",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 20,
+  "question": "What does setting server.forward-headers-strategy=framework do compared to native?",
+  "style": "identifier",
+  "area": "web",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 21,
+  "question": "How do I configure profile-specific logging rules in Logback so debug logs only appear locally and not in production?",
+  "style": "task",
+  "area": "features",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 22,
+  "question": "How can I share the same PostgreSQL Testcontainers setup between local development with TestApplication and my @SpringBootTest integration tests while overriding specific application-test.yml properties?",
+  "style": "multi",
+  "area": "testing",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 23,
+  "question": "How do I deploy a Spring Boot 3.5 WAR file to IBM WebSphere Liberty and configure its JNDI data source in server.xml?",
+  "style": "near_miss",
+  "area": "packaging",
+  "messy": false,
+  "docs_likely_answer": false
+ },
+ {
+  "n": 24,
+  "question": "hit /actuator/metrics in prod and got a 404 even though /actuator/health works fine and actuator is definitely in the pom",
+  "style": "symptom",
+  "area": "actuator",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 25,
+  "question": "How do I configure Spring Boot to connect to an Apache Pulsar cluster with TLS enabled?",
+  "style": "task",
+  "area": "messaging",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 26,
+  "question": "When should I use @ConfigProperties with constructor bindning instead of putting @Value on fields?",
+  "style": "identifier",
+  "area": "features",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 27,
+  "question": "When should I use a test slice like @DataJpaTest instead of @SpringBootTest, and what does @DataJpaTest auto-configure by default?",
+  "style": "concept",
+  "area": "testing",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 28,
+  "question": "upgraded an old service to boot 3 and suddenly every endpoint asks for a login popup with a random password printed in the console, where did WebSecurityConfigurerAdapter go?",
+  "style": "symptom",
+  "area": "web",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 29,
+  "question": "What is the right way to persist Quartz scheduled jobs in a relational database instead of keeping them in memory?",
+  "style": "task",
+  "area": "io",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 30,
+  "question": "What are the breaking changes and step-by-step migration instructions for upgrading a Spring Boot 2.7 project to Spring Boot 3.5?",
+  "style": "near_miss",
+  "area": "other",
+  "messy": false,
+  "docs_likely_answer": false
+ },
+ {
+  "n": 31,
+  "question": "spring boot r2dbc vs jdbc",
+  "style": "vague",
+  "area": "data",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 32,
+  "question": "My @SpringBootTest fails with a port-already-in-use error on 8080 whenever I run tests while the app is open in IntelliJ, because I configured WebEnvironment.DEFINED_PORT after running into MockMvc limitations.",
+  "style": "symptom",
+  "area": "testing",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 33,
+  "question": "How do management.endpoint.health.probes.enabled and the liveness and readiness health groups work together?",
+  "style": "identifier",
+  "area": "actuator",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 34,
+  "question": "Our ops team just moved us onto Alpine Linux containers with Java 21, anyway how do I load an extra YAML cfg file from a mounted volume outside the jar at startup?",
+  "style": "task",
+  "area": "features",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 35,
+  "question": "How does Checkpoint/Restore with CRaC differ from compiling to a GraalVM native image in terms of startup time and compatibility?",
+  "style": "concept",
+  "area": "packaging",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 36,
+  "question": "I added @Cacheable to my service methods and included spring-boot-starter-cache, yet every single call still hits the database instead of returning cached results.",
+  "style": "symptom",
+  "area": "io",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 37,
+  "question": "We're migrating a legacy service from Jersey to WebFlux and need distributed tracing propagated across outgoing WebClient calls and exported to OpenTelemetry for our observabilty stack, what starters and properties do we need?",
+  "style": "multi",
+  "area": "web",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 38,
+  "question": "How do I encrypt database passwords inside application.yml using Jasypt so they are not stored in plain text?",
+  "style": "near_miss",
+  "area": "features",
+  "messy": false,
+  "docs_likely_answer": false
+ },
+ {
+  "n": 39,
+  "question": "How do I expose Actuator endpoints on a separate internal port so they are not reachable through our public load balancer?",
+  "style": "task",
+  "area": "actuator",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 40,
+  "question": "I set spring.redis.host and spring.redis.port in my YAML file and IntelliJ flags them as unrecognized; what properties replaced them?",
+  "style": "identifier",
+  "area": "data",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 41,
+  "question": "built a graalvm native executable and it compiles fine, why does jackson throw a refelction error at runtime whenever it tries to serialize one of my dto classes?",
+  "style": "symptom",
+  "area": "packaging",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 42,
+  "question": "How does Spring Boot decide whether to start a servlet web application with Spring MVC or a reactive one with WebFlux when both starters end up on the classpath?",
+  "style": "concept",
+  "area": "web",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 43,
+  "question": "How do I disable a specific auto-configuration class like DataSourceAutoConfiguration without turning off the rest of auto-configuration?",
+  "style": "task",
+  "area": "using",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 44,
+  "question": "We're finally upgrading an old monolith that still imports javax.persistence everywhere, can I use OpenRewrite to migrate the codebase to jakarta automatically?",
+  "style": "near_miss",
+  "area": "other",
+  "messy": true,
+  "docs_likely_answer": false
+ },
+ {
+  "n": 45,
+  "question": "spring boot rsocket server setup",
+  "style": "vague",
+  "area": "messaging",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 46,
+  "question": "why aren't my jpa entities getting picked up by spring data when they live in a sibling package and the interface has @Repositroy?",
+  "style": "symptom",
+  "area": "data",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 47,
+  "question": "What is the exact difference between adding @ComponentScan manually versus relying on @SpringBootApplication?",
+  "style": "identifier",
+  "area": "using",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 48,
+  "question": "How can I make Spring Boot use Java 21 virtual threads for both incoming web requests and @Async background tasks?",
+  "style": "task",
+  "area": "features",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 49,
+  "question": "What is the difference between enabling an Actuator endpoint and exposing it over HTTP or JMX?",
+  "style": "concept",
+  "area": "actuator",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 50,
+  "question": "If I build a container image with Cloud Native Buildpacks via Maven, how do I enable CDS inside that image and also pass custom JVM memory options for prod?",
+  "style": "multi",
+  "area": "packaging",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 51,
+  "question": "How do I configure Spring Cloud Gateway route predicates and rate limiting backed by Redis?",
+  "style": "near_miss",
+  "area": "other",
+  "messy": false,
+  "docs_likely_answer": false
+ },
+ {
+  "n": 52,
+  "question": "When I run my Spring Boot app with spring-boot-docker-compose on the classpath, my Compose containers shut down as soon as the app exits, which slows down my restart loop.",
+  "style": "symptom",
+  "area": "features",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 53,
+  "question": "How do I assert in a JUnit 5 test that my Spring Boot service logged a specific warning message?",
+  "style": "task",
+  "area": "testing",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 54,
+  "question": "What values are valid for spring.kafka.consumer.auto-offset and does Boot override the default Kafka client value",
+  "style": "identifier",
+  "area": "messaging",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 55,
+  "question": "How does Spring Boot auto-configure jOOQ's DSLContext, and how does it determine the SQL dialect automatically?",
+  "style": "concept",
+  "area": "data",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 56,
+  "question": "My /actuator/health endpoint only returns status UP and hides the database and disk space details when I call it from another machine.",
+  "style": "symptom",
+  "area": "actuator",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 57,
+  "question": "How do I point Flyway at a custom migrations folder in application.properties (well we use YAML actually) and make sure it runs before Hibernate validates the schema?",
+  "style": "task",
+  "area": "data",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 58,
+  "question": "whats the recommended way to deploy a boot 3.5 service to aws ecs fargate with alb health checks pls",
+  "style": "near_miss",
+  "area": "other",
+  "messy": true,
+  "docs_likely_answer": false
+ },
+ {
+  "n": 59,
+  "question": "spring boot parent pom vs bom",
+  "style": "vague",
+  "area": "using",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 60,
+  "question": "Does spring-boot-starter-validation automatically register a MethodValidationPostProcessor for @Validated beans?",
+  "style": "identifier",
+  "area": "io",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 61,
+  "question": "My Kafka Streams topology refuses to start in Spring Boot complaining that application.id is required, even though I already configured spring.kafka.consumer.group-id.",
+  "style": "symptom",
+  "area": "messaging",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 62,
+  "question": "How do I enable graceful shutdown on embedded Tomcat so active requests get a 30-second window to finish before the server stops?",
+  "style": "task",
+  "area": "web",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 63,
+  "question": "How does Spring Boot's auto-configuration handle message conversion for JMS compared to AMQP with RabbitMQ?",
+  "style": "concept",
+  "area": "messaging",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 64,
+  "question": "If I define an SSL bundle in application.yaml, how do I apply that same bundle to both my embedded Netty server and an outbound RestClient?",
+  "style": "multi",
+  "area": "features",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 65,
+  "question": "How do I prevent duplicate @Scheduled job runs across multiple Kubernetes replicas using ShedLock?",
+  "style": "near_miss",
+  "area": "features",
+  "messy": false,
+  "docs_likely_answer": false
+ },
+ {
+  "n": 66,
+  "question": "I wrote a @WebMvcTest for a controller that injects a Spring Data repository, and the test fails on startup complaining that no qualifying bean exists for the repository.",
+  "style": "symptom",
+  "area": "testing",
+  "messy": false,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 67,
+  "question": "Is -Djarmode=layertools still the right way to extract layers for a Dockerfile in Boot 3.5, or did something replace it?",
+  "style": "identifier",
+  "area": "packaging",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 68,
+  "question": "How do I set connect and read timeouts globally for RestClient, and can I still override them for one specific downstream service?",
+  "style": "task",
+  "area": "io",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 69,
+  "question": "tbh I'm confused about custom starters, how does Boot decide auto-configuration ordering now that META-INF/spring.factories no longer registers them?",
+  "style": "concept",
+  "area": "features",
+  "messy": true,
+  "docs_likely_answer": true
+ },
+ {
+  "n": 70,
+  "question": "How do I configure Resilience4j circuit breakers and retry fallbacks with @CircuitBreaker in a Spring Boot service?",
+  "style": "near_miss",
+  "area": "other",
+  "messy": false,
+  "docs_likely_answer": false
+ }
+]

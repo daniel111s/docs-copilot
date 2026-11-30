@@ -34,7 +34,7 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - `uv run pre-commit run --all-files`: run all pre-commit hooks on the whole repo
 - `uv run python -m evals.check_golden [path] [--db]`: check the golden file (format, and that every expected page and heading exists in `data/raw`; with `--db` also that every expected source matches an ingested chunk). Local files and database only, free
 - `uv run python -m evals.find_sources "words"`: full-text search over the ingested chunks, shows pages and headings to use as expected sources. Local database only, free
-- `uv run python -m evals.run_evals --variant <vector|hybrid|hybrid_rerank>`: evals on the golden set. Calls paid APIs, always ask before running
+- `uv run python -m evals.run_evals --variant <vector|hybrid|hybrid_rerank> [--golden evals/golden/golden_v2.jsonl]`: evals on a golden set (default v1). Calls paid APIs, always ask before running
 
 ## Layout
 
@@ -52,7 +52,7 @@ src/docs_copilot/
 tests/           # pytest tests. Markers: integration (needs Postgres), llm (paid API)
 prompts/         # versioned prompt files: answer_v1.txt, judge_faithfulness_v1.txt, ...
 evals/
-  golden/        # golden.jsonl, frozen
+  golden/        # golden.jsonl (v1, regression) and golden_v2.jsonl with v2_source/, frozen
   golden_set.py  # golden case format, loading and source checks
   check_golden.py, find_sources.py  # helpers for writing the golden set
   thresholds.yaml
@@ -93,7 +93,7 @@ If any step fails, fix it or report it. Do not report a task as done otherwise.
 
 ## Hard rules
 
-- `evals/golden/golden.jsonl` is drafted by Claude, then reviewed and corrected by me case by case, then frozen by the commit that adds it. After that, never edit anything in `evals/golden/`. New cases go to a new file (`golden_v2.jsonl`) and only when I ask.
+- `evals/golden/golden.jsonl` is drafted by Claude, then reviewed and corrected by me case by case, then frozen by the commit that adds it. After that, never edit anything in `evals/golden/`. The same holds for `golden_v2.jsonl` and `evals/golden/v2_source/` once they are committed. New cases go to a new file (`golden_v3.jsonl`) and only when I ask.
 - Never write human labels for judge calibration. I write those myself: labels written by a model would make Cohen's kappa compare a model with a model.
 - Never change SCOPE.md or `evals/thresholds.yaml` without my explicit OK.
 - Prompts are versioned files. Never edit an existing prompt version, create `_v2`, `_v3` and switch the config.

@@ -1,8 +1,9 @@
 """Retrieval evals on the golden set: uv run python -m evals.run_evals --variant vector
 
 For every answerable golden case it retrieves RETRIEVE_K chunks, finds the rank of the first
-expected source, and writes evals/reports/retrieval_<variant>.json with scores overall, per
-category and per question. Calls the embedding API once per question (paid, ask first).
+expected source, and writes a report to evals/reports/ (see report_path) with scores overall,
+per category, per v2 label (style, messy, author) and per question. Calls the embedding API
+once per question (paid, ask first). Choose the golden file with --golden.
 
 Only the vector variant exists so far; hybrid and hybrid_rerank come with their retrieval.
 """
@@ -12,7 +13,7 @@ import asyncio
 import hashlib
 import subprocess
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
@@ -31,6 +32,7 @@ from evals.retrieval_metrics import (
     QuestionResult,
     ReportMetadata,
     RetrievalReport,
+    Scores,
     first_relevant_rank,
     scores_of,
 )
@@ -62,6 +64,9 @@ async def evaluate_retrieval(
                 question=case.question,
                 rank=first_relevant_rank(case, chunks),
                 retrieved=[label_of(chunk) for chunk in chunks],
+                style=case.style,
+                messy=case.messy,
+                author=case.author,
             )
         )
     return results
@@ -73,15 +78,43 @@ def label_of(chunk: RetrievedChunk) -> str:
 
 
 def build_report(metadata: ReportMetadata, results: list[QuestionResult]) -> RetrievalReport:
-    by_category: dict[str, list[QuestionResult]] = defaultdict(list)
-    for result in results:
-        by_category[result.category.value].append(result)
     return RetrievalReport(
         metadata=metadata,
         overall=scores_of(results),
-        by_category={category: scores_of(group) for category, group in sorted(by_category.items())},
+        by_category=scores_by(results, lambda result: result.category.value),
+        by_style=scores_by(results, lambda result: result.style),
+        by_messy=scores_by(results, messy_label),
+        by_author=scores_by(results, lambda result: result.author),
         questions=results,
     )
+
+
+def scores_by(
+    results: list[QuestionResult], label: Callable[[QuestionResult], str | None]
+) -> dict[str, Scores]:
+    """Scores per group of questions with the same label. Questions with no label are left out."""
+    groups: dict[str, list[QuestionResult]] = defaultdict(list)
+    for result in results:
+        key = label(result)
+        if key is not None:
+            groups[key].append(result)
+    return {key: scores_of(group) for key, group in sorted(groups.items())}
+
+
+def messy_label(result: QuestionResult) -> str | None:
+    if result.messy is None:
+        return None
+    return "messy" if result.messy else "clean"
+
+
+def report_path(variant: str, golden: Path) -> Path:
+    """retrieval_<variant>.json for the v1 golden set, retrieval_<variant>_<file>.json for others.
+
+    v1 keeps the name it had before v2 existed, so its report can be compared with main.
+    """
+    if golden.name == DEFAULT_GOLDEN.name:
+        return REPORTS_DIR / f"retrieval_{variant}.json"
+    return REPORTS_DIR / f"retrieval_{variant}_{golden.stem}.json"
 
 
 def write_report(path: Path, report: RetrievalReport) -> None:
@@ -93,19 +126,30 @@ def format_summary(report: RetrievalReport) -> str:
     lines = [
         f"Variant {report.metadata.variant}: {report.overall.questions} questions, "
         f"recall@{RECALL_K} {report.overall.recall_at_5:.3f}, MRR {report.overall.mrr:.3f}",
-        "By category:",
     ]
-    for category, scores in report.by_category.items():
-        lines.append(
-            f"  {category:<12} {scores.questions:>3} questions  "
-            f"recall@{RECALL_K} {scores.recall_at_5:.3f}  MRR {scores.mrr:.3f}"
-        )
+    groups = {
+        "category": report.by_category,
+        "style": report.by_style,
+        "messy": report.by_messy,
+        "author": report.by_author,
+    }
+    for name, scores_per_label in groups.items():
+        if scores_per_label:
+            lines.append(f"By {name}:")
+            lines.extend(format_scores(label, scores) for label, scores in scores_per_label.items())
     missed = [result for result in report.questions if result.recall_at_5 == 0.0]
     lines.append(f"Missed in the top {RECALL_K} ({len(missed)}):")
     for result in missed:
         where = f"rank {result.rank}" if result.rank is not None else f"not in top {RETRIEVE_K}"
         lines.append(f"  {result.id} ({where}) {result.question}")
     return "\n".join(lines)
+
+
+def format_scores(label: str, scores: Scores) -> str:
+    return (
+        f"  {label:<14} {scores.questions:>3} questions  "
+        f"recall@{RECALL_K} {scores.recall_at_5:.3f}  MRR {scores.mrr:.3f}"
+    )
 
 
 def sha256_of_file(path: Path) -> str:
@@ -166,7 +210,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         retrieve_k=RETRIEVE_K,
     )
     report = build_report(metadata, results)
-    path = REPORTS_DIR / f"retrieval_{args.variant}.json"
+    path = report_path(args.variant, args.golden)
     write_report(path, report)
     print(format_summary(report))
     print(f"Report: {path}")

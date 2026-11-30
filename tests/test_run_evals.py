@@ -1,0 +1,121 @@
+"""The retrieval eval runner with a fake retriever: no database, no embedding API."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from docs_copilot.retrieval.vector import RetrievedChunk
+from evals.golden_set import GoldenCase
+from evals.retrieval_metrics import ReportMetadata, RetrievalReport
+from evals.run_evals import build_report, evaluate_retrieval, format_summary, write_report
+
+URL = "https://docs.spring.io/spring-boot/3.5/reference/"
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+def case(case_id: str, question: str, page: str, category: str = "property") -> GoldenCase:
+    return GoldenCase.model_validate(
+        {
+            "id": case_id,
+            "question": question,
+            "expected_answer": "Fixture answer.",
+            "expected_sources": [{"page": page, "heading": "B"}],
+            "category": category,
+            "answerable": True,
+        }
+    )
+
+
+UNANSWERABLE = GoldenCase.model_validate(
+    {
+        "id": "t009",
+        "question": "Not in the docs?",
+        "expected_answer": "Not covered.",
+        "expected_sources": [],
+        "category": "not_in_docs",
+        "answerable": False,
+    }
+)
+
+CASES = [
+    case("t001", "found first?", "web/a.html"),
+    case("t002", "not found?", "web/missing.html", category="concept"),
+    UNANSWERABLE,
+]
+
+
+def chunk(page: str) -> RetrievedChunk:
+    return RetrievedChunk(1, page, URL + page, ("Page", "B", "Deeper"), "Text.", 0.5)
+
+
+class FakeRetriever:
+    """Returns the same chunks for every question and remembers what it was asked."""
+
+    def __init__(self) -> None:
+        self.questions: list[str] = []
+
+    async def __call__(self, question: str) -> list[RetrievedChunk]:
+        self.questions.append(question)
+        return [chunk("web/a.html"), chunk("web/other.html")]
+
+
+METADATA = ReportMetadata(
+    variant="vector",
+    corpus_version="v3.5.16",
+    embedding_model="voyage-4-lite",
+    golden_sha256="abc",
+    git_commit="def",
+    created_at="2026-11-30T12:00:00+00:00",
+    retrieve_k=10,
+)
+
+
+@pytest.mark.anyio
+async def test_only_answerable_cases_are_retrieved_in_golden_order() -> None:
+    retrieve = FakeRetriever()
+
+    results = await evaluate_retrieval(CASES, retrieve)
+
+    assert retrieve.questions == ["found first?", "not found?"]
+    assert [(r.id, r.rank) for r in results] == [("t001", 1), ("t002", None)]
+    # What was retrieved is kept per question, to explain a miss without running it again.
+    assert results[1].retrieved == ["web/a.html > B > Deeper", "web/other.html > B > Deeper"]
+
+
+@pytest.mark.anyio
+async def test_report_has_overall_and_per_category_scores() -> None:
+    report = build_report(METADATA, await evaluate_retrieval(CASES, FakeRetriever()))
+
+    assert report.overall.questions == 2
+    assert report.overall.recall_at_5 == 0.5
+    assert report.by_category["property"].mrr == 1.0
+    assert report.by_category["concept"].mrr == 0.0
+
+
+@pytest.mark.anyio
+async def test_report_is_written_as_json_and_reads_back(tmp_path: Path) -> None:
+    report = build_report(METADATA, await evaluate_retrieval(CASES, FakeRetriever()))
+    path = tmp_path / "reports" / "retrieval_vector.json"
+
+    write_report(path, report)
+
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["metadata"]["variant"] == "vector"
+    assert saved["questions"][0]["recall_at_5"] == 1.0  # derived values are saved too
+    assert RetrievalReport.model_validate_json(path.read_text(encoding="utf-8")) == report
+
+
+@pytest.mark.anyio
+async def test_summary_lists_the_questions_missed_in_the_top_5() -> None:
+    report = build_report(METADATA, await evaluate_retrieval(CASES, FakeRetriever()))
+
+    summary = format_summary(report)
+
+    assert "recall@5 0.500" in summary
+    assert "t002" in summary and "not found?" in summary
+    assert "t001" not in summary.split("Missed")[1]

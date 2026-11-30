@@ -1,0 +1,85 @@
+You are helping build an evaluation set for a question-answering system over documentation.
+
+## The system
+A retrieval-augmented assistant that answers developer questions using ONLY the official
+Spring Boot 3.5 reference documentation (docs.spring.io/spring-boot/3.5/reference). It does not
+include the "How-to Guides", the API docs, Spring Cloud, or any blog posts. When the reference
+documentation does not contain the answer, the assistant must say so.
+
+## Your task
+Write 70 realistic questions that Spring Boot developers would ask this assistant.
+The questions will be used to measure whether search finds the right part of the docs.
+An earlier question set was too easy because it reused the documentation's own wording, so:
+
+- Do NOT look anything up. Do not search the web and do not quote documentation. Write from
+  your own knowledge of how developers actually work with Spring Boot 3.x (Java 17+, jakarta.*).
+- Write like a real developer typing into a chat or search box: their own words, sometimes
+  imprecise, sometimes describing a symptom instead of naming a feature. Avoid phrasing that
+  sounds like a documentation heading (e.g. not "Customizing the Embedded Servlet Container").
+- Do NOT write answers.
+- English only. One question per item. No duplicates or near-duplicates.
+- Vary length: some 4-8 words, most 10-25 words, a few up to 45 words with context.
+
+## Write like a human, not like a model
+Real developers are not careful writers. Make the set look like real chat/search traffic,
+but keep it realistic, not a caricature:
+- About 60% of questions: normal, reasonably written sentences.
+- About 40%: noticeably human. Spread these imperfections, at most one or two per question:
+  - all lowercase, missing question mark, or missing articles ("how set max upload size")
+  - a typo in a word or a slightly wrong property/annotation name (about 8 questions in total)
+  - outdated habits from Spring Boot 2 or older tutorials: javax.* packages,
+    WebSecurityConfigurerAdapter, old property names, "application.properties" when they use YAML
+  - extra context that does not matter ("we're on k8s and the team uses gradle, anyway...")
+  - two related questions in one message
+  - informal tone or shorthand ("prod", "db", "cfg", "pls", "tbh")
+- Never make a question ambiguous: a Spring Boot expert must be able to tell exactly what is
+  being asked, even if it is badly written.
+
+## Mix of question styles (exact counts)
+- symptom (15): describes what goes wrong or what they observe, without naming the feature
+  ("my app takes 20 seconds to start and I only changed one class")
+- task (15): wants to achieve something, in their own words
+- identifier (10): names a property, annotation or class from memory; a few may be slightly
+  wrong or incomplete, as people really type them ("spring.datasource.hikari max pool thing")
+- concept (10): how something works, why it behaves a certain way, or a comparison
+- multi (5): needs information from two different topics to answer fully
+- vague (5): very short, search-box style ("actuator security", "jar vs layered jar")
+- near_miss (10): sound like they belong to Spring Boot but are probably NOT answered by the
+  Boot reference docs (e.g. Spring Cloud features, version migration steps, deploying to a
+  specific external app server or cloud service, third-party libraries)
+
+## Topic coverage
+Cover all of these areas, at least 4 questions each (near_miss questions may fall outside):
+- web: servlet (Spring MVC), reactive (WebFlux), graceful shutdown, GraphQL, HATEOAS, Spring
+  Security, Spring Session
+- data: SQL databases (DataSource, JPA, JDBC, jOOQ, R2DBC), NoSQL (Redis, MongoDB, Elasticsearch,
+  Cassandra, Neo4j, Couchbase, LDAP)
+- messaging: JMS, AMQP/RabbitMQ, Kafka, Pulsar, RSocket, Spring Integration, WebSockets
+- io: caching, Hazelcast, Quartz, sending email, validation, calling REST services, web
+  services, JTA transactions
+- features: SpringApplication, externalized configuration, profiles, logging,
+  internationalization, JSON, task execution and scheduling, SSL, Kotlin, AOP, Docker Compose
+  and Testcontainers at development time, writing your own auto-configuration
+- actuator: endpoints, HTTP/JMX exposure, monitoring, metrics, tracing and observability,
+  loggers, auditing, HTTP exchanges, process monitoring, Cloud Foundry support
+- testing: testing Spring Boot applications, test slices, Testcontainers, test utilities
+- packaging: efficient deployments, AOT, class data sharing, checkpoint/restore, GraalVM native
+  images, container images (buildpacks, Dockerfiles, layering)
+- using: build systems and starters, structuring code, configuration classes, auto-configuration,
+  dependency injection, @SpringBootApplication, running the app, DevTools, packaging for
+  production
+
+## Output format
+Output ONLY JSON Lines: one JSON object per line, no prose before or after, no code fences.
+Fields:
+- "n": number 1-70
+- "question": the question text
+- "style": one of "symptom", "task", "identifier", "concept", "multi", "vague", "near_miss"
+- "area": one of "web", "data", "messaging", "io", "features", "actuator", "testing",
+  "packaging", "using", "other"
+- "messy": true if the question has one of the human imperfections above, else false
+- "docs_likely_answer": true or false, your guess whether the Spring Boot reference docs
+  answer it
+
+Example of the format (do not reuse this question):
+{"n": 1, "question": "my logs are just plain text, can boot spit them out as json so we can ship them to elastic?", "style": "task", "area": "features", "messy": true, "docs_likely_answer": true}

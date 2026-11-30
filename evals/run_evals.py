@@ -113,9 +113,15 @@ def sha256_of_file(path: Path) -> str:
 
 
 def current_commit() -> str:
-    """The checked-out commit, with "-dirty" when there are uncommitted changes."""
+    """The checked-out commit, with "-dirty" when tracked files have uncommitted changes.
+
+    Reports are left out: an earlier report does not change the result of this run.
+    """
     commit = run_git("rev-parse", "HEAD")
-    return commit + "-dirty" if run_git("status", "--porcelain") else commit
+    changes = run_git(
+        "status", "--porcelain", "--untracked-files=no", "--", ".", f":!{REPORTS_DIR}"
+    )
+    return commit + "-dirty" if changes else commit
 
 
 def run_git(*args: str) -> str:

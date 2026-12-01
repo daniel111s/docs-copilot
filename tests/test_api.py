@@ -13,6 +13,7 @@ from docs_copilot.generation.answer import AskResult
 from docs_copilot.generation.citations import Citation, InvalidCitationError, ParsedAnswer
 from docs_copilot.generation.llm_client import Completion, LLMError
 from docs_copilot.generation.prompt import NOT_FOUND_ANSWER
+from docs_copilot.retrieval.rerank import RerankError
 from docs_copilot.retrieval.vector import RetrievedChunk
 
 URL = "https://docs.spring.io/spring-boot/3.5/reference/web/servlet.html"
@@ -145,6 +146,7 @@ async def test_made_up_citation_is_a_bad_gateway(client: httpx.AsyncClient) -> N
     [
         LLMError("HTTP 429: quota exceeded"),
         EmbeddingError("gave up after 5 retries"),
+        RerankError("HTTP 400: too long"),
         psycopg.OperationalError("connection refused"),
     ],
 )

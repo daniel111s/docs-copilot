@@ -8,8 +8,8 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The retrieval variants that exist. Defined here, not in retrieval/, because retrieval imports
-# the embedding client, which imports this module. hybrid_rerank joins when the reranker does.
-RetrievalVariant = Literal["vector", "hybrid"]
+# the embedding client, which imports this module.
+RetrievalVariant = Literal["vector", "hybrid", "vector_rerank", "hybrid_rerank"]
 
 
 class Settings(BaseSettings):
@@ -65,6 +65,12 @@ class Settings(BaseSettings):
     embedding_model: str = "voyage-4-lite"
     embedding_dimensions: int = 1024
     embedding_price_per_million_tokens: float = 0.02  # USD, used only to log the cost
+
+    # Reranker (Voyage AI, same key as the embeddings), used by the *_rerank variants.
+    # Billed tokens = question tokens x documents + all document tokens.
+    reranker_url: str = "https://api.voyageai.com/v1/rerank"
+    reranker_model: str = "rerank-3"
+    reranker_price_per_million_tokens: float = 0.05  # USD list price, after the free tokens
 
     # Request limits. Defaults fit a Voyage account with a payment method (Tier 1: 2000 requests
     # and 16M tokens per minute). Without a card the dashboard showed 3 requests and 10,000 tokens

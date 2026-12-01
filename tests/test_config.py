@@ -86,6 +86,15 @@ def test_embedding_defaults_match_voyage_4_lite(monkeypatch: pytest.MonkeyPatch)
     assert settings.voyage_api_key is None  # only needed when embeddings are computed
 
 
+def test_reranker_defaults_to_voyage_rerank_3(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+
+    settings = make_settings()
+
+    assert settings.reranker_model == "rerank-3"
+    assert settings.reranker_url == "https://api.voyageai.com/v1/rerank"
+
+
 def test_api_key_is_hidden_when_settings_are_printed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", DB_URL)
     monkeypatch.setenv("VOYAGE_API_KEY", "pa-secret-value")
@@ -144,13 +153,14 @@ def test_retrieval_variant_is_vector_by_default_and_can_be_switched(
     monkeypatch.setenv("DATABASE_URL", DB_URL)
     assert make_settings().retrieval_variant == "vector"
 
-    monkeypatch.setenv("RETRIEVAL_VARIANT", "hybrid")
-    assert make_settings().retrieval_variant == "hybrid"
+    for variant in ("hybrid", "vector_rerank", "hybrid_rerank"):
+        monkeypatch.setenv("RETRIEVAL_VARIANT", variant)
+        assert make_settings().retrieval_variant == variant
 
 
 def test_unknown_retrieval_variant_fails_at_startup(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", DB_URL)
-    monkeypatch.setenv("RETRIEVAL_VARIANT", "hybrid_rerank")  # not implemented yet
+    monkeypatch.setenv("RETRIEVAL_VARIANT", "bm25")
 
     with pytest.raises(ValidationError, match="retrieval_variant"):
         make_settings()

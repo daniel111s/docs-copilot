@@ -101,6 +101,7 @@ class ReportMetadata(BaseModel):
     variant: str
     corpus_version: str
     embedding_model: str
+    reranker_model: str | None = None  # None for variants without a reranker
     golden_sha256: str
     git_commit: str
     created_at: str

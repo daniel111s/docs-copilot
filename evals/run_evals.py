@@ -5,8 +5,8 @@ expected source, and writes a report to evals/reports/ (see report_path) with sc
 per category, per v2 label (style, messy, author) and per question. Calls the embedding API
 once per question (paid, ask first). Choose the golden file with --golden.
 
-The variants are those of docs_copilot.retrieval.variants; hybrid_rerank comes with the
-reranker.
+The variants are those of docs_copilot.retrieval.variants. The *_rerank variants also call
+the Voyage rerank API once per question.
 """
 
 import argparse
@@ -26,7 +26,8 @@ import psycopg
 from docs_copilot.config import RetrievalVariant, get_settings
 from docs_copilot.embeddings import create_query_embedder
 from docs_copilot.generation.answer import Retriever
-from docs_copilot.retrieval.variants import retrieve_with_variant
+from docs_copilot.retrieval.rerank import create_reranker
+from docs_copilot.retrieval.variants import retrieve_with_variant, uses_reranker
 from docs_copilot.retrieval.vector import RetrievedChunk
 from evals.golden_set import GoldenCase, load_golden
 from evals.retrieval_metrics import (
@@ -43,8 +44,7 @@ from evals.retrieval_metrics import (
 
 DEFAULT_GOLDEN = Path("evals/golden/golden.jsonl")
 REPORTS_DIR = Path("evals/reports")
-VARIANTS = ("vector", "hybrid", "hybrid_rerank")
-IMPLEMENTED_VARIANTS: tuple[RetrievalVariant, ...] = get_args(RetrievalVariant)
+VARIANTS: tuple[RetrievalVariant, ...] = get_args(RetrievalVariant)
 HTTP_TIMEOUT_SECONDS = 30.0
 KEPT_LABELS = 10  # retrieved chunks listed per question in the report; the rank uses all
 
@@ -183,14 +183,6 @@ def run_git(*args: str) -> str:
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def implemented_variant(name: str) -> RetrievalVariant | None:
-    """The variant with this name, typed as one, or None when it is not implemented yet."""
-    for variant in IMPLEMENTED_VARIANTS:
-        if variant == name:
-            return variant
-    return None
-
-
 async def run_variant(variant: RetrievalVariant, cases: list[GoldenCase]) -> list[QuestionResult]:
     settings = get_settings()
     async with (
@@ -202,6 +194,7 @@ async def run_variant(variant: RetrievalVariant, cases: list[GoldenCase]) -> lis
             variant,
             connection,
             create_query_embedder(settings, http),
+            create_reranker(settings, http),
             corpus_version=settings.spring_boot_version,
             k=RETRIEVE_K,
         )
@@ -213,10 +206,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--variant", choices=VARIANTS, required=True)
     parser.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN)
     args = parser.parse_args(argv)
-    variant = implemented_variant(args.variant)
-    if variant is None:
-        print(f"Variant {args.variant} is not implemented yet.")
-        return 1
+    variant: RetrievalVariant = args.variant  # argparse has checked it against VARIANTS
 
     settings = get_settings()
     cases = load_golden(args.golden)
@@ -225,6 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         variant=variant,
         corpus_version=settings.spring_boot_version,
         embedding_model=settings.embedding_model,
+        reranker_model=settings.reranker_model if uses_reranker(variant) else None,
         golden_sha256=sha256_of_file(args.golden),
         git_commit=current_commit(),
         created_at=datetime.now(UTC).isoformat(timespec="seconds"),

@@ -10,7 +10,7 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - Python 3.12, uv, FastAPI, pydantic v2, httpx
 - Postgres 16 + pgvector (vectors) + tsvector (full-text), via psycopg 3
 - Fusion: Reciprocal Rank Fusion (RRF)
-- Reranker: see docs/decisions.md for the local vs API choice
+- Reranker: Voyage AI `rerank-3` over plain httpx, same key as the embeddings. See docs/decisions.md
 - LLM: provider set in config (`LLM_PROVIDER`) behind `generation/llm_client.py`. Now Gemini Flash-Lite (free tier, plain httpx); Claude via the Anthropic SDK is the planned next provider, later routed through llm-gateway (separate repo). See docs/decisions.md
 - Embeddings: Voyage AI `voyage-4-lite` (1024 dims) over plain httpx, cached in Postgres by text hash. See docs/decisions.md
 - Tracing: OpenTelemetry to Langfuse
@@ -34,7 +34,7 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - `uv run pre-commit run --all-files`: run all pre-commit hooks on the whole repo
 - `uv run python -m evals.check_golden [path] [--db]`: check the golden file (format, and that every expected page and heading exists in `data/raw`; with `--db` also that every expected source matches an ingested chunk). Local files and database only, free
 - `uv run python -m evals.find_sources "words"`: full-text search over the ingested chunks, shows pages and headings to use as expected sources. Local database only, free
-- `uv run python -m evals.run_evals --variant <vector|hybrid|hybrid_rerank> [--golden evals/golden/golden_v2.jsonl]`: evals on a golden set (default v1). Calls paid APIs, always ask before running
+- `uv run python -m evals.run_evals --variant <vector|hybrid|vector_rerank|hybrid_rerank> [--golden evals/golden/golden_v2.jsonl]`: evals on a golden set (default v1). Calls paid APIs, always ask before running
 
 ## Layout
 
@@ -116,7 +116,7 @@ If any step fails, fix it or report it. Do not report a task as done otherwise.
 ## Domain rules
 
 - Chunking: heading-aware, 400-800 tokens, ~10% overlap, never split code blocks or tables.
-- Retrieval variant is chosen by config: `vector`, `hybrid` (vector + full-text + RRF), `hybrid_rerank`.
+- Retrieval variant is chosen by config: `vector`, `hybrid` (vector + full-text + RRF), `vector_rerank` and `hybrid_rerank` (the reranker reorders the top 50 of vector or hybrid).
 - Answers cite sources as `[1]`, `[2]` mapped to chunk ids. A cited id that was not in the context is a bug and must fail a test.
 - When the context does not contain the answer, the model says so. It does not answer from general knowledge.
 

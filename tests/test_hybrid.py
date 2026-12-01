@@ -1,6 +1,7 @@
 """Hybrid retrieval and variant selection on a real Postgres with tiny 3-number vectors."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
+from dataclasses import replace
 
 import psycopg
 import pytest
@@ -10,6 +11,7 @@ from docs_copilot.config import RetrievalVariant
 from docs_copilot.db import ChunkRecord, apply_schema, replace_chunks
 from docs_copilot.retrieval.hybrid import retrieve_hybrid
 from docs_copilot.retrieval.variants import retrieve_with_variant
+from docs_copilot.retrieval.vector import RetrievedChunk
 
 pytestmark = pytest.mark.integration
 
@@ -101,9 +103,31 @@ async def test_the_question_is_embedded_once(corpus: psycopg.AsyncConnection[Tup
     assert embedder.questions == [QUESTION]
 
 
+class FakeReranker:
+    """Puts the chunk that mentions "actuator" first, keeps the rest in order, and remembers
+    which candidates it was given."""
+
+    def __init__(self) -> None:
+        self.candidates: list[list[str]] = []
+
+    async def rerank(
+        self, question: str, chunks: Sequence[RetrievedChunk], *, k: int
+    ) -> list[RetrievedChunk]:
+        self.candidates.append([c.content for c in chunks])
+        best = [c for c in chunks if "actuator" in c.content]
+        rest = [c for c in chunks if "actuator" not in c.content]
+        return [replace(c, score=1.0) for c in best + rest][:k]
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    ("variant", "first"), [("vector", "about yaml"), ("hybrid", "set the redis host")]
+    ("variant", "first"),
+    [
+        ("vector", "about yaml"),
+        ("hybrid", "set the redis host"),
+        ("vector_rerank", "about actuator"),
+        ("hybrid_rerank", "about actuator"),
+    ],
 )
 async def test_the_variant_picks_the_retrieval(
     corpus: psycopg.AsyncConnection[TupleRow], variant: RetrievalVariant, first: str
@@ -112,9 +136,59 @@ async def test_the_variant_picks_the_retrieval(
         variant,
         corpus,
         FakeEmbedder(QUESTION_VECTOR),
+        FakeReranker(),
         QUESTION,
         corpus_version=VERSION,
         k=2,
     )
 
     assert results[0].content == first
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("variant", "pool"),
+    [
+        # Vector order: closest to the question vector first.
+        ("vector_rerank", ["about yaml", "set the redis host", "about actuator"]),
+        # Hybrid order: the RRF order from the test above.
+        ("hybrid_rerank", ["set the redis host", "about yaml", "about actuator"]),
+    ],
+)
+async def test_the_reranker_gets_the_whole_candidate_pool_not_only_k(
+    corpus: psycopg.AsyncConnection[TupleRow], variant: RetrievalVariant, pool: list[str]
+) -> None:
+    reranker = FakeReranker()
+
+    results = await retrieve_with_variant(
+        variant,
+        corpus,
+        FakeEmbedder(QUESTION_VECTOR),
+        reranker,
+        QUESTION,
+        corpus_version=VERSION,
+        k=1,
+    )
+
+    assert reranker.candidates == [pool]
+    assert [r.content for r in results] == ["about actuator"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("variant", ["vector", "hybrid"])
+async def test_variants_without_rerank_do_not_call_the_reranker(
+    corpus: psycopg.AsyncConnection[TupleRow], variant: RetrievalVariant
+) -> None:
+    reranker = FakeReranker()
+
+    await retrieve_with_variant(
+        variant,
+        corpus,
+        FakeEmbedder(QUESTION_VECTOR),
+        reranker,
+        QUESTION,
+        corpus_version=VERSION,
+        k=2,
+    )
+
+    assert reranker.candidates == []

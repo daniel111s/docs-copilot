@@ -30,6 +30,7 @@ from docs_copilot.retrieval.variants import retrieve_with_variant
 from docs_copilot.retrieval.vector import RetrievedChunk
 from evals.golden_set import GoldenCase, load_golden
 from evals.retrieval_metrics import (
+    MRR_K,
     RECALL_K,
     RETRIEVE_K,
     QuestionResult,
@@ -45,6 +46,7 @@ REPORTS_DIR = Path("evals/reports")
 VARIANTS = ("vector", "hybrid", "hybrid_rerank")
 IMPLEMENTED_VARIANTS: tuple[RetrievalVariant, ...] = get_args(RetrievalVariant)
 HTTP_TIMEOUT_SECONDS = 30.0
+KEPT_LABELS = 10  # retrieved chunks listed per question in the report; the rank uses all
 
 
 async def evaluate_retrieval(
@@ -66,7 +68,7 @@ async def evaluate_retrieval(
                 category=case.category,
                 question=case.question,
                 rank=first_relevant_rank(case, chunks),
-                retrieved=[label_of(chunk) for chunk in chunks],
+                retrieved=[label_of(chunk) for chunk in chunks[:KEPT_LABELS]],
                 style=case.style,
                 messy=case.messy,
                 author=case.author,
@@ -126,9 +128,11 @@ def write_report(path: Path, report: RetrievalReport) -> None:
 
 
 def format_summary(report: RetrievalReport) -> str:
+    overall = report.overall
     lines = [
-        f"Variant {report.metadata.variant}: {report.overall.questions} questions, "
-        f"recall@{RECALL_K} {report.overall.recall_at_5:.3f}, MRR {report.overall.mrr:.3f}",
+        f"Variant {report.metadata.variant}: {overall.questions} questions, "
+        f"recall@{RECALL_K} {overall.recall_at_5:.3f}, MRR@{MRR_K} {overall.mrr:.3f}, "
+        f"recall@20 {overall.recall_at_20:.3f}, recall@50 {overall.recall_at_50:.3f}",
     ]
     groups = {
         "category": report.by_category,
@@ -145,13 +149,17 @@ def format_summary(report: RetrievalReport) -> str:
     for result in missed:
         where = f"rank {result.rank}" if result.rank is not None else f"not in top {RETRIEVE_K}"
         lines.append(f"  {result.id} ({where}) {result.question}")
+    unreachable = [result for result in report.questions if result.rank is None]
+    lines.append(f"Not in the top {RETRIEVE_K}, out of a reranker's reach ({len(unreachable)}):")
+    lines.extend(f"  {result.id} {result.question}" for result in unreachable)
     return "\n".join(lines)
 
 
 def format_scores(label: str, scores: Scores) -> str:
     return (
         f"  {label:<14} {scores.questions:>3} questions  "
-        f"recall@{RECALL_K} {scores.recall_at_5:.3f}  MRR {scores.mrr:.3f}"
+        f"recall@{RECALL_K} {scores.recall_at_5:.3f}  MRR@{MRR_K} {scores.mrr:.3f}  "
+        f"recall@20 {scores.recall_at_20:.3f}  recall@50 {scores.recall_at_50:.3f}"
     )
 
 

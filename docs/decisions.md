@@ -290,3 +290,75 @@ this corpus and these questions; it does not say full-text never helps.
   reranker: possible, but the pool it should improve is already complete with vector.
 - Keep both golden sets as tune and check sets: v1 at the ceiling cannot show that a change
   helps, so it is a weak tuning set.
+
+## Reranker: Voyage rerank-3 over the REST API, on vector and hybrid pools (DC-12)
+
+**What:** two new retrieval variants. `vector_rerank` reorders the vector top 50 and
+`hybrid_rerank` (the variant SCOPE.md names) reorders the hybrid top 50, both with Voyage AI
+`rerank-3` (`POST https://api.voyageai.com/v1/rerank`), and keep the best k. The reranker gets
+the chunk text exactly as it was embedded, which already starts with its heading lines.
+
+**Why both pools:** DC-11 found that vector search alone has every v2 source in its top 20, so
+the vector pool is the one the data points to. SCOPE.md fixes `hybrid_rerank` and its README
+table, and changes to SCOPE wait until the project is finished. Both variants share one code
+path; only the pool differs. One eval run compares them, and the default variant is chosen from
+that result, not in advance.
+
+**Why an API and not a local cross-encoder:** the same reasons as the embeddings (DC-4): no
+model weights in the Cloud Run image and no CPU inference. A local cross-encoder such as
+`bge-reranker-v2-m3` needs torch and would take seconds per question for 50 chunks of up to
+800 tokens on CPU. Voyage is already the embedding provider, so the key, the httpx client and
+the retry rules are shared and no dependency is added.
+
+**Why rerank-3 and not rerank-3-lite:** quality is what is measured here, and both are free in
+practice. Billed tokens are question tokens x documents + all document tokens, about 30K per
+question with 50 chunks, so about 1.7M for one run over golden v2. Voyage gives 200M free
+tokens per account for both models; after that rerank-3 costs $0.05 per 1M tokens (about
+$0.0015 per question) and rerank-3-lite $0.02. The Voyage docs disagreed on the current model
+when this was written: the reranker guide lists rerank-3 as current, the API reference still
+names rerank-2.5. The model is a setting (`RERANKER_MODEL`).
+
+**Settings that matter:**
+- `truncation=false`, as for the embeddings: an error is better than a score for half a chunk.
+- `top_k`: the API returns only the best k, never more than the candidates sent.
+- The answer is checked: an index outside the list or a chunk returned twice is an error,
+  because it would put the wrong chunk into the context. Equal scores keep the pool order.
+
+**Criterion, fixed before the eval run:** a rerank variant can become the default only if no
+golden v2 question drops from rank 1 compared with `vector`, and recall@5 and MRR@10 are not
+lower. Every question that gets worse is listed and explained. Nothing is tuned on v2.
+
+**Result on golden v2 (57 questions, 50 candidates, rerank-3):**
+
+| Variant | recall@5 | MRR@10 | rank 1 | recall@50 |
+|---|---|---|---|---|
+| vector | 0.947 | 0.786 | 38 | 1.000 |
+| hybrid | 0.895 | 0.753 | 38 | 1.000 |
+| vector_rerank | 1.000 | 0.909 | 48 | 1.000 |
+| hybrid_rerank | 1.000 | 0.909 | 48 | 1.000 |
+
+- Against vector, the reranker moves 16 questions up and 4 down (sign test p=0.012). The MRR@10
+  difference is +0.124, paired bootstrap 95% percentile CI [+0.042, +0.208] (10,000 resamples,
+  seed 0). Every source is now in the top 5; vector missed G24 (rank 19) and G41 (rank 9).
+- `vector_rerank` and `hybrid_rerank` give the same rank on every question: both pools hold all
+  expected sources and the reranker scores each chunk on its own, so the pool order does not
+  matter here. Their top 5 lists are identical for 48 of 57 questions.
+- **The criterion fixed before the run is not met.** Three questions drop from rank 1: G22
+  (1 -> 2, "Importing Container Configuration Interfaces" ranked above "Using Testcontainers at
+  Development Time"), G32 (1 -> 2, the intro of the same testing page ranked above "Testing With
+  a Running Server") and C11 (1 -> 3, "Docker Compose Support > SSL support" ranked above
+  "Connecting to Redis"). G04 drops from 2 to 4. All four sources stay in the top 5, so the
+  model still gets them as context.
+
+**Decision:** the default stays `vector`, as the criterion says. `vector_rerank` is the
+candidate for the answer evals: it has every source in the top 5 and is simpler than
+`hybrid_rerank` (no full-text query) with the same ranks. The answer evals (faithfulness and
+correctness) decide whether the three rank-1 drops cost anything in the answers.
+
+**Alternatives considered:**
+- Rename `hybrid_rerank` to `vector_rerank` in SCOPE.md: matches the DC-11 result, but changes
+  the contract mid-project.
+- Cohere Rerank: comparable quality, but another provider, key and client.
+- A local cross-encoder: free per call, but a much larger image and slow CPU inference.
+- An LLM as reranker (score each chunk with a prompt): flexible, but 50 LLM calls or one long
+  call per question, slower and more expensive than a model trained for the task.

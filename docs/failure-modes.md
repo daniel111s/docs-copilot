@@ -164,3 +164,7 @@ even though it hurts the top 5.
 
 **Guard:** both hybrid reports are committed, so any change to hybrid is compared per question
 with this run.
+
+**Update (DC-11):** the candidate pool was measured. Vector has every v2 expected source in its
+top 20, hybrid in its top 50, so hybrid adds nothing measurable to the pool a reranker would get
+(docs/decisions.md, "Candidate pool for the reranker").

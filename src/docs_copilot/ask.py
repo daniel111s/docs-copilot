@@ -1,6 +1,7 @@
 """Ask one question from the command line: uv run python -m docs_copilot.ask "How do I ...?"
 
-Calls the Voyage API (question embedding) and the configured LLM, so it uses the free tiers
+Calls the Voyage API (question embedding, and reranking in the *_rerank variants) and the
+configured LLM, so it uses the free tiers
 and should be run on purpose, not in a loop.
 """
 
@@ -17,6 +18,7 @@ from docs_copilot.embeddings import create_query_embedder
 from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.llm_client import create_llm_client
 from docs_copilot.generation.prompt import load_prompt
+from docs_copilot.retrieval.rerank import create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant
 
 HTTP_TIMEOUT_SECONDS = 60.0
@@ -54,6 +56,7 @@ async def run(question: str) -> AskResult:
             settings.retrieval_variant,
             connection,
             create_query_embedder(settings, http),
+            create_reranker(settings, http),
             corpus_version=settings.spring_boot_version,
             k=settings.retrieval_top_k,
         )

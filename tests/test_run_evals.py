@@ -9,10 +9,10 @@ from docs_copilot.retrieval.vector import RetrievedChunk
 from evals.golden_set import GoldenCase
 from evals.retrieval_metrics import ReportMetadata, RetrievalReport
 from evals.run_evals import (
+    VARIANTS,
     build_report,
     evaluate_retrieval,
     format_summary,
-    implemented_variant,
     main,
     report_path,
     write_report,
@@ -209,14 +209,13 @@ async def test_summary_lists_the_questions_missed_in_the_top_5() -> None:
     assert "t001" not in summary.split("Missed")[1]
 
 
-def test_implemented_variants_are_recognised() -> None:
-    assert implemented_variant("vector") == "vector"
-    assert implemented_variant("hybrid") == "hybrid"
-    assert implemented_variant("hybrid_rerank") is None
+def test_every_retrieval_variant_can_be_evaluated() -> None:
+    assert VARIANTS == ("vector", "hybrid", "vector_rerank", "hybrid_rerank")
 
 
-def test_a_variant_that_is_not_implemented_stops_before_any_retrieval(
+def test_an_unknown_variant_stops_before_any_retrieval(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert main(["--variant", "hybrid_rerank"]) == 1
-    assert "not implemented yet" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        main(["--variant", "bm25"])
+    assert "invalid choice" in capsys.readouterr().err

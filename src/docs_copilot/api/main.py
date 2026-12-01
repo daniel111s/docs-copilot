@@ -26,6 +26,7 @@ from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.citations import InvalidCitationError
 from docs_copilot.generation.llm_client import LLMClient, LLMError, create_llm_client
 from docs_copilot.generation.prompt import load_prompt
+from docs_copilot.retrieval.rerank import Reranker, RerankError, create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant
 from docs_copilot.retrieval.vector import RetrievedChunk
 
@@ -47,6 +48,7 @@ class Services:
 
     pool: AsyncConnectionPool[psycopg.AsyncConnection]
     embedder: QueryEmbedder
+    reranker: Reranker
     llm: LLMClient
     system_prompt: str
     settings: Settings
@@ -67,6 +69,7 @@ class Services:
                 self.settings.retrieval_variant,
                 connection,
                 self.embedder,
+                self.reranker,
                 question,
                 corpus_version=self.settings.spring_boot_version,
                 k=self.settings.retrieval_top_k,
@@ -97,6 +100,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.services = Services(
             pool=pool,
             embedder=create_query_embedder(settings, http),
+            reranker=create_reranker(settings, http),
             llm=create_llm_client(settings, http),
             system_prompt=system_prompt,
             settings=settings,
@@ -159,6 +163,7 @@ async def made_up_citation(request: Request, error: InvalidCitationError) -> JSO
 
 @app.exception_handler(LLMError)
 @app.exception_handler(EmbeddingError)
+@app.exception_handler(RerankError)
 @app.exception_handler(psycopg.OperationalError)
 async def dependency_unavailable(request: Request, error: Exception) -> JSONResponse:
     logger.error("dependency unavailable: %s: %s", type(error).__name__, error)

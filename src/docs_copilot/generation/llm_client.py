@@ -2,8 +2,8 @@
 
 The rest of the code knows only `LLMClient` (a Protocol) and `Completion` (the result). Each
 provider is one class behind that interface, chosen by LLM_PROVIDER in the settings:
-- GeminiClient: Gemini API over plain httpx (now),
-- an AnthropicClient on the official `anthropic` SDK (planned), with no change to callers.
+- GeminiClient: Gemini API over plain httpx, for the answers,
+- AnthropicClient: Claude over the official `anthropic` SDK, for the LLM judge in the evals.
 
 Every call is logged with model, tokens, cost and latency, so cost per question is measured
 here and nowhere else.
@@ -12,18 +12,23 @@ here and nowhere else.
 import asyncio
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, assert_never
 
+import anthropic
 import httpx
+from anthropic.types import Message
 from pydantic import BaseModel, Field, ValidationError
 
-from docs_copilot.config import Settings
+from docs_copilot.config import JudgeEffort, Settings
 
 logger = logging.getLogger(__name__)
 
 MAX_RETRIES = 4
+ANTHROPIC_MAX_RETRIES = 5  # the SDK retries 408, 409, 429, 5xx and network errors itself
+JUDGE_HTTP_TIMEOUT_SECONDS = 60.0
 BACKOFF_BASE_SECONDS = 1.0
 BACKOFF_MAX_SECONDS = 60.0
 
@@ -166,6 +171,71 @@ class GeminiClient:
         raise LLMError(f"gave up after {MAX_RETRIES} retries, last error: {last_problem}")
 
 
+class AnthropicClient:
+    """Claude through the official SDK. The SDK client is passed in, so its owner closes it."""
+
+    def __init__(
+        self,
+        client: anthropic.AsyncAnthropic,
+        *,
+        model: str,
+        effort: JudgeEffort,
+        price_input_per_million: float,
+        price_output_per_million: float,
+    ) -> None:
+        self.client = client
+        self.model = model
+        self.effort = effort
+        self.price_input = price_input_per_million
+        self.price_output = price_output_per_million
+
+    async def complete(self, *, system: str, prompt: str, max_output_tokens: int) -> Completion:
+        # No temperature: current Claude models reject sampling parameters. Thinking is on by
+        # default (adaptive) and effort sets how much the model thinks.
+        started = time.perf_counter()
+        try:
+            message = await self.client.messages.create(
+                model=self.model,
+                max_tokens=max_output_tokens,  # thinking counts toward this limit
+                system=system,
+                messages=[{"role": "user", "content": prompt}],
+                output_config={"effort": self.effort},
+            )
+        except anthropic.APIStatusError as error:
+            raise LLMError(f"HTTP {error.status_code}: {error.message}") from error
+        except anthropic.APIConnectionError as error:
+            raise LLMError(f"network error: {error}") from error
+        completion = self.to_completion(message, (time.perf_counter() - started) * 1000)
+        log_completion(completion)
+        return completion
+
+    def to_completion(self, message: Message, latency_ms: float) -> Completion:
+        if message.stop_reason == "refusal":
+            raise LLMError("Claude refused to answer (stop_reason=refusal)")
+        # Read blocks by type: a response can start with thinking blocks.
+        text = "".join(block.text for block in message.content if block.type == "text")
+        if not text:
+            raise LLMError(f"Claude returned no text (stop_reason={message.stop_reason})")
+        usage = message.usage
+        # output_tokens counts everything billed as output, thinking included.
+        details = usage.output_tokens_details
+        thinking_tokens = details.thinking_tokens if details is not None else 0
+        cost = (
+            usage.input_tokens * self.price_input + usage.output_tokens * self.price_output
+        ) / 1_000_000
+        return Completion(
+            text=text,
+            model=self.model,
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens - thinking_tokens,
+            thinking_tokens=thinking_tokens,
+            cost_usd=cost,
+            latency_ms=latency_ms,
+            # Upper case, as Gemini reports it: max_tokens -> MAX_TOKENS, which answer.py checks.
+            finish_reason=str(message.stop_reason).upper(),
+        )
+
+
 def retry_delay(retry_number: int, response: httpx.Response | None) -> float:
     """Seconds from the Retry-After header if present, else 1, 2, 4, ... capped."""
     retry_after = response.headers.get("Retry-After") if response is not None else None
@@ -211,3 +281,55 @@ def create_llm_client(settings: Settings, http: httpx.AsyncClient) -> LLMClient:
         price_output_per_million=settings.llm_price_output_per_million,
         base_url=settings.gemini_base_url,
     )
+
+
+@asynccontextmanager
+async def open_judge_client(settings: Settings) -> AsyncIterator[LLMClient]:
+    """The judge for the answer evals, used as `async with open_judge_client(settings) as judge`.
+
+    A context manager because each provider owns an HTTP client that must be closed at the end.
+    Fails early when the provider's key is missing.
+    """
+    match settings.judge_provider:
+        case "anthropic":
+            async with open_anthropic_judge(settings) as judge:
+                yield judge
+        case "gemini":
+            async with open_gemini_judge(settings) as judge:
+                yield judge
+        case _:
+            assert_never(settings.judge_provider)
+
+
+@asynccontextmanager
+async def open_anthropic_judge(settings: Settings) -> AsyncIterator[AnthropicClient]:
+    if settings.anthropic_api_key is None:
+        raise LLMError("ANTHROPIC_API_KEY is not set (see .env.example)")
+    async with anthropic.AsyncAnthropic(
+        api_key=settings.anthropic_api_key.get_secret_value(),
+        max_retries=ANTHROPIC_MAX_RETRIES,
+        timeout=JUDGE_HTTP_TIMEOUT_SECONDS,
+    ) as sdk:
+        yield AnthropicClient(
+            sdk,
+            model=settings.judge_model,
+            effort=settings.judge_effort,
+            price_input_per_million=settings.judge_price_input_per_million,
+            price_output_per_million=settings.judge_price_output_per_million,
+        )
+
+
+@asynccontextmanager
+async def open_gemini_judge(settings: Settings) -> AsyncIterator[GeminiClient]:
+    if settings.gemini_api_key is None:
+        raise LLMError("GEMINI_API_KEY is not set (see .env.example)")
+    async with httpx.AsyncClient(timeout=JUDGE_HTTP_TIMEOUT_SECONDS) as http:
+        yield GeminiClient(
+            http,
+            api_key=settings.gemini_api_key.get_secret_value(),
+            model=settings.judge_model,
+            thinking_level=settings.llm_thinking_level,
+            price_input_per_million=settings.judge_price_input_per_million,
+            price_output_per_million=settings.judge_price_output_per_million,
+            base_url=settings.gemini_base_url,
+        )

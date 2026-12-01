@@ -11,7 +11,7 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - Postgres 16 + pgvector (vectors) + tsvector (full-text), via psycopg 3
 - Fusion: Reciprocal Rank Fusion (RRF)
 - Reranker: Voyage AI `rerank-3` over plain httpx, same key as the embeddings. See docs/decisions.md
-- LLM: provider set in config (`LLM_PROVIDER`) behind `generation/llm_client.py`. Now Gemini Flash-Lite (free tier, plain httpx); Claude via the Anthropic SDK is the planned next provider, later routed through llm-gateway (separate repo). See docs/decisions.md
+- LLM: provider set in config (`LLM_PROVIDER`) behind `generation/llm_client.py`. Answers: Gemini Flash-Lite (free tier, plain httpx). Eval judge: Claude Haiku 5.5 via the Anthropic SDK (`JUDGE_*` settings). Claude for answers and llm-gateway (separate repo) come later. See docs/decisions.md
 - Embeddings: Voyage AI `voyage-4-lite` (1024 dims) over plain httpx, cached in Postgres by text hash. See docs/decisions.md
 - Tracing: OpenTelemetry to Langfuse
 - Tests: pytest, respx for HTTP mocks. Lint and types: ruff, mypy (strict)

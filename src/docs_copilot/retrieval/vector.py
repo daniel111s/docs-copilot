@@ -21,7 +21,9 @@ class RetrievedChunk:
     source_url: str
     heading_path: tuple[str, ...]
     content: str
-    score: float  # cosine similarity to the question, higher is more similar
+    # Higher is better. Its scale depends on the search: cosine similarity for vector search,
+    # ts_rank for full-text, the RRF score for hybrid. Compare scores only within one result.
+    score: float
 
 
 NEAREST_CHUNKS_SQL = """

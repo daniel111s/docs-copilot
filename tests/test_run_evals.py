@@ -12,6 +12,8 @@ from evals.run_evals import (
     build_report,
     evaluate_retrieval,
     format_summary,
+    implemented_variant,
+    main,
     report_path,
     write_report,
 )
@@ -177,3 +179,16 @@ async def test_summary_lists_the_questions_missed_in_the_top_5() -> None:
     assert "recall@5 0.500" in summary
     assert "t002" in summary and "not found?" in summary
     assert "t001" not in summary.split("Missed")[1]
+
+
+def test_implemented_variants_are_recognised() -> None:
+    assert implemented_variant("vector") == "vector"
+    assert implemented_variant("hybrid") == "hybrid"
+    assert implemented_variant("hybrid_rerank") is None
+
+
+def test_a_variant_that_is_not_implemented_stops_before_any_retrieval(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["--variant", "hybrid_rerank"]) == 1
+    assert "not implemented yet" in capsys.readouterr().out

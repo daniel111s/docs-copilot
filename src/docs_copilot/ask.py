@@ -17,7 +17,7 @@ from docs_copilot.embeddings import create_query_embedder
 from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.llm_client import create_llm_client
 from docs_copilot.generation.prompt import load_prompt
-from docs_copilot.retrieval.vector import retrieve_by_vector
+from docs_copilot.retrieval.variants import retrieve_with_variant
 
 HTTP_TIMEOUT_SECONDS = 60.0
 
@@ -50,7 +50,8 @@ async def run(question: str) -> AskResult:
         await psycopg.AsyncConnection.connect(settings.database_url) as connection,
     ):
         retrieve = partial(
-            retrieve_by_vector,
+            retrieve_with_variant,
+            settings.retrieval_variant,
             connection,
             create_query_embedder(settings, http),
             corpus_version=settings.spring_boot_version,

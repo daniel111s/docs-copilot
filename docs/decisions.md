@@ -209,3 +209,47 @@ shutdown.
 - A new connection per request without a pool: no dependency, but slower and no limit on the
   number of connections.
 - Flask or Django: synchronous by default, or more framework than one endpoint needs.
+
+## Hybrid retrieval: OR full-text query, ts_rank, RRF with k=60 (DC-10)
+
+**What:** the `hybrid` variant (`RETRIEVAL_VARIANT=hybrid`) runs vector search and Postgres
+full-text search, takes 50 candidates from each, merges them with Reciprocal Rank Fusion
+(k=60) and keeps the top k. Plain SQL on the existing `content_tsv` column and GIN index, no new
+dependency.
+
+**Why:**
+- Full-text matches exact words, which vector search can blur: property names such as
+  `spring.data.redis.host` stay one lexeme in the `english` configuration.
+- OR instead of AND: `plainto_tsquery` and `websearch_to_tsquery` join the question's words with
+  AND, and a chunk rarely contains every word of a long natural question. The query takes the
+  lexemes of `plainto_tsquery` and joins them with `|`.
+- `ts_rank` without length normalization ranked best in a free full-text-only run over both
+  golden sets (no embeddings needed):
+
+  | rank function | v1 recall@5 | v1 MRR | v2 recall@5 | v2 MRR |
+  |---|---|---|---|---|
+  | `ts_rank` | 0.844 | 0.649 | 0.789 | 0.596 |
+  | `ts_rank`, normalization 1 | 0.756 | 0.633 | 0.807 | 0.576 |
+  | `ts_rank_cd` | 0.667 | 0.331 | 0.632 | 0.317 |
+  | `ts_rank_cd`, normalization 1 | 0.689 | 0.350 | 0.649 | 0.338 |
+
+  `ts_rank_cd` scores how close the matched words are to each other, which says little when
+  the query is a long OR list.
+- RRF uses only positions, so cosine similarity and `ts_rank` need no common scale. k=60 is
+  the value from the original paper (Cormack, Clarke and Buettcher, 2009); it is not tuned on
+  the golden set, which has too few questions to tune it without overfitting.
+- 50 candidates per search let a chunk ranked low by one search and high by the other reach
+  the top k. Both queries are indexed and the corpus has a few hundred chunks, so it is cheap.
+
+**Alternatives considered:**
+- Weighted sum of normalized scores: needs a weight and a normalization, both tuned on the
+  golden set.
+- `websearch_to_tsquery` (used by `evals/find_sources.py` for short keyword searches): AND
+  semantics, empty results for most golden questions.
+- A search engine (Elasticsearch, OpenSearch) or BM25 extension: better ranking than
+  `ts_rank`, but another service or extension to run, for a corpus of a few hundred chunks.
+
+**Result:** this first version ranks worse than vector alone (v2 MRR 0.753 against 0.786,
+v1 0.849 against 0.938), because the OR query matches almost every chunk and plain RRF gives
+the weak full-text list the same weight as vector search. Details in docs/failure-modes.md #5.
+The default variant stays `vector`.

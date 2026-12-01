@@ -47,32 +47,50 @@ def test_any_of_several_expected_sources_counts() -> None:
 
 
 @pytest.mark.parametrize(
-    ("rank", "recall_at_5", "reciprocal_rank"),
-    [(1, 1.0, 1.0), (2, 1.0, 0.5), (5, 1.0, 0.2), (6, 0.0, 1 / 6), (None, 0.0, 0.0)],
+    ("rank", "recall_at_5", "recall_at_20", "recall_at_50", "reciprocal_rank"),
+    [
+        (1, 1.0, 1.0, 1.0, 1.0),
+        (5, 1.0, 1.0, 1.0, 0.2),
+        (6, 0.0, 1.0, 1.0, 1 / 6),
+        (10, 0.0, 1.0, 1.0, 0.1),
+        (11, 0.0, 1.0, 1.0, 0.0),  # MRR counts only the top 10
+        (20, 0.0, 1.0, 1.0, 0.0),
+        (21, 0.0, 0.0, 1.0, 0.0),
+        (50, 0.0, 0.0, 1.0, 0.0),
+        (None, 0.0, 0.0, 0.0, 0.0),
+    ],
 )
-def test_recall_counts_the_top_5_and_reciprocal_rank_all_retrieved(
-    rank: int | None, recall_at_5: float, reciprocal_rank: float
+def test_recall_at_each_cutoff_and_reciprocal_rank_in_the_top_10(
+    rank: int | None,
+    recall_at_5: float,
+    recall_at_20: float,
+    recall_at_50: float,
+    reciprocal_rank: float,
 ) -> None:
-    # Retrieval takes 10 chunks, so a hit at rank 6 still shows in MRR but not in recall@5.
+    # recall@5 is what the LLM gets; recall@20 and @50 show what a reranker could still reach.
     result = QuestionResult(
         id="t001", category=Category.PROPERTY, question="Q?", rank=rank, retrieved=[]
     )
 
     assert result.recall_at_5 == recall_at_5
+    assert result.recall_at_20 == recall_at_20
+    assert result.recall_at_50 == recall_at_50
     assert result.reciprocal_rank == pytest.approx(reciprocal_rank)
 
 
 def test_scores_average_over_questions() -> None:
     results = [
         QuestionResult(id=f"t{n}", category=Category.PROPERTY, question="Q?", rank=r, retrieved=[])
-        for n, r in enumerate([1, 2, None, 7])
+        for n, r in enumerate([1, 2, None, 7, 30])
     ]
 
     scores = scores_of(results)
 
-    assert scores.questions == 4
-    assert scores.recall_at_5 == pytest.approx(2 / 4)
-    assert scores.mrr == pytest.approx((1 + 0.5 + 0 + 1 / 7) / 4)
+    assert scores.questions == 5
+    assert scores.recall_at_5 == pytest.approx(2 / 5)
+    assert scores.recall_at_20 == pytest.approx(3 / 5)
+    assert scores.recall_at_50 == pytest.approx(4 / 5)
+    assert scores.mrr == pytest.approx((1 + 0.5 + 0 + 1 / 7 + 0) / 5)
 
 
 def test_scores_of_no_questions_are_rejected() -> None:

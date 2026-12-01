@@ -4,34 +4,44 @@
     "corpus_version": "v3.5.16",
     "embedding_model": "voyage-4-lite",
     "golden_sha256": "7d4af8da5141fa3607ca5585e3aa7eb2c76157fa58553c7c99c9c27311ed4d61",
-    "git_commit": "7c27a3ec7674209a965305e4f6f819f0974fe368-dirty",
-    "created_at": "2026-12-01T07:51:15+00:00",
-    "retrieve_k": 10
+    "git_commit": "bccc0531ed9f73ff2e91ec3108986f06dfa3b757",
+    "created_at": "2026-12-01T08:36:19+00:00",
+    "retrieve_k": 50
   },
   "overall": {
     "questions": 57,
     "recall_at_5": 0.8947368421052632,
+    "recall_at_20": 0.9649122807017544,
+    "recall_at_50": 1.0,
     "mrr": 0.7526315789473684
   },
   "by_category": {
     "annotation": {
       "questions": 9,
       "recall_at_5": 0.7777777777777778,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "mrr": 0.6499999999999999
     },
     "concept": {
       "questions": 14,
       "recall_at_5": 0.8571428571428571,
+      "recall_at_20": 0.9285714285714286,
+      "recall_at_50": 1.0,
       "mrr": 0.7226190476190476
     },
     "howto": {
       "questions": 13,
       "recall_at_5": 0.9230769230769231,
+      "recall_at_20": 0.9230769230769231,
+      "recall_at_50": 1.0,
       "mrr": 0.717948717948718
     },
     "property": {
       "questions": 21,
       "recall_at_5": 0.9523809523809523,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "mrr": 0.8380952380952381
     }
   },
@@ -39,36 +49,50 @@
     "concept": {
       "questions": 10,
       "recall_at_5": 0.8,
+      "recall_at_20": 0.9,
+      "recall_at_50": 1.0,
       "mrr": 0.7416666666666667
     },
     "identifier": {
       "questions": 7,
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "mrr": 0.8214285714285714
     },
     "multi": {
       "questions": 5,
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "mrr": 0.7333333333333333
     },
     "near_miss": {
       "questions": 1,
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "mrr": 1.0
     },
     "symptom": {
       "questions": 20,
       "recall_at_5": 0.9,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "mrr": 0.7266666666666667
     },
     "task": {
       "questions": 11,
       "recall_at_5": 0.9090909090909091,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "mrr": 0.7757575757575758
     },
     "vague": {
       "questions": 3,
       "recall_at_5": 0.6666666666666666,
+      "recall_at_20": 0.6666666666666666,
+      "recall_at_50": 1.0,
       "mrr": 0.6666666666666666
     }
   },
@@ -76,11 +100,15 @@
     "clean": {
       "questions": 34,
       "recall_at_5": 0.9117647058823529,
+      "recall_at_20": 0.9705882352941176,
+      "recall_at_50": 1.0,
       "mrr": 0.8024509803921569
     },
     "messy": {
       "questions": 23,
       "recall_at_5": 0.8695652173913043,
+      "recall_at_20": 0.9565217391304348,
+      "recall_at_50": 1.0,
       "mrr": 0.6789855072463769
     }
   },
@@ -88,16 +116,22 @@
     "claude": {
       "questions": 13,
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "mrr": 0.8910256410256411
     },
     "gemini": {
       "questions": 38,
       "recall_at_5": 0.8421052631578947,
+      "recall_at_20": 0.9473684210526315,
+      "recall_at_50": 1.0,
       "mrr": 0.718859649122807
     },
     "gemini_edited": {
       "questions": 6,
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "mrr": 0.6666666666666666
     }
   },
@@ -123,6 +157,8 @@
       "messy": false,
       "author": "gemini_edited",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.5
     },
     {
@@ -146,13 +182,15 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
       "id": "G04",
       "category": "howto",
       "question": "actuator change log level runtime",
-      "rank": null,
+      "rank": 27,
       "retrieved": [
         "actuator/loggers.html",
         "features/logging.html > Log Groups",
@@ -169,6 +207,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 0.0,
+      "recall_at_20": 0.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.0
     },
     {
@@ -192,6 +232,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -215,6 +257,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -238,6 +282,8 @@
       "messy": true,
       "author": "gemini_edited",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.25
     },
     {
@@ -261,6 +307,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 0.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.16666666666666666
     },
     {
@@ -284,6 +332,8 @@
       "messy": true,
       "author": "gemini_edited",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.25
     },
     {
@@ -299,14 +349,16 @@
         "io/caching.html > Supported Cache Providers > Couchbase",
         "io/caching.html > Supported Cache Providers",
         "messaging/jms.html > ActiveMQ \"Classic\" Support",
-        "messaging/jms.html > ActiveMQ Artemis Support",
         "using/devtools.html > Property Defaults",
+        "messaging/jms.html > ActiveMQ Artemis Support",
         "features/external-config.html > Type-safe Configuration Properties"
       ],
       "style": "task",
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -330,6 +382,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -353,6 +407,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -376,6 +432,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -399,6 +457,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -422,6 +482,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -445,6 +507,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -468,6 +532,8 @@
       "messy": false,
       "author": "gemini_edited",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -491,6 +557,8 @@
       "messy": false,
       "author": "gemini_edited",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -514,6 +582,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 0.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.1
     },
     {
@@ -537,6 +607,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -554,12 +626,14 @@
         "testing/spring-boot-applications.html > Auto-configured jOOQ Tests",
         "testing/spring-boot-applications.html > Auto-configured JDBC Tests",
         "using/build-systems.html > Starters",
-        "testing/spring-boot-applications.html > Auto-configured Data JPA Tests"
+        "testing/spring-boot-applications.html > Auto-configured Data JDBC Tests"
       ],
       "style": "task",
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -583,6 +657,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.3333333333333333
     },
     {
@@ -606,6 +682,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -622,13 +700,15 @@
         "features/external-config.html > Working With YAML",
         "features/external-config.html > External Application Properties",
         "features/external-config.html > Type-safe Configuration Properties",
-        "features/external-config.html > Type-safe Configuration Properties > Merging Complex Types",
-        "using/devtools.html > Automatic Restart"
+        "using/devtools.html > Automatic Restart",
+        "features/external-config.html > Type-safe Configuration Properties > Merging Complex Types"
       ],
       "style": "task",
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.3333333333333333
     },
     {
@@ -652,6 +732,8 @@
       "messy": false,
       "author": "gemini_edited",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -675,6 +757,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -698,6 +782,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.3333333333333333
     },
     {
@@ -721,6 +807,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.2
     },
     {
@@ -744,6 +832,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.5
     },
     {
@@ -767,13 +857,15 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 0.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.1
     },
     {
       "id": "G42",
       "category": "concept",
       "question": "How does Spring Boot decide whether to start a servlet web application with Spring MVC or a reactive one with WebFlux when both starters end up on the classpath?",
-      "rank": null,
+      "rank": 29,
       "retrieved": [
         "web/reactive.html > The “Spring WebFlux Framework”",
         "using/build-systems.html > Starters",
@@ -790,6 +882,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 0.0,
+      "recall_at_20": 0.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.0
     },
     {
@@ -813,6 +907,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -836,6 +932,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.5
     },
     {
@@ -859,6 +957,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.25
     },
     {
@@ -882,13 +982,15 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.5
     },
     {
       "id": "G53",
       "category": "annotation",
       "question": "How do I assert in a JUnit 5 test that my Spring Boot service logged a specific warning message?",
-      "rank": null,
+      "rank": 19,
       "retrieved": [
         "features/logging.html > Console Output",
         "features/logging.html > File Output",
@@ -905,6 +1007,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 0.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.0
     },
     {
@@ -928,6 +1032,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -951,6 +1057,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -974,6 +1082,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -997,6 +1107,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1020,6 +1132,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1043,6 +1157,8 @@
       "messy": false,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1066,6 +1182,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1089,6 +1207,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1112,6 +1232,8 @@
       "messy": true,
       "author": "gemini",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1135,6 +1257,8 @@
       "messy": true,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1158,6 +1282,8 @@
       "messy": true,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.25
     },
     {
@@ -1181,6 +1307,8 @@
       "messy": true,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1204,6 +1332,8 @@
       "messy": false,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1227,6 +1357,8 @@
       "messy": true,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1250,6 +1382,8 @@
       "messy": true,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1273,6 +1407,8 @@
       "messy": true,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1296,6 +1432,8 @@
       "messy": false,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1319,6 +1457,8 @@
       "messy": false,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1342,6 +1482,8 @@
       "messy": true,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1365,6 +1507,8 @@
       "messy": false,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 0.3333333333333333
     },
     {
@@ -1388,6 +1532,8 @@
       "messy": false,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     },
     {
@@ -1411,6 +1557,8 @@
       "messy": false,
       "author": "claude",
       "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "recall_at_50": 1.0,
       "reciprocal_rank": 1.0
     }
   ]

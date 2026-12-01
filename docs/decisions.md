@@ -253,3 +253,40 @@ dependency.
 v1 0.849 against 0.938), because the OR query matches almost every chunk and plain RRF gives
 the weak full-text list the same weight as vector search. Details in docs/failure-modes.md #5.
 The default variant stays `vector`.
+
+## Candidate pool for the reranker: vector, not hybrid (DC-11)
+
+**What:** the retrieval evals now take 50 chunks and report recall@20 and recall@50 next to
+recall@5 and MRR@10 (MRR still counts only the top 10, so it compares with earlier reports).
+They were run on golden v2 only: v1 is at the ceiling for vector (recall@5 1.000), so it could
+show regressions but never a gain, and from now on decisions are made on v2.
+
+**Result on golden v2 (57 answerable questions):**
+
+| variant | recall@5 | MRR@10 | recall@10 | recall@20 | recall@50 | worst rank |
+|---|---|---|---|---|---|---|
+| vector | 0.947 | 0.786 | 0.982 | 1.000 | 1.000 | 19 (G24) |
+| hybrid | 0.895 | 0.753 | 0.947 | 0.965 | 1.000 | 29 (G42) |
+
+Ranks within the top 10 are the same as in the DC-10 reports for every question, which checks
+that the longer retrieval did not change them.
+
+**Why it matters:** a reranker can only reorder what it is given. Vector search already has
+the expected source of every v2 question in its top 20, so a reranker over 20 vector
+candidates could reach all of them, while hybrid needs 50 candidates for the same coverage.
+Hybrid moves some vector misses up (G24 19 -> 10, G49 8 -> 4, G66 5 -> 1) and others far down
+(G42 1 -> 29, G04 2 -> 27), so as built in DC-10 it adds nothing measurable to the pool.
+
+**Limits:** the difference is not significant. On recall@5 only 5 questions differ (hybrid
+wins 1, vector 4; exact sign test p = 0.38), and on MRR 13 questions are better and 13 worse.
+The fair reading is "hybrid adds nothing measurable", not "hybrid is worse". recall@20 of
+1.000 is a ceiling too: the corpus has 518 chunks, so the top 20 is about 4% of it, and v2
+cannot tell two pools apart beyond that point. The reranker will therefore take 50 vector
+candidates, which leaves margin for harder questions at little extra cost. The result is for
+this corpus and these questions; it does not say full-text never helps.
+
+**Alternatives considered:**
+- Tune hybrid (weighted RRF, fewer full-text candidates, a stricter query) before the
+  reranker: possible, but the pool it should improve is already complete with vector.
+- Keep both golden sets as tune and check sets: v1 at the ceiling cannot show that a change
+  helps, so it is a weak tuning set.

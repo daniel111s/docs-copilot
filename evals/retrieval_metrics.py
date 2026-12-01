@@ -1,4 +1,4 @@
-"""Retrieval metrics: recall@5 and MRR, per question first and averaged after.
+"""Retrieval metrics: recall@5, @20, @50 and MRR@10, per question first and averaged after.
 
 For each answerable golden case, retrieval returns RETRIEVE_K chunks. The rank of the case is
 the position (from 1) of the first chunk that matches any of its expected sources, or None.
@@ -6,8 +6,12 @@ the position (from 1) of the first chunk that matches any of its expected source
 - recall@5 of one question: 1 when the rank is 5 or better, else 0. The five chunks are what
   the LLM gets. Because several expected sources are alternatives (any of them answers the
   question), this is a hit rate: did the answer reach the model at all.
-- reciprocal rank: 1 / rank, or 0 when nothing in the RETRIEVE_K chunks matched. MRR is its
-  mean. Taking 10 chunks lets MRR tell "just missed, at 6" apart from "nowhere near".
+- recall@20 and recall@50: the same for the first 20 and 50 chunks. A reranker reorders a pool
+  of candidates, so these show what it could still bring into the top 5. A source missing
+  from the top 50 is out of any reranker's reach.
+- reciprocal rank: 1 / rank when the rank is 10 or better, else 0. MRR is its mean. The cutoff
+  at 10 keeps MRR comparable with the reports made when retrieval took only 10 chunks, and
+  lets it tell "just missed, at 6" apart from "nowhere near".
 
 Results are kept per question, so a later variant can be compared question by question.
 """
@@ -19,8 +23,9 @@ from pydantic import BaseModel, computed_field
 from docs_copilot.retrieval.vector import RetrievedChunk
 from evals.golden_set import Author, Category, GoldenCase, Style
 
-RECALL_K = 5
-RETRIEVE_K = 10
+RECALL_K = 5  # the chunks the LLM gets
+MRR_K = 10
+RETRIEVE_K = 50
 
 
 def first_relevant_rank(case: GoldenCase, chunks: Sequence[RetrievedChunk]) -> int | None:
@@ -45,17 +50,35 @@ class QuestionResult(BaseModel):
     @computed_field  # type: ignore[prop-decorator]  # mypy does not know pydantic's decorator
     @property
     def recall_at_5(self) -> float:
-        return 1.0 if self.rank is not None and self.rank <= RECALL_K else 0.0
+        return self.recall_at(RECALL_K)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def recall_at_20(self) -> float:
+        return self.recall_at(20)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def recall_at_50(self) -> float:
+        return self.recall_at(50)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def reciprocal_rank(self) -> float:
-        return 1.0 / self.rank if self.rank is not None else 0.0
+        if self.rank is None or self.rank > MRR_K:
+            return 0.0
+        return 1.0 / self.rank
+
+    def recall_at(self, k: int) -> float:
+        """1.0 when the first expected source is within the first k chunks, else 0.0."""
+        return 1.0 if self.rank is not None and self.rank <= k else 0.0
 
 
 class Scores(BaseModel):
     questions: int
     recall_at_5: float
+    recall_at_20: float
+    recall_at_50: float
     mrr: float
 
 
@@ -66,6 +89,8 @@ def scores_of(results: Sequence[QuestionResult]) -> Scores:
     return Scores(
         questions=count,
         recall_at_5=sum(result.recall_at_5 for result in results) / count,
+        recall_at_20=sum(result.recall_at_20 for result in results) / count,
+        recall_at_50=sum(result.recall_at_50 for result in results) / count,
         mrr=sum(result.reciprocal_rank for result in results) / count,
     )
 

@@ -170,6 +170,34 @@ async def test_report_is_written_as_json_and_reads_back(tmp_path: Path) -> None:
     assert RetrievalReport.model_validate_json(path.read_text(encoding="utf-8")) == report
 
 
+class LongRetriever:
+    """Returns 50 chunks with the expected one at position 30."""
+
+    async def __call__(self, question: str) -> list[RetrievedChunk]:
+        chunks = [chunk(f"web/other{n}.html") for n in range(50)]
+        chunks[29] = chunk("web/a.html")
+        return chunks
+
+
+@pytest.mark.anyio
+async def test_rank_counts_all_retrieved_chunks_but_only_the_top_10_are_kept() -> None:
+    [result] = await evaluate_retrieval(CASES[:1], LongRetriever())
+
+    assert result.rank == 30
+    assert len(result.retrieved) == 10  # keeps the report readable
+
+
+@pytest.mark.anyio
+async def test_summary_shows_the_candidate_recall_and_what_no_reranker_can_reach() -> None:
+    report = build_report(METADATA, await evaluate_retrieval(CASES, FakeRetriever()))
+
+    summary = format_summary(report)
+
+    assert "recall@20 0.500" in summary and "recall@50 0.500" in summary
+    # t002's source is in none of the retrieved chunks.
+    assert "t002" in summary.split("Not in the top 50")[1]
+
+
 @pytest.mark.anyio
 async def test_summary_lists_the_questions_missed_in_the_top_5() -> None:
     report = build_report(METADATA, await evaluate_retrieval(CASES, FakeRetriever()))

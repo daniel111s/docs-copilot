@@ -86,6 +86,25 @@ def test_embedding_defaults_match_voyage_4_lite(monkeypatch: pytest.MonkeyPatch)
     assert settings.voyage_api_key is None  # only needed when embeddings are computed
 
 
+def test_judge_defaults_to_claude_haiku_with_low_effort(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+
+    settings = make_settings()
+
+    assert settings.judge_provider == "anthropic"
+    assert settings.judge_model == "claude-haiku-5-5"
+    assert settings.judge_effort == "low"
+    assert settings.anthropic_api_key is None  # only needed when answers are judged
+
+
+def test_unknown_judge_effort_fails_at_startup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("JUDGE_EFFORT", "tiny")
+
+    with pytest.raises(ValidationError, match="judge_effort"):
+        make_settings()
+
+
 def test_reranker_defaults_to_voyage_rerank_3(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", DB_URL)
 

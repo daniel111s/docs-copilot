@@ -11,6 +11,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # the embedding client, which imports this module.
 RetrievalVariant = Literal["vector", "hybrid", "vector_rerank", "hybrid_rerank"]
 
+# Effort levels of the Anthropic API (output_config.effort).
+JudgeEffort = Literal["low", "medium", "high", "xhigh", "max"]
+
 
 class Settings(BaseSettings):
     """Typed settings. Field `database_url` is read from the variable DATABASE_URL, and so on."""
@@ -50,6 +53,20 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = Field(default=1024, gt=0)
     llm_price_input_per_million: float = 0.30
     llm_price_output_per_million: float = 2.50
+    anthropic_api_key: SecretStr | None = None
+
+    # The LLM judge in the answer evals. A different model family from the answer model, so the
+    # judge does not grade its own answers. Haiku 5.5 rejects temperature, so the judge is not
+    # deterministic: its consistency is measured instead. Prices hold for prompts up to 100K
+    # tokens. JUDGE_PROVIDER=gemini uses the Gemini key and LLM_THINKING_LEVEL; set JUDGE_MODEL
+    # and the prices with it.
+    judge_provider: Literal["anthropic", "gemini"] = "anthropic"
+    judge_model: str = "claude-haiku-5-5"
+    judge_effort: JudgeEffort = "low"  # how much the model thinks; Anthropic only
+    judge_max_output_tokens: int = Field(default=2048, gt=0)  # thinking counts toward it
+    judge_price_input_per_million: float = 0.10
+    judge_price_output_per_million: float = 0.50
+
     prompts_dir: Path = Path("prompts")
     answer_prompt_version: str = "answer_v1"  # a new prompt is a new file, never an edit
 

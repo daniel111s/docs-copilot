@@ -125,3 +125,42 @@ regression set. The prompt and the raw Gemini output are kept in `evals/golden/v
 control above is the check to repeat whenever a metric is at its ceiling. The limit of a set
 this size stays: with about 55 answerable questions, only a recall difference of about 0.10 or
 more between two variants can be told apart from noise.
+
+## 5. Hybrid retrieval with plain RRF ranked worse than vector alone (DC-10)
+
+**Symptom:** the first `hybrid` run (vector + full-text, RRF k=60, 50 candidates each) scored
+below `vector` on both golden sets:
+
+| golden set | variant | recall@5 | MRR |
+|---|---|---|---|
+| v1 (45 questions) | vector | 1.000 | 0.938 |
+| v1 | hybrid | 0.933 | 0.849 |
+| v2 (57 questions) | vector | 0.947 | 0.786 |
+| v2 | hybrid | 0.895 | 0.753 |
+
+On v2, 13 questions improved and 13 got worse. Better: G66 (rank 5 -> 1), G01 (5 -> 2),
+G46 (5 -> 2), G49 (8 -> 4), G24 (not in the top 10 -> 10), mostly symptom questions. Worse:
+G42 (1 -> not in the top 10), G53 (2 -> none), G04 (2 -> none), G38 (1 -> 5), G12 (1 -> 4) and
+eight smaller drops. On v1, 2 improved and 8 got worse; g022 and g038 fell from rank 1 out of
+the top 10.
+
+**How it was found:** the per-question comparison of `evals/reports/retrieval_hybrid*.json`
+with the vector reports.
+
+**Cause:** the full-text query joins the question's words with OR, so it matches 450-500 of the
+518 chunks for a typical question. The full-text list is then a weak ranking of nearly the
+whole corpus, not a filter: the chunks that vector search ranks first sat at full-text ranks
+176 (g022), 119 (g038), 313 (G53) and 103 (G42). Outside the 50 full-text candidates they get
+one RRF vote (1/61), while chunks that are mediocre in both lists get two and push them down.
+Plain RRF weighs both lists the same, although full-text alone is much weaker (v2 MRR 0.596
+against 0.786 for vector).
+
+**Fix:** none yet; the default variant stays `vector`, so answers are unchanged. Tuning RRF
+weights, the number of full-text candidates or the query on the same 45 + 57 questions would
+partly fit the golden sets, so it is a separate task with the protocol fixed in advance: tune
+on v1, check on v2. Before that, the next step measures recall of the candidate pool
+(top 20-50): for `hybrid_rerank` a reranker orders the candidates, so hybrid may help there
+even though it hurts the top 5.
+
+**Guard:** both hybrid reports are committed, so any change to hybrid is compared per question
+with this run.

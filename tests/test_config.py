@@ -136,3 +136,21 @@ def test_retrieval_returns_five_chunks_by_default(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("DATABASE_URL", DB_URL)
 
     assert make_settings().retrieval_top_k == 5
+
+
+def test_retrieval_variant_is_vector_by_default_and_can_be_switched(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    assert make_settings().retrieval_variant == "vector"
+
+    monkeypatch.setenv("RETRIEVAL_VARIANT", "hybrid")
+    assert make_settings().retrieval_variant == "hybrid"
+
+
+def test_unknown_retrieval_variant_fails_at_startup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("RETRIEVAL_VARIANT", "hybrid_rerank")  # not implemented yet
+
+    with pytest.raises(ValidationError, match="retrieval_variant"):
+        make_settings()

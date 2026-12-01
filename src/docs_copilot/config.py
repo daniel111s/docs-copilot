@@ -7,6 +7,10 @@ from typing import Literal, Self
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# The retrieval variants that exist. Defined here, not in retrieval/, because retrieval imports
+# the embedding client, which imports this module. hybrid_rerank joins when the reranker does.
+RetrievalVariant = Literal["vector", "hybrid"]
+
 
 class Settings(BaseSettings):
     """Typed settings. Field `database_url` is read from the variable DATABASE_URL, and so on."""
@@ -49,8 +53,10 @@ class Settings(BaseSettings):
     prompts_dir: Path = Path("prompts")
     answer_prompt_version: str = "answer_v1"  # a new prompt is a new file, never an edit
 
-    # Retrieval: how many chunks go to the model as context.
+    # Retrieval: how many chunks go to the model as context, and how they are found
+    # (retrieval/variants.py).
     retrieval_top_k: int = Field(default=5, gt=0)
+    retrieval_variant: RetrievalVariant = "vector"
 
     # Embeddings (Voyage AI). The key is optional here because only the embedding step needs it;
     # SecretStr keeps it out of logs and repr().

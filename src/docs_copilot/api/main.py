@@ -26,7 +26,8 @@ from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.citations import InvalidCitationError
 from docs_copilot.generation.llm_client import LLMClient, LLMError, create_llm_client
 from docs_copilot.generation.prompt import load_prompt
-from docs_copilot.retrieval.vector import RetrievedChunk, retrieve_by_vector
+from docs_copilot.retrieval.variants import retrieve_with_variant
+from docs_copilot.retrieval.vector import RetrievedChunk
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +63,8 @@ class Services:
     async def retrieve(self, question: str) -> list[RetrievedChunk]:
         # The connection goes back to the pool when this block ends, before the slow LLM call.
         async with self.pool.connection() as connection:
-            return await retrieve_by_vector(
+            return await retrieve_with_variant(
+                self.settings.retrieval_variant,
                 connection,
                 self.embedder,
                 question,

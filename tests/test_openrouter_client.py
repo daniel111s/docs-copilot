@@ -273,12 +273,12 @@ async def test_answers_need_the_openrouter_key() -> None:
 
 
 @pytest.mark.anyio
-async def test_judge_is_claude_haiku_through_openrouter_by_default() -> None:
+async def test_judge_is_qwen_through_openrouter_by_default() -> None:
     async with open_judge_client(settings(openrouter_api_key=SecretStr("k"))) as judge:
         assert isinstance(judge, OpenRouterClient)
-        assert judge.model == "anthropic/claude-haiku-5.5"
+        assert judge.model == "qwen/qwen4-35b-a3b"  # chosen by calibration in DC-18
         assert judge.reasoning_effort == "low"
-        assert judge.routing_provider == "anthropic"
+        assert judge.routing_provider == "alibaba"
 
 
 @pytest.mark.anyio

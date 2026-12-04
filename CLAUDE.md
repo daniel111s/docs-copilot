@@ -11,7 +11,7 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - Postgres 16 + pgvector (vectors) + tsvector (full-text), via psycopg 3
 - Fusion: Reciprocal Rank Fusion (RRF)
 - Reranker: Voyage AI `rerank-3` over plain httpx, same key as the embeddings. See docs/decisions.md
-- LLM: every call goes through OpenRouter (plain httpx, one key) behind `generation/llm_client.py`, with a pinned provider per model. Answers: Gemini Flash-Lite (`LLM_*` settings). Eval judge: Claude Haiku 5.5 (`JUDGE_*` settings). Direct Gemini and Anthropic clients stay as a fallback (`LLM_PROVIDER`, `JUDGE_PROVIDER`). llm-gateway (separate repo) comes later and will use OpenRouter as an upstream. See docs/decisions.md
+- LLM: every call goes through OpenRouter (plain httpx, one key) behind `generation/llm_client.py`, with a pinned provider per model. Answers: Gemini Flash-Lite (`LLM_*` settings). Eval judge: Qwen4 35B A3B, chosen by calibration against labelled answers (`JUDGE_*` settings). Direct Gemini and Anthropic clients stay as a fallback (`LLM_PROVIDER`, `JUDGE_PROVIDER`). llm-gateway (separate repo) comes later and will use OpenRouter as an upstream. See docs/decisions.md
 - Embeddings: Voyage AI `voyage-4-lite` (1024 dims) over plain httpx, cached in Postgres by text hash. See docs/decisions.md
 - Tracing: OpenTelemetry to Langfuse
 - Tests: pytest, respx for HTTP mocks. Lint and types: ruff, mypy (strict)

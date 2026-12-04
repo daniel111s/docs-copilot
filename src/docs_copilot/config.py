@@ -66,13 +66,14 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
 
     # The LLM judge in the answer evals. A different model family from the answer model, so the
-    # judge does not grade its own answers. Haiku 5.5 rejects temperature, so the judge is not
-    # deterministic: its consistency is measured instead. JUDGE_PROVIDER=anthropic (then
-    # JUDGE_MODEL=claude-haiku-5-5) or gemini call the provider directly, kept as a fallback;
-    # the prices below are used only there and hold for prompts up to 100K tokens.
+    # judge does not grade its own answers. Qwen4 35B A3B was chosen by calibration against
+    # labelled answers (DC-18, docs/decisions.md): the cheapest judge that met the criterion.
+    # No temperature is sent, so the judge is not deterministic: its consistency is measured.
+    # JUDGE_PROVIDER=anthropic (then JUDGE_MODEL=claude-haiku-5-5) or gemini call a provider
+    # directly, kept as a fallback; the prices below are used only there.
     judge_provider: Literal["openrouter", "anthropic", "gemini"] = "openrouter"
-    judge_model: str = "anthropic/claude-haiku-5.5"
-    judge_routing_provider: str | None = "anthropic"
+    judge_model: str = "qwen/qwen4-35b-a3b"
+    judge_routing_provider: str | None = "alibaba"  # Qwen's own provider
     judge_effort: JudgeEffort = "low"  # how much the model thinks
     judge_max_output_tokens: int = Field(default=2048, gt=0)  # thinking counts toward it
     judge_price_input_per_million: float = 0.10

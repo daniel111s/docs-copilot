@@ -14,16 +14,18 @@ report, the ones that got worse first.
 import argparse
 import asyncio
 import logging
+import time
 from collections import Counter, defaultdict
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
+from typing import get_args
 
 import httpx
 import psycopg
 
-from docs_copilot.config import RetrievalVariant, get_settings
+from docs_copilot.config import ReasoningEffort, RetrievalVariant, Settings, get_settings
 from docs_copilot.embeddings import create_query_embedder
 from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.citations import InvalidCitationError
@@ -41,6 +43,7 @@ from evals.answer_metrics import (
     Change,
     answer_scores_of,
     changed_questions,
+    percentile,
 )
 from evals.golden_set import GoldenCase, load_golden
 from evals.judge import Judge, Rubric, load_rubric
@@ -95,6 +98,7 @@ def log_eval_case(result: AnswerResult) -> None:
 
 
 async def evaluate_case(case: GoldenCase, answer: AnswerService, judge: Judge) -> AnswerResult:
+    started = time.perf_counter()
     try:
         asked = await answer(case.question)
     except InvalidCitationError as error:
@@ -108,6 +112,7 @@ async def evaluate_case(case: GoldenCase, answer: AnswerService, judge: Judge) -
             answer_cost_usd=0.0,
         )
 
+    latency_ms = (time.perf_counter() - started) * 1000  # before the judge, which is not service
     text = asked.answer.text
     faithfulness = None
     correctness = None
@@ -130,6 +135,7 @@ async def evaluate_case(case: GoldenCase, answer: AnswerService, judge: Judge) -
         correctness=correctness,
         answer_cost_usd=asked.completion.cost_usd if asked.completion is not None else 0.0,
         answer_provider=asked.completion.provider if asked.completion is not None else None,
+        answer_latency_ms=round(latency_ms, 1),
     )
 
 
@@ -156,6 +162,8 @@ def build_report(metadata: AnswerReportMetadata, results: list[AnswerResult]) ->
         by_author=scores_by(results, lambda result: result.author),
         answer_cost_usd=sum(result.answer_cost_usd for result in results),
         judge_cost_usd=sum(result.judge_cost_usd for result in results),
+        latency_p50_ms=percentile(latencies_of(results), 0.50),
+        latency_p95_ms=percentile(latencies_of(results), 0.95),
         questions=results,
     )
 
@@ -178,8 +186,36 @@ def messy_label(result: AnswerResult) -> str | None:
     return "messy" if result.messy else "clean"
 
 
-def report_path(variant: str, golden: Path) -> Path:
-    return REPORTS_DIR / f"answers_{variant}_{golden.stem}.json"
+def latencies_of(results: list[AnswerResult]) -> list[float]:
+    return [r.answer_latency_ms for r in results if r.answer_latency_ms is not None]
+
+
+def report_path(variant: str, golden: Path, *, answer_model: str | None = None) -> Path:
+    """answers_<variant>_<golden>.json for the default answer model (the baseline); another
+    model's report adds the model's name, so trying a model never replaces the baseline."""
+    name = f"answers_{variant}_{golden.stem}"
+    default_model = Settings.model_fields["llm_model"].default
+    if answer_model is not None and answer_model != default_model:
+        name += f"_{answer_model.replace('/', '_')}"
+    return REPORTS_DIR / f"{name}.json"
+
+
+def llm_settings(
+    base: Settings,
+    *,
+    model: str | None,
+    routing_provider: str | None,
+    effort: ReasoningEffort | None,
+) -> Settings:
+    """The settings with the answer model flags applied; empty routing means no pinning."""
+    update: dict[str, object] = {}
+    if model is not None:
+        update["llm_model"] = model
+    if routing_provider is not None:
+        update["llm_routing_provider"] = routing_provider or None
+    if effort is not None:
+        update["llm_reasoning_effort"] = effort
+    return base.model_copy(update=update)
 
 
 def write_report(path: Path, report: AnswerReport) -> None:
@@ -194,6 +230,8 @@ def format_summary(report: AnswerReport, changes: list[Change] | None) -> str:
         f"judge {providers_of(judge_providers(report.questions))}",
         f"Cost at list price: answers ${report.answer_cost_usd:.4f}, "
         f"judge ${report.judge_cost_usd:.4f}",
+        f"Answer model {report.metadata.answer_model}, service latency p50 "
+        f"{report.latency_p50_ms} ms, p95 {report.latency_p95_ms} ms",
     ]
     groups = {
         "category": report.by_category,
@@ -272,9 +310,8 @@ def format_change(change: Change) -> str:
 
 
 async def run_variant(
-    variant: RetrievalVariant, cases: list[GoldenCase], rubric: Rubric
+    settings: Settings, variant: RetrievalVariant, cases: list[GoldenCase], rubric: Rubric
 ) -> list[AnswerResult]:
-    settings = get_settings()
     system_prompt = load_prompt(settings.prompts_dir, settings.answer_prompt_version)
     async with (
         httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as http,
@@ -312,10 +349,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN)
     parser.add_argument("--rubric", type=Path, default=DEFAULT_RUBRIC)
     parser.add_argument("--baseline", type=Path, help="an earlier answer report to compare with")
+    parser.add_argument("--llm-model", help="OpenRouter model id, instead of LLM_MODEL")
+    parser.add_argument("--llm-routing-provider", help="provider slug to pin, empty for none")
+    parser.add_argument("--llm-reasoning-effort", choices=get_args(ReasoningEffort))
     args = parser.parse_args(argv)
     variant: RetrievalVariant = args.variant  # argparse has checked it against VARIANTS
 
-    settings = get_settings()
+    settings = llm_settings(
+        get_settings(),
+        model=args.llm_model,
+        routing_provider=args.llm_routing_provider,
+        effort=args.llm_reasoning_effort,
+    )
     cases = load_golden(args.golden)
     rubric = load_rubric(args.rubric)
     baseline = None
@@ -330,7 +375,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         golden_sha256=sha256_of_file(args.golden),
         rubric_version=rubric.version,
     ) as run:
-        report, path = run_and_report(variant, cases, rubric, args, run.run_id)
+        report, path = run_and_report(settings, variant, cases, rubric, args, run.run_id)
         log_event(
             logger,
             "eval.done",
@@ -347,14 +392,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def run_and_report(
+    settings: Settings,
     variant: RetrievalVariant,
     cases: list[GoldenCase],
     rubric: Rubric,
     args: argparse.Namespace,
     run_id: str,
 ) -> tuple[AnswerReport, Path]:
-    settings = get_settings()
-    results = asyncio.run(run_variant(variant, cases, rubric))
+    results = asyncio.run(run_variant(settings, variant, cases, rubric))
     metadata = AnswerReportMetadata(
         variant=variant,
         corpus_version=settings.spring_boot_version,
@@ -375,7 +420,7 @@ def run_and_report(
         run_id=run_id,
     )
     report = build_report(metadata, results)
-    path = report_path(variant, args.golden)
+    path = report_path(variant, args.golden, answer_model=settings.llm_model)
     write_report(path, report)
     return report, path
 

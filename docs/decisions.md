@@ -604,3 +604,13 @@ same call sites as these events; no shared wrapper is built before OpenTelemetry
 - python-json-logger: a formatter only; the same small gain.
 - Logging every step as its own event (retrieval, answer, verdict): more lines, the same data as
   one wide event per question, and harder to sum up.
+
+**Check (answer evals, vector, golden v2, through OpenRouter):** the run wrote one 196 KB file
+of 369 lines: run.start, 68 embedding.call, 162 llm.call, 68 ask.done, 68 eval.case, eval.done
+and run.end, all with the same run_id, the calls of each case under its case id, and no secret.
+From ask.done alone: total time p50 1,399 ms and p95 1,793 ms, retrieval p50 415 ms and p95
+935 ms (local Postgres, Voyage query embedding, no rerank). Scores against the DC-15 run:
+faithfulness 0.957 in both, correctness 0.667 against 0.702, 5 scores worse and 2 better. This
+change only adds logging, so these differences are run-to-run noise of the answers and the
+judge, a useful size to keep in mind: about 0.03 in correctness and a handful of questions per
+run.

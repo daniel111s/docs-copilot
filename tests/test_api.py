@@ -1,6 +1,7 @@
 """API tests. The real pipeline is replaced through FastAPI dependency overrides, so there is no
 network, no database and no startup (httpx's ASGITransport does not run the lifespan)."""
 
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 
 import httpx
@@ -13,6 +14,7 @@ from docs_copilot.generation.answer import AskResult
 from docs_copilot.generation.citations import Citation, InvalidCitationError, ParsedAnswer
 from docs_copilot.generation.llm_client import Completion, LLMError
 from docs_copilot.generation.prompt import NOT_FOUND_ANSWER
+from docs_copilot.logging_setup import ContextFilter
 from docs_copilot.retrieval.rerank import RerankError
 from docs_copilot.retrieval.vector import RetrievedChunk
 
@@ -185,3 +187,27 @@ async def test_health_fails_when_the_database_does_not_answer(client: httpx.Asyn
     response = await client.get("/health")
 
     assert response.status_code == 503
+
+
+@pytest.mark.anyio
+async def test_every_response_has_a_request_id_that_its_log_lines_carry(
+    client: httpx.AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def answer(question: str) -> AskResult:
+        logging.getLogger("docs_copilot.test").info("inside the request")
+        return ANSWERED
+
+    use_answerer(answer)
+    context = ContextFilter()
+    caplog.handler.addFilter(context)  # what configure_logging adds to its own handlers
+
+    with caplog.at_level(logging.INFO):
+        first = await client.post("/ask", json={"question": "How do I change the port?"})
+        second = await client.post("/ask", json={"question": "How do I change the port?"})
+
+    caplog.handler.removeFilter(context)
+    request_id = first.headers["X-Request-ID"]
+    assert len(request_id) == 32
+    assert second.headers["X-Request-ID"] != request_id
+    line = next(r for r in caplog.records if r.getMessage() == "inside the request")
+    assert line.request_id == request_id

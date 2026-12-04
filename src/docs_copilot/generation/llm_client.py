@@ -25,6 +25,7 @@ from anthropic.types import Message
 from pydantic import BaseModel, Field, ValidationError
 
 from docs_copilot.config import JudgeEffort, Settings
+from docs_copilot.logging_setup import log_event
 
 logger = logging.getLogger(__name__)
 
@@ -392,16 +393,17 @@ def error_message(response: httpx.Response) -> str:
 
 
 def log_completion(completion: Completion) -> None:
-    logger.info(
-        "LLM %s (%s): %d in, %d out, %d thinking tokens, $%.6f, %.0f ms, %s",
-        completion.model,
-        completion.provider or "direct",
-        completion.input_tokens,
-        completion.output_tokens,
-        completion.thinking_tokens,
-        completion.cost_usd,
-        completion.latency_ms,
-        completion.finish_reason,
+    log_event(
+        logger,
+        "llm.call",
+        model=completion.model,
+        provider=completion.provider,
+        input_tokens=completion.input_tokens,
+        output_tokens=completion.output_tokens,
+        thinking_tokens=completion.thinking_tokens,
+        cost_usd=completion.cost_usd,
+        latency_ms=round(completion.latency_ms),
+        finish_reason=completion.finish_reason,
     )
 
 

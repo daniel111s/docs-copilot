@@ -18,6 +18,7 @@ from docs_copilot.embeddings import create_query_embedder
 from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.llm_client import create_llm_client
 from docs_copilot.generation.prompt import load_prompt
+from docs_copilot.logging_setup import configure_logging
 from docs_copilot.retrieval.rerank import create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant
 
@@ -73,7 +74,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Answer a question about Spring Boot.")
     parser.add_argument("question")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+    configure_logging(console="text", level=logging.WARNING)  # stdout is the answer
     print(format_result(asyncio.run(run(args.question))))
 
 

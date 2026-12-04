@@ -14,7 +14,6 @@ report, the ones that got worse first.
 import argparse
 import asyncio
 import logging
-import sys
 from collections import Counter, defaultdict
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
@@ -30,6 +29,7 @@ from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.citations import InvalidCitationError
 from docs_copilot.generation.llm_client import create_llm_client, open_judge_client
 from docs_copilot.generation.prompt import load_prompt
+from docs_copilot.logging_setup import configure_logging
 from docs_copilot.retrieval.rerank import create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant, uses_reranker
 from evals.answer_metrics import (
@@ -294,7 +294,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--baseline", type=Path, help="an earlier answer report to compare with")
     args = parser.parse_args(argv)
     variant: RetrievalVariant = args.variant  # argparse has checked it against VARIANTS
-    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+    configure_logging(console="text")
 
     settings = get_settings()
     cases = load_golden(args.golden)

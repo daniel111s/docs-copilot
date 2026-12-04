@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from docs_copilot.generation.citations import ParsedAnswer, parse_answer
 from docs_copilot.generation.llm_client import Completion, LLMClient
 from docs_copilot.generation.prompt import NOT_FOUND_ANSWER, build_user_prompt
+from docs_copilot.logging_setup import log_event
 from docs_copilot.retrieval.vector import RetrievedChunk
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,8 @@ async def answer_question(
         max_output_tokens=max_output_tokens,
     )
     if completion.finish_reason == "MAX_TOKENS":
-        logger.warning("answer was cut off at %d output tokens", max_output_tokens)
+        log_event(
+            logger, "answer.truncated", level=logging.WARNING, max_output_tokens=max_output_tokens
+        )
     answer = parse_answer(completion.text, chunks)
     return AskResult(question, answer, chunks, completion, retrieval_ms)

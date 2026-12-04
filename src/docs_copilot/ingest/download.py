@@ -30,6 +30,7 @@ import httpx
 from docs_copilot.config import get_settings
 from docs_copilot.ingest.html_parser import find_source_version
 from docs_copilot.ingest.tokens import ChecksumMismatchError, sha256_of_bytes
+from docs_copilot.logging_setup import configure_logging
 
 logger = logging.getLogger(__name__)
 
@@ -178,7 +179,7 @@ def main() -> None:
     parser.add_argument("--tokenizer-only", action="store_true", help="skip the docs pages")
     args = parser.parse_args()
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    configure_logging(console="text")
     with httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS, follow_redirects=True) as client:
         download_tokenizer(
             client, settings.tokenizer_url, settings.tokenizer_sha256, settings.tokenizer_path

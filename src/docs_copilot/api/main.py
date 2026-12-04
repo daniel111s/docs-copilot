@@ -8,6 +8,7 @@ small dependency functions, which tests replace with fakes (app.dependency_overr
 """
 
 import logging
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -16,7 +17,7 @@ from typing import Annotated
 import httpx
 import psycopg
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from psycopg_pool import AsyncConnectionPool
 
 from docs_copilot.api.models import AskRequest, AskResponse, to_response
@@ -26,6 +27,7 @@ from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.citations import InvalidCitationError
 from docs_copilot.generation.llm_client import LLMClient, LLMError, create_llm_client
 from docs_copilot.generation.prompt import load_prompt
+from docs_copilot.logging_setup import configure_logging, request_context
 from docs_copilot.retrieval.rerank import Reranker, RerankError, create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant
 from docs_copilot.retrieval.vector import RetrievedChunk
@@ -83,6 +85,7 @@ class Services:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Code before `yield` runs at startup, code after it at shutdown."""
+    configure_logging(console="json")  # Cloud Run sends stdout to Cloud Logging, line by line
     settings = get_settings()
     system_prompt = load_prompt(settings.prompts_dir, settings.answer_prompt_version)
     async with (
@@ -109,6 +112,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="docs-copilot", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def tag_request(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Give every request an id: every line logged while it runs carries it, and the response
+    returns it in X-Request-ID, so a user's report can be matched with the logs.
+
+    A middleware, not a dependency: plain dependencies can run in a thread pool, where the id
+    set in the context would not reach the endpoint.
+    """
+    request_id = uuid.uuid4().hex
+    with request_context(request_id):
+        response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    return response
 
 
 def get_services(request: Request) -> Services:

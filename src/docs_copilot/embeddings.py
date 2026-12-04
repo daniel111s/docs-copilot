@@ -23,6 +23,7 @@ from pydantic import BaseModel, ValidationError
 
 from docs_copilot.config import Settings
 from docs_copilot.ingest.chunker import TokenCounter
+from docs_copilot.logging_setup import log_event
 
 logger = logging.getLogger(__name__)
 
@@ -193,12 +194,14 @@ class VoyageEmbedder:
         vectors = vectors_in_input_order(parsed, len(texts), self.dimensions)
         self.total_tokens += parsed.usage.total_tokens
         cost = parsed.usage.total_tokens * self.price_per_million_tokens / 1_000_000
-        logger.info(
-            "Embedded %d texts: %d tokens, $%.6f, %.0f ms",
-            len(texts),
-            parsed.usage.total_tokens,
-            cost,
-            (time.perf_counter() - started) * 1000,
+        log_event(
+            logger,
+            "embedding.call",
+            model=self.model,
+            texts=len(texts),
+            tokens=parsed.usage.total_tokens,
+            cost_usd=cost,
+            latency_ms=round((time.perf_counter() - started) * 1000),
         )
         return vectors
 
@@ -271,11 +274,14 @@ class VoyageQueryEmbedder:
 
         [vector] = vectors_in_input_order(parsed, 1, self.dimensions)
         cost = parsed.usage.total_tokens * self.price_per_million_tokens / 1_000_000
-        logger.info(
-            "Embedded the question: %d tokens, $%.6f, %.0f ms",
-            parsed.usage.total_tokens,
-            cost,
-            (time.perf_counter() - started) * 1000,
+        log_event(
+            logger,
+            "embedding.call",
+            model=self.model,
+            texts=1,
+            tokens=parsed.usage.total_tokens,
+            cost_usd=cost,
+            latency_ms=round((time.perf_counter() - started) * 1000),
         )
         return vector
 

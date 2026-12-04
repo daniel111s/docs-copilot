@@ -17,7 +17,8 @@ import argparse
 import asyncio
 import hashlib
 import logging
-from collections.abc import Sequence
+import time
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
@@ -25,7 +26,12 @@ from typing import get_args
 from pydantic import BaseModel
 
 from docs_copilot.config import JudgeEffort, Settings, get_settings
-from docs_copilot.generation.llm_client import open_judge_client
+from docs_copilot.generation.llm_client import (
+    Completion,
+    EmptyCompletionError,
+    LLMClient,
+    open_judge_client,
+)
 from docs_copilot.logging_setup import log_event, request_context
 from docs_copilot.run_context import git_state, logged_run
 from evals.agreement import bootstrap_kappa_interval, cohens_kappa, confusion_of
@@ -107,10 +113,14 @@ async def grade_all(
             correctness = []
             for _ in range(repeats):
                 faithfulness.append(
-                    await judge.grade_faithfulness(case.question, case.chunks(), case.answer)
+                    await verdict_or_error(
+                        judge.grade_faithfulness(case.question, case.chunks(), case.answer)
+                    )
                 )
                 correctness.append(
-                    await judge.grade_correctness(case.question, case.reference_answer, case.answer)
+                    await verdict_or_error(
+                        judge.grade_correctness(case.question, case.reference_answer, case.answer)
+                    )
                 )
         label = labels[case.id]
         results.append(
@@ -126,6 +136,44 @@ async def grade_all(
         )
         log_event(logger, "calibration.case", id=case.id)
     return results
+
+
+async def verdict_or_error(grading: Awaitable[Verdict]) -> Verdict:
+    """A reply without text counts against the judge as an error; other failures (a bad key,
+    retries used up) still stop the run, since they say nothing about the judge."""
+    try:
+        return await grading
+    except EmptyCompletionError as error:
+        return Verdict(passed=None, reasoning=f"judge call failed: {error}", cost_usd=0.0)
+
+
+class PacedClient:
+    """Wraps an LLMClient so calls start at least 60 / requests_per_minute seconds apart,
+    for providers that limit a new account's requests per minute."""
+
+    def __init__(
+        self,
+        inner: LLMClient,
+        *,
+        requests_per_minute: int,
+        monotonic: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        self.inner = inner
+        self.interval = 60.0 / requests_per_minute
+        self.monotonic = monotonic
+        self.sleep = sleep
+        self.last_start: float | None = None
+
+    async def complete(self, *, system: str, prompt: str, max_output_tokens: int) -> Completion:
+        if self.last_start is not None:
+            wait = self.last_start + self.interval - self.monotonic()
+            if wait > 0:
+                await self.sleep(wait)
+        self.last_start = self.monotonic()
+        return await self.inner.complete(
+            system=system, prompt=prompt, max_output_tokens=max_output_tokens
+        )
 
 
 def agreement_of(pairs: Sequence[tuple[Verdict, str]], *, seed: int) -> MetricAgreement:
@@ -275,10 +323,14 @@ async def run_judge(
     labels: dict[str, HumanLabel],
     rubric_path: Path,
     repeats: int,
+    requests_per_minute: int | None = None,
 ) -> list[CaseResult]:
     async with open_judge_client(settings) as judge_llm:
+        llm: LLMClient = judge_llm
+        if requests_per_minute is not None:
+            llm = PacedClient(judge_llm, requests_per_minute=requests_per_minute)
         judge = Judge(
-            judge_llm,
+            llm,
             load_rubric(rubric_path),
             settings.prompts_dir,
             max_output_tokens=settings.judge_max_output_tokens,
@@ -296,6 +348,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--judge-model", help="OpenRouter model id, instead of JUDGE_MODEL")
     parser.add_argument("--judge-routing-provider", help="provider slug to pin, empty for none")
     parser.add_argument("--judge-effort", choices=get_args(JudgeEffort))
+    parser.add_argument(
+        "--requests-per-minute", type=int, help="space the judge calls out to stay under a limit"
+    )
     args = parser.parse_args(argv)
 
     settings = judge_settings(
@@ -326,7 +381,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
     } | git_state()
     with logged_run("calibration", settings, **metadata) as run:
-        results = asyncio.run(run_judge(settings, cases, labels, args.rubric, args.repeats))
+        results = asyncio.run(
+            run_judge(settings, cases, labels, args.rubric, args.repeats, args.requests_per_minute)
+        )
         report = build_calibration_report(
             results, metadata=metadata | {"run_id": run.run_id}, seed=SEED
         )

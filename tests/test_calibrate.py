@@ -5,9 +5,10 @@ from pathlib import Path
 import pytest
 
 from docs_copilot.config import Settings
-from docs_copilot.generation.llm_client import Completion
+from docs_copilot.generation.llm_client import Completion, EmptyCompletionError
 from evals.answer_metrics import Verdict
 from evals.calibrate import (
+    PacedClient,
     agreement_of,
     build_calibration_report,
     consistency_of,
@@ -183,3 +184,54 @@ def test_judge_flags_override_only_what_is_given() -> None:
     assert changed.judge_routing_provider is None  # empty: let OpenRouter choose
     assert changed.judge_effort == base.judge_effort
     assert judge_settings(base, model=None, routing_provider=None, effort=None) == base
+
+
+class EmptyThenPassLLM:
+    """The first reply has no text (reasoning used up the budget), later ones pass."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def complete(self, *, system: str, prompt: str, max_output_tokens: int) -> Completion:
+        self.calls += 1
+        if self.calls == 1:
+            raise EmptyCompletionError("OpenRouter returned no text (finish_reason=length)")
+        return Completion(PASS, "fake-judge", 500, 40, 60, 0.0001, 9.0, "STOP", "Anthropic")
+
+
+@pytest.mark.anyio
+async def test_a_reply_without_text_is_a_judge_error_not_a_crash() -> None:
+    results = await grade_all(
+        [case("K01")], {"K01": label("K01")}, judge(EmptyThenPassLLM()), repeats=1
+    )  # type: ignore[arg-type]
+
+    [result] = results
+    assert result.faithfulness[0].passed is None
+    assert "no text" in result.faithfulness[0].reasoning
+    assert result.correctness[0].passed is True
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.slept: list[float] = []
+
+    def monotonic(self) -> float:
+        return self.now
+
+    async def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+        self.now += seconds
+
+
+@pytest.mark.anyio
+async def test_a_paced_client_keeps_requests_under_the_limit() -> None:
+    clock = Clock()
+    inner = FakeJudgeLLM(PASS, PASS, PASS)
+    paced = PacedClient(inner, requests_per_minute=20, monotonic=clock.monotonic, sleep=clock.sleep)
+
+    for _ in range(3):
+        await paced.complete(system="s", prompt="p", max_output_tokens=10)
+
+    assert clock.slept == [3.0, 3.0]  # 60 s / 20 requests, nothing before the first
+    assert len(inner.prompts) == 3

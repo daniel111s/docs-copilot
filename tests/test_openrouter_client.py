@@ -10,6 +10,7 @@ from pydantic import SecretStr
 
 from docs_copilot.config import Settings
 from docs_copilot.generation.llm_client import (
+    EmptyCompletionError,
     LLMError,
     OpenRouterClient,
     create_llm_client,
@@ -156,7 +157,7 @@ async def test_answer_without_text_is_an_error() -> None:
     respx.post(URL).mock(return_value=openrouter_answer(None, finish_reason="length"))
 
     async with httpx.AsyncClient() as http:
-        with pytest.raises(LLMError, match="no text.*length"):
+        with pytest.raises(EmptyCompletionError, match="no text.*length"):
             await make_client(http).complete(system="s", prompt="p", max_output_tokens=4)
 
 

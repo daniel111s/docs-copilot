@@ -1,0 +1,316 @@
+"""Answer evals on the golden set: uv run python -m evals.run_answer_evals --variant vector
+
+For every golden case it runs the whole service (retrieval, answer model, citation check), then
+grades the answer with the LLM judge (evals/judge.py, metrics in evals/answer_metrics.py), and
+writes a report to evals/reports/answers_<variant>_<golden>.json with every answer and verdict.
+
+Paid, ask first. Per question: one embedding call (and one rerank call in the *_rerank
+variants), one answer call (Gemini, free tier) and up to two judge calls (Claude Haiku).
+
+With --baseline <report> it also lists the questions whose scores changed against an earlier
+report, the ones that got worse first.
+"""
+
+import argparse
+import asyncio
+import logging
+import sys
+from collections import defaultdict
+from collections.abc import Awaitable, Callable, Sequence
+from datetime import UTC, datetime
+from functools import partial
+from pathlib import Path
+
+import httpx
+import psycopg
+
+from docs_copilot.config import RetrievalVariant, get_settings
+from docs_copilot.embeddings import create_query_embedder
+from docs_copilot.generation.answer import AskResult, answer_question
+from docs_copilot.generation.citations import InvalidCitationError
+from docs_copilot.generation.llm_client import create_llm_client, open_judge_client
+from docs_copilot.generation.prompt import load_prompt
+from docs_copilot.retrieval.rerank import create_reranker
+from docs_copilot.retrieval.variants import retrieve_with_variant, uses_reranker
+from evals.answer_metrics import (
+    AnswerReport,
+    AnswerReportMetadata,
+    AnswerResult,
+    AnswerScores,
+    Change,
+    answer_scores_of,
+    changed_questions,
+)
+from evals.golden_set import GoldenCase, load_golden
+from evals.judge import Judge, Rubric, load_rubric
+from evals.retrieval_metrics import first_relevant_rank
+from evals.run_evals import (
+    HTTP_TIMEOUT_SECONDS,
+    REPORTS_DIR,
+    VARIANTS,
+    current_commit,
+    label_of,
+    sha256_of_file,
+)
+
+DEFAULT_GOLDEN = Path("evals/golden/golden_v2.jsonl")
+DEFAULT_RUBRIC = Path("evals/rubrics/answer_v1.yaml")
+
+# The service under test: question in, answer with its context out.
+AnswerService = Callable[[str], Awaitable[AskResult]]
+
+logger = logging.getLogger(__name__)
+
+
+async def evaluate_answers(
+    cases: Sequence[GoldenCase], answer: AnswerService, judge: Judge
+) -> list[AnswerResult]:
+    """Answer and grade every case, one at a time, in golden order."""
+    results = []
+    for number, case in enumerate(cases, start=1):
+        result = await evaluate_case(case, answer, judge)
+        logger.info("%d/%d %s answered=%s", number, len(cases), case.id, result.answered)
+        results.append(result)
+    return results
+
+
+async def evaluate_case(case: GoldenCase, answer: AnswerService, judge: Judge) -> AnswerResult:
+    try:
+        asked = await answer(case.question)
+    except InvalidCitationError as error:
+        return AnswerResult(
+            **labels_of(case),
+            answer="",
+            answered=True,
+            cited=[],
+            context_has_source=None,
+            error=str(error),
+            answer_cost_usd=0.0,
+        )
+
+    text = asked.answer.text
+    faithfulness = None
+    correctness = None
+    if asked.answer.answered:
+        faithfulness = await judge.grade_faithfulness(case.question, asked.chunks, text)
+        if case.answerable:
+            correctness = await judge.grade_correctness(case.question, case.expected_answer, text)
+
+    context_has_source = None
+    if case.answerable:
+        context_has_source = first_relevant_rank(case, asked.chunks) is not None
+
+    return AnswerResult(
+        **labels_of(case),
+        answer=text,
+        answered=asked.answer.answered,
+        cited=[label_of(citation.chunk) for citation in asked.answer.citations],
+        context_has_source=context_has_source,
+        faithfulness=faithfulness,
+        correctness=correctness,
+        answer_cost_usd=asked.completion.cost_usd if asked.completion is not None else 0.0,
+    )
+
+
+def labels_of(case: GoldenCase) -> dict[str, object]:
+    """The fields an AnswerResult copies from its golden case."""
+    return {
+        "id": case.id,
+        "category": case.category,
+        "question": case.question,
+        "answerable": case.answerable,
+        "style": case.style,
+        "messy": case.messy,
+        "author": case.author,
+    }
+
+
+def build_report(metadata: AnswerReportMetadata, results: list[AnswerResult]) -> AnswerReport:
+    return AnswerReport(
+        metadata=metadata,
+        overall=answer_scores_of(results),
+        by_category=scores_by(results, lambda result: result.category.value),
+        by_style=scores_by(results, lambda result: result.style),
+        by_messy=scores_by(results, messy_label),
+        by_author=scores_by(results, lambda result: result.author),
+        answer_cost_usd=sum(result.answer_cost_usd for result in results),
+        judge_cost_usd=sum(result.judge_cost_usd for result in results),
+        questions=results,
+    )
+
+
+def scores_by(
+    results: list[AnswerResult], label: Callable[[AnswerResult], str | None]
+) -> dict[str, AnswerScores]:
+    """Scores per group of questions with the same label. Questions with no label are left out."""
+    groups: dict[str, list[AnswerResult]] = defaultdict(list)
+    for result in results:
+        key = label(result)
+        if key is not None:
+            groups[key].append(result)
+    return {key: answer_scores_of(group) for key, group in sorted(groups.items())}
+
+
+def messy_label(result: AnswerResult) -> str | None:
+    if result.messy is None:
+        return None
+    return "messy" if result.messy else "clean"
+
+
+def report_path(variant: str, golden: Path) -> Path:
+    return REPORTS_DIR / f"answers_{variant}_{golden.stem}.json"
+
+
+def write_report(path: Path, report: AnswerReport) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+
+
+def format_summary(report: AnswerReport, changes: list[Change] | None) -> str:
+    lines = [
+        f"Variant {report.metadata.variant}: {format_scores(report.overall)}",
+        f"Cost at list price: answers ${report.answer_cost_usd:.4f}, "
+        f"judge ${report.judge_cost_usd:.4f}",
+    ]
+    groups = {
+        "category": report.by_category,
+        "style": report.by_style,
+        "messy": report.by_messy,
+        "author": report.by_author,
+    }
+    for name, scores_per_label in groups.items():
+        if scores_per_label:
+            lines.append(f"By {name}:")
+            lines.extend(
+                f"  {label:<14} {format_scores(s)}" for label, s in scores_per_label.items()
+            )
+    lines.extend(format_failures(report.questions))
+    if changes is not None:
+        worse = [change for change in changes if change.worse]
+        better = [change for change in changes if not change.worse]
+        lines.append(f"Worse than the baseline ({len(worse)}):")
+        lines.extend(format_change(change) for change in worse)
+        lines.append(f"Better than the baseline ({len(better)}):")
+        lines.extend(format_change(change) for change in better)
+    return "\n".join(lines)
+
+
+def format_scores(scores: AnswerScores) -> str:
+    parts = [f"{scores.questions} questions"]
+    for name, value, count in (
+        ("faithfulness", scores.faithfulness, scores.faithfulness_questions),
+        ("correctness", scores.correctness, scores.correctness_questions),
+        ("refusal", scores.refusal, scores.refusal_questions),
+    ):
+        if value is not None:
+            parts.append(f"{name} {value:.3f} ({count})")
+    if scores.judge_errors:
+        parts.append(f"judge errors {scores.judge_errors}")
+    return ", ".join(parts)
+
+
+def format_failures(results: list[AnswerResult]) -> list[str]:
+    """One line per failed score, with the judge's reason, so a failure can be checked by hand."""
+    lines = ["Failed or unreadable:"]
+    for result in results:
+        if result.error is not None:
+            lines.append(f"  {result.id} error: {result.error}")
+            continue
+        if result.refusal_score == 0.0:
+            lines.append(f"  {result.id} refusal: answered a question the docs do not answer")
+        if result.correctness_score == 0.0 and not result.answered:
+            lines.append(f"  {result.id} correctness: said not found")
+        for metric, verdict in (
+            ("faithfulness", result.faithfulness),
+            ("correctness", result.correctness),
+        ):
+            if verdict is not None and verdict.passed is not True:
+                outcome = "" if verdict.passed is False else " (judge error)"
+                lines.append(f"  {result.id} {metric}{outcome}: {verdict.reasoning}")
+    return lines
+
+
+def format_change(change: Change) -> str:
+    return f"  {change.id} {change.metric} {change.before:.0f} -> {change.after:.0f}"
+
+
+async def run_variant(
+    variant: RetrievalVariant, cases: list[GoldenCase], rubric: Rubric
+) -> list[AnswerResult]:
+    settings = get_settings()
+    system_prompt = load_prompt(settings.prompts_dir, settings.answer_prompt_version)
+    async with (
+        httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as http,
+        await psycopg.AsyncConnection.connect(settings.database_url) as connection,
+        open_judge_client(settings) as judge_llm,
+    ):
+        retrieve = partial(
+            retrieve_with_variant,
+            variant,
+            connection,
+            create_query_embedder(settings, http),
+            create_reranker(settings, http),
+            corpus_version=settings.spring_boot_version,
+            k=settings.retrieval_top_k,
+        )
+        answer = partial(
+            answer_question,
+            retrieve=retrieve,
+            llm=create_llm_client(settings, http),
+            system_prompt=system_prompt,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+        judge = Judge(
+            judge_llm,
+            rubric,
+            settings.prompts_dir,
+            max_output_tokens=settings.judge_max_output_tokens,
+        )
+        return await evaluate_answers(cases, answer, judge)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run the answer evals on the golden set.")
+    parser.add_argument("--variant", choices=VARIANTS, required=True)
+    parser.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN)
+    parser.add_argument("--rubric", type=Path, default=DEFAULT_RUBRIC)
+    parser.add_argument("--baseline", type=Path, help="an earlier answer report to compare with")
+    args = parser.parse_args(argv)
+    variant: RetrievalVariant = args.variant  # argparse has checked it against VARIANTS
+    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+
+    settings = get_settings()
+    cases = load_golden(args.golden)
+    rubric = load_rubric(args.rubric)
+    baseline = None
+    if args.baseline is not None:  # read before the paid run, so a wrong path fails early
+        baseline = AnswerReport.model_validate_json(args.baseline.read_text(encoding="utf-8"))
+
+    results = asyncio.run(run_variant(variant, cases, rubric))
+    metadata = AnswerReportMetadata(
+        variant=variant,
+        corpus_version=settings.spring_boot_version,
+        embedding_model=settings.embedding_model,
+        reranker_model=settings.reranker_model if uses_reranker(variant) else None,
+        retrieval_top_k=settings.retrieval_top_k,
+        answer_model=settings.llm_model,
+        answer_prompt_version=settings.answer_prompt_version,
+        judge_model=settings.judge_model,
+        judge_effort=settings.judge_effort,
+        rubric_version=rubric.version,
+        rubric_sha256=sha256_of_file(args.rubric),
+        golden_sha256=sha256_of_file(args.golden),
+        git_commit=current_commit(),
+        created_at=datetime.now(UTC).isoformat(timespec="seconds"),
+    )
+    report = build_report(metadata, results)
+    path = report_path(variant, args.golden)
+    write_report(path, report)
+    changes = changed_questions(baseline, report) if baseline is not None else None
+    print(format_summary(report, changes))
+    print(f"Report: {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

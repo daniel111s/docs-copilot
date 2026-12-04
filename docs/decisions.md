@@ -402,3 +402,42 @@ installed through `huggingface-hub`; the SDK adds `jiter`, `sniffio` and `docstr
 - Claude Sonnet 5.5 as the judge: stronger, about 20 times the cost.
 - Gemini Flash-Lite as the judge: free, but grades its own answers and shares a small daily
   quota with the answers.
+
+## Answer evals: binary verdicts from a rubric in YAML, refusal checked in code (DC-14)
+
+**What:** `evals/run_answer_evals.py` runs the whole service on every golden case and grades
+the answers. The judge (`evals/judge.py`) gives one pass or fail per metric:
+- faithfulness: every claim of an answer is in the sources the answer model was given,
+- correctness: the answer states the key facts of the golden case's reference answer.
+Refusal (saying "not found" to a question the docs do not answer) is checked in code from
+`ParsedAnswer.answered`, with no judge call. The rubric is `evals/rubrics/answer_v1.yaml`; its
+pass and fail criteria fill a `{criteria}` slot in `prompts/judge_faithfulness_v1.txt` and
+`prompts/judge_correctness_v1.txt`. Rubrics are versioned like prompts: never edited once used.
+
+**Why binary verdicts and not a 1-5 scale:** a pass or fail is easier to define in a rubric,
+easier for a person to label in the calibration (DC-15), and Cohen's kappa on two classes is
+easy to read. A 1-5 scale invites the judge to pile up at 4, and a difference of one point means
+little.
+
+**Why reasoning before the verdict:** the reply is `{"reasoning": ..., "verdict": ...}`, so the
+model goes through the claims before it decides, and a person can check each failure from the
+report. A reply that is not this JSON is a judge error: it stays in the report, is counted, and
+is left out of the average, so it cannot pass as a fail or a pass.
+
+**Why faithfulness sees the sources, but correctness does not:** faithfulness asks whether the
+answer model stayed inside its context, so it needs the context. Correctness asks whether the
+user got the right facts, so it compares with the reference answer only. Each report row also
+records whether an expected source was among the chunks given to the model, which tells a wrong
+answer caused by retrieval apart from one caused by the answer model.
+
+**Dependency:** `pyyaml` reads the rubric (and later `evals/thresholds.yaml`); it was already
+installed through `huggingface-hub` and `pre-commit`, now it is a direct dependency, read with
+`yaml.safe_load`, which builds only plain data. `types-pyyaml` gives mypy its types.
+
+**Alternatives considered:**
+- One judge call that grades both metrics: half the calls, but the two criteria leak into each
+  other (an incomplete answer marked unfaithful), and one reply breaks two scores.
+- An eval library such as RAGAS or DeepEval: ready metrics, but its prompts and scores are
+  harder to version, read and explain, and it adds many dependencies.
+- The rubric inside the prompt file: one file less, but the criteria would not be data that a
+  report can name by version and checksum.

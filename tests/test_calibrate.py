@@ -1,0 +1,160 @@
+"""Calibration with a fake judge: agreement per metric, judge errors and repeat consistency."""
+
+from pathlib import Path
+
+import pytest
+
+from docs_copilot.generation.llm_client import Completion
+from evals.answer_metrics import Verdict
+from evals.calibrate import (
+    agreement_of,
+    build_calibration_report,
+    consistency_of,
+    format_calibration_summary,
+    grade_all,
+    report_path,
+)
+from evals.calibration_set import CalibrationCase, HumanLabel, Source
+from evals.judge import Judge, load_rubric
+from evals.run_answer_evals import DEFAULT_RUBRIC
+
+PASS = '{"reasoning": "ok", "verdict": "pass"}'
+FAIL = '{"reasoning": "server.address is missing", "verdict": "fail"}'
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+def case(case_id: str) -> CalibrationCase:
+    source = Source(
+        number=1,
+        chunk_id=1,
+        source_path="web/servlet.html",
+        source_url="https://docs.spring.io/x",
+        heading_path=("Servlet", "Port"),
+        content="Set server.port.",
+    )
+    return CalibrationCase(
+        id=case_id,
+        case_id="G01",
+        variant="vector",
+        run_id="r1",
+        category="property",
+        question="How do I change the port?",
+        reference_answer="Set server.port.",
+        answer="Set server.port [1].",
+        cited=[1],
+        sources=[source],
+    )
+
+
+def label(case_id: str, faithfulness: str = "pass", correctness: str = "pass") -> HumanLabel:
+    return HumanLabel.model_validate(
+        {
+            "id": case_id,
+            "faithfulness": faithfulness,
+            "correctness": correctness,
+            "note": "",
+            "labelled_at": "t",
+        }
+    )
+
+
+class FakeJudgeLLM:
+    def __init__(self, *replies: str) -> None:
+        self.replies = list(replies)
+        self.prompts: list[str] = []
+
+    async def complete(self, *, system: str, prompt: str, max_output_tokens: int) -> Completion:
+        self.prompts.append(prompt)
+        reply = self.replies.pop(0)
+        return Completion(reply, "fake-judge", 500, 40, 60, 0.0001, 9.0, "STOP", "Anthropic")
+
+
+def judge(llm: FakeJudgeLLM) -> Judge:
+    return Judge(llm, load_rubric(DEFAULT_RUBRIC), Path("prompts"), max_output_tokens=2048)
+
+
+def verdict(passed: bool | None) -> Verdict:
+    return Verdict(passed=passed, reasoning="r", cost_usd=0.0)
+
+
+@pytest.mark.anyio
+async def test_each_answer_is_graded_on_both_metrics_once_per_repeat() -> None:
+    llm = FakeJudgeLLM(PASS, FAIL, PASS, PASS)
+
+    results = await grade_all([case("K01")], {"K01": label("K01")}, judge(llm), repeats=2)
+
+    [result] = results
+    assert [v.passed for v in result.faithfulness] == [True, True]
+    assert [v.passed for v in result.correctness] == [False, True]
+    # Faithfulness is graded against the stored sources, as the answer model saw them.
+    assert "[1] Servlet > Port (https://docs.spring.io/x)\nSet server.port." in llm.prompts[0]
+
+
+def test_agreement_leaves_judge_errors_out_and_counts_them() -> None:
+    pairs = [
+        (verdict(True), "pass"),
+        (verdict(False), "fail"),
+        (verdict(True), "fail"),
+        (verdict(None), "pass"),
+    ]
+
+    agreement = agreement_of(pairs, seed=1)
+
+    assert (agreement.answers, agreement.judge_errors) == (3, 1)
+    assert agreement.agreement == pytest.approx(2 / 3)
+    assert (agreement.both_pass, agreement.both_fail, agreement.judge_pass_human_fail) == (1, 1, 1)
+    assert agreement.kappa == pytest.approx(0.4)
+    assert agreement.human_pass_rate == pytest.approx(1 / 3)
+
+
+def test_consistency_compares_the_first_two_repeats() -> None:
+    runs = [
+        [verdict(True), verdict(True)],
+        [verdict(False), verdict(True)],
+        [verdict(False), verdict(False)],
+        [verdict(None), verdict(True)],  # an unreadable reply cannot be compared
+    ]
+
+    consistency = consistency_of(runs)
+
+    assert consistency is not None
+    assert consistency.answers == 3
+    assert consistency.same_verdict == pytest.approx(2 / 3)
+
+
+def test_consistency_needs_two_repeats() -> None:
+    assert consistency_of([[verdict(True)]]) is None
+
+
+@pytest.mark.anyio
+async def test_report_and_summary_list_the_disagreements() -> None:
+    llm = FakeJudgeLLM(PASS, PASS, PASS, FAIL)
+    cases = [case("K01"), case("K02")]
+    labels = {"K01": label("K01", correctness="fail"), "K02": label("K02")}
+    results = await grade_all(cases, labels, judge(llm), repeats=1)
+
+    report = build_calibration_report(results, metadata={"rubric_version": "answer_v2"}, seed=1)
+    summary = format_calibration_summary(report)
+
+    assert report.correctness.judge_pass_human_fail == 1
+    assert report.correctness.judge_fail_human_pass == 1
+    assert "K01 correctness: judge pass, human fail" in summary
+    assert "K02 correctness: judge fail, human pass: server.address is missing" in summary
+
+
+@pytest.mark.anyio
+async def test_every_answer_needs_a_label() -> None:
+    with pytest.raises(ValueError, match="K02"):
+        await grade_all(
+            [case("K01"), case("K02")], {"K01": label("K01")}, judge(FakeJudgeLLM()), repeats=1
+        )
+
+
+def test_report_is_named_after_rubric_and_judge_model() -> None:
+    assert report_path("answer_v2", "anthropic/claude-haiku-5.5") == Path(
+        "evals/reports/calibration_answer_v2_anthropic_claude-haiku-5.5.json"
+    )

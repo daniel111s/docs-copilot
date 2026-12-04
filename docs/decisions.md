@@ -559,3 +559,48 @@ OpenRouter makes a model one setting away, so cheaper or free models are temptin
 - Free models (`:free`) are limited to 20 requests a minute and 50 a day, or 1000 a day after
   $10 of credits bought once. One answer eval run needs about 68 answer calls and about 105
   judge calls, so free models only fit after that purchase, and their list changes often.
+
+## Structured logging: JSON events, one wide event per question, a JSONL file per run (DC-16)
+
+**What:** `logging_setup.py` sets up stdlib `logging` once per process. Code logs events with
+fields (`log_event(logger, "llm.call", model=..., cost_usd=...)`), and a JSON formatter writes
+each as one line with `timestamp`, `severity`, `message`, `event`, `run_id`, `request_id` and
+the fields. The API writes JSON lines to stdout (Cloud Run passes them to Cloud Logging, which
+reads `severity`, `message` and `timestamp`), uvicorn's lines included. Commands write short text
+to stderr, so their stdout stays their result, and evals and ingest also write every line as
+JSON to `runs/<UTC time>_<command>_<run id>.jsonl` (gitignored) through `run_context.logged_run`.
+
+**Events:**
+- `run.start` / `run.end` (commands) and `service.start` (API): schema version, git commit and
+  dirty flag, argv, and an allowlist of settings with the answer prompt and corpus manifest
+  checksums. An allowlist, not "all settings minus secrets": `DATABASE_URL` is a plain string
+  that contains the database password.
+- `llm.call`, `embedding.call`, `rerank.call`: one per external call, with model, provider,
+  tokens, `cost_usd`, `latency_ms`.
+- `llm.retry`, `embedding.retry`, `rerank.retry` (WARNING): attempt, problem, wait. Rate limits
+  were invisible before.
+- `ask.done`: one wide event per question, the line to analyse: chunk ids and scores, cited
+  chunk ids, `retrieval_ms`, `llm_ms`, `total_ms`, tokens and cost. p50/p95 latency for the
+  README can be computed from it before tracing exists.
+- `eval.case`, `eval.done`: scores per case and per run. Answer texts and judge reasons stay in
+  the eval reports, which now store the `run_id` of their log file.
+
+**Ids from context, not parameters:** `run_id` and `request_id` live in `contextvars`. A logging
+filter on our handlers copies them to every record, also from other libraries. Each asyncio task
+gets its own copy, so concurrent requests do not mix. The API sets `request_id` in an HTTP
+middleware and returns it in `X-Request-ID`; the evals use the case id. It is called
+`request_id`, not `trace_id`: a trace id will come from OpenTelemetry.
+
+**Privacy:** the public `/ask` has no accounts, and users may paste stack traces. `ask.done` logs
+the question's length and a 12-character sha256 prefix; the text only with `LOG_QUESTIONS=true`.
+
+**Left for the tracing task:** prompts and chunk texts, the timing tree of one request, and the
+OpenTelemetry GenAI attribute names (`gen_ai.*`), which are still changing. Spans will go at the
+same call sites as these events; no shared wrapper is built before OpenTelemetry is in.
+
+**Alternatives considered:**
+- structlog: nicer API and processors, but a new dependency and a second model of logging, for
+  about 30 lines of formatter.
+- python-json-logger: a formatter only; the same small gain.
+- Logging every step as its own event (retrieval, answer, verdict): more lines, the same data as
+  one wide event per question, and harder to sum up.

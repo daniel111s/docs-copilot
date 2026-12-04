@@ -49,6 +49,7 @@ src/docs_copilot/
   ask.py         # command line: one question -> answer with sources
   api/           # FastAPI app, request/response models
   config.py      # settings via pydantic-settings, env vars only
+  logging_setup.py, run_context.py  # JSON log events, run and request ids, runs/*.jsonl per command run
   telemetry.py   # OTel setup
 tests/           # pytest tests. Markers: integration (needs Postgres), llm (paid API)
 prompts/         # versioned prompt files: answer_v1.txt, judge_faithfulness_v1.txt, ...
@@ -113,7 +114,7 @@ If any step fails, fix it or report it. Do not report a task as done otherwise.
 - Async endpoints in FastAPI. HTTP calls via a shared `httpx.AsyncClient`.
 - Deterministic where possible: temperature 0 for the judge, fixed seeds in evals.
 - Every LLM call goes through `generation/llm_client.py` so tokens, cost and latency are recorded in one place.
-- Log with the standard `logging` module. Include `trace_id` once tracing is in.
+- Log with the standard `logging` module through `log_event(logger, "event.name", field=value)` (`logging_setup.py`): JSON lines with `run_id` and `request_id` from context. Commands run inside `run_context.logged_run`, which writes `runs/*.jsonl` (not committed). Never log secrets; settings only through the allowlist in `run_context.py`. Add `trace_id` once tracing is in.
 - Keep functions small and named after what they do. No clever one-liners in retrieval code.
 
 ## Domain rules

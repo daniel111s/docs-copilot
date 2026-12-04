@@ -653,33 +653,26 @@ missing supporting fact. The same labels then measure both rubrics: kappa of `an
 - Two labellers and inter-annotator kappa: the right method, but this is a solo project; the
   limit is stated in the README instead.
 
-**First results, against model-written labels (2026-12-04).** Daniel asked for the labels to be
-written by a model this time, so they were: Claude Opus 5.5 labelled the 50 answers in five
-independent batches, without seeing the judge's verdicts, following the `answer_v2` definitions.
-They are in `labels_v1_claude-opus-5-5.jsonl`, apart from `labels_v1.jsonl`, which stays empty
-for human labels. The kappas below are therefore agreement of the judge with a stronger model,
-a proxy: they say how the rubric changes the judge, not how the judge agrees with a person, and
-SCOPE's human-labelled kappa is still to do.
+**Results (2026-12-04).** The labels in `labels_v1.jsonl` were drafted by Claude, without the
+judge's verdicts, then reviewed by me case by case with `evals.label --review`; I kept every
+draft. Judge: Claude Haiku 5.5, effort low.
 
-| Judge (Haiku 5.5, effort low) | faithfulness kappa [95% CI] | agreement | correctness kappa [95% CI] | agreement |
+| Rubric | faithfulness kappa [95% CI] | agreement | correctness kappa [95% CI] | agreement |
 |---|---|---|---|---|
-| rubric `answer_v1` | 0.730 [0.000, 1.000] | 0.960 | 0.121 [0.035, 0.238] | 0.440 |
-| rubric `answer_v2` | 0.563 [0.000, 0.898] | 0.920 | 0.559 [0.260, 0.820] | 0.860 |
+| `answer_v1` (before) | 0.789 [0.000, 1.000] | 0.979 | 0.142 [0.046, 0.279] | 0.480 |
+| `answer_v2` (after) | 0.647 [0.000, 1.000] | 0.959 | 0.603 [0.286, 0.865] | 0.880 |
 
-- Correctness: the core/supporting split lifts kappa from 0.12 to 0.56, and the intervals do not
-  overlap. With v1, 28 of 50 answers were failed by the judge but passed by the labeller; with
-  v2, 7.
-- Every remaining disagreement goes the same way: the judge fails, the labeller passes. The
-  judge is still stricter, mostly on what counts as "an explicitly asked part" of the question
-  (K12, K13, K23, K50) and on details it treats as core (K04 `optional:`, K14 port injection,
-  K42 test dependency).
-- Faithfulness: only 3 answers fail in the labels, so its kappa is unstable (the interval spans
-  0 to 0.9) and the drop from 0.73 to 0.56 is noise: the faithfulness prompt did not change
-  between the two rubrics, only one more borderline claim was failed in the second run.
-- Consistency (v2, two runs of the same judge): the same verdict on 95.9% of faithfulness and
-  94.0% of correctness grades. About 3 of 50 correctness verdicts flip without any change.
+- Correctness: the core/supporting split lifts kappa from 0.14 to 0.60, and the intervals do not
+  overlap. With v1 the judge failed 26 of the 50 answers that the labels pass; with v2, 6.
+- Every remaining disagreement goes one way: the judge fails, the label passes. The judge is
+  still stricter, mostly on what counts as an explicitly asked part of the question (K12, K13,
+  K23, K50) and on details it treats as core (K04 `optional:`, K16 the Java 25 note).
+- Faithfulness: only 2 answers fail in the labels, so its kappa is unstable (the interval spans
+  0 to 1); the change between the rubrics is noise, as the faithfulness prompt is the same in
+  both. One or two replies per run were unreadable JSON (judge errors, left out).
+- Consistency (v2, the same judge twice): the same verdict on 95.7% of faithfulness and 94.0% of
+  correctness grades, so about 3 of 50 correctness verdicts flip with no change.
 - Cost: $0.04 for one pass over the set, $0.09 for two.
 
-Not done yet: labels by Daniel (`evals.label`), and other judge models on the same set. A rubric
-change tuned on these disagreements would overfit this set; it needs a held-out set or new
-labels to be measured fairly.
+Next: other judge models on the same labels. A rubric change tuned on these disagreements would
+fit this set; it needs new labelled answers to be measured fairly.

@@ -10,6 +10,7 @@ from pydantic import SecretStr
 
 from docs_copilot.config import Settings
 from docs_copilot.generation.llm_client import (
+    EmptyCompletionError,
     LLMError,
     OpenRouterClient,
     create_llm_client,
@@ -156,7 +157,7 @@ async def test_answer_without_text_is_an_error() -> None:
     respx.post(URL).mock(return_value=openrouter_answer(None, finish_reason="length"))
 
     async with httpx.AsyncClient() as http:
-        with pytest.raises(LLMError, match="no text.*length"):
+        with pytest.raises(EmptyCompletionError, match="no text.*length"):
             await make_client(http).complete(system="s", prompt="p", max_output_tokens=4)
 
 
@@ -272,12 +273,12 @@ async def test_answers_need_the_openrouter_key() -> None:
 
 
 @pytest.mark.anyio
-async def test_judge_is_claude_haiku_through_openrouter_by_default() -> None:
+async def test_judge_is_qwen_through_openrouter_by_default() -> None:
     async with open_judge_client(settings(openrouter_api_key=SecretStr("k"))) as judge:
         assert isinstance(judge, OpenRouterClient)
-        assert judge.model == "anthropic/claude-haiku-5.5"
+        assert judge.model == "qwen/qwen4-35b-a3b"  # chosen by calibration in DC-18
         assert judge.reasoning_effort == "low"
-        assert judge.routing_provider == "anthropic"
+        assert judge.routing_provider == "alibaba"
 
 
 @pytest.mark.anyio

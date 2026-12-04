@@ -103,8 +103,8 @@ def test_llm_calls_go_through_openrouter_by_default(monkeypatch: pytest.MonkeyPa
     assert (settings.llm_provider, settings.judge_provider) == ("openrouter", "openrouter")
     assert settings.llm_model == "google/gemini-3.5-flash-lite"
     assert settings.llm_routing_provider == "google-ai-studio"
-    assert settings.judge_model == "anthropic/claude-haiku-5.5"
-    assert settings.judge_routing_provider == "anthropic"
+    assert settings.judge_model == "qwen/qwen4-35b-a3b"
+    assert settings.judge_routing_provider == "alibaba"
     assert settings.judge_effort == "low"
     assert settings.openrouter_api_key is None  # only needed when a model is called
 

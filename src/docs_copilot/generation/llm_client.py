@@ -40,6 +40,14 @@ class LLMError(Exception):
     """The model call failed for good: bad request, no answer, or retries used up."""
 
 
+class EmptyCompletionError(LLMError):
+    """The model returned no text, e.g. because its reasoning used up the output budget.
+
+    A model's answer, not a broken request: the judge calibration records it as a judge error
+    instead of stopping the run.
+    """
+
+
 @dataclass(frozen=True)
 class Completion:
     text: str
@@ -135,7 +143,9 @@ class GeminiClient:
         candidate = parsed.candidates[0]
         text = "".join(part.text for part in candidate.content.parts if not part.thought)
         if not text:
-            raise LLMError(f"Gemini returned no text (finishReason={candidate.finishReason})")
+            raise EmptyCompletionError(
+                f"Gemini returned no text (finishReason={candidate.finishReason})"
+            )
         usage = parsed.usageMetadata
         billed_output = usage.candidatesTokenCount + usage.thoughtsTokenCount
         cost = (
@@ -287,7 +297,9 @@ class OpenRouterClient:
         if choice.error is not None:
             raise LLMError(f"OpenRouter error {choice.error.code}: {choice.error.message}")
         if not choice.message.content:
-            raise LLMError(f"OpenRouter returned no text (finish_reason={choice.finish_reason})")
+            raise EmptyCompletionError(
+                f"OpenRouter returned no text (finish_reason={choice.finish_reason})"
+            )
         usage = parsed.usage
         reasoning_tokens = usage.completion_tokens_details.reasoning_tokens
         return Completion(
@@ -356,7 +368,9 @@ class AnthropicClient:
         # Read blocks by type: a response can start with thinking blocks.
         text = "".join(block.text for block in message.content if block.type == "text")
         if not text:
-            raise LLMError(f"Claude returned no text (stop_reason={message.stop_reason})")
+            raise EmptyCompletionError(
+                f"Claude returned no text (stop_reason={message.stop_reason})"
+            )
         usage = message.usage
         # output_tokens counts everything billed as output, thinking included.
         details = usage.output_tokens_details

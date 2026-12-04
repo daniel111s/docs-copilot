@@ -527,3 +527,35 @@ choice; both raise `LLMError`. 429 and 5xx are retried with the shared `post_wit
   cache, tracing, fallback rules), not adapters to every vendor; it will use OpenRouter as an
   upstream.
 - LiteLLM as a library: one interface in code, but still a key and an account per vendor.
+
+**Check: the same models through OpenRouter give the same results.** Answer evals, vector,
+golden v2, rubric `answer_v2`, against the DC-14 report (direct Gemini and Anthropic APIs):
+
+| Run | faithfulness | correctness | on answered | "not found" on answerable | refusal | judge errors | cost (answers + judge) |
+|---|---|---|---|---|---|---|---|
+| DC-14, direct APIs | 0.894 (47) | 0.684 (57) | 0.812 (48) | 9 | 1.000 (11) | 1 | $0.0719 + $0.0429 |
+| DC-15, OpenRouter | 0.957 (47) | 0.702 (57) | 0.833 (48) | 9 | 1.000 (11) | 1 | $0.0718 + $0.0423 |
+
+All 68 answers ran at Google AI Studio and all 96 judge calls at Anthropic, as pinned. Against
+DC-14, 5 scores went up and 1 down (G37 correctness), fewer changes than between two runs on the
+direct APIs in DC-14, so the switch moved nothing beyond run-to-run noise. The cost is the
+same, so OpenRouter adds no token markup. With `reasoning.effort=low` the judge used about 65
+thinking tokens per call, so low effort reaches Haiku 5.5 as low effort. A live test
+(`pytest -m llm tests/test_llm_live.py`) checks both models and their providers.
+
+**Next: the judge and the answer model are chosen by measurement, not from a leaderboard.**
+OpenRouter makes a model one setting away, so cheaper or free models are tempting, but a
+"better" model for this project is the one that scores better on our own evals:
+- Judge (DC-16, calibration): the user labels 50-60 answers pass or fail against the
+  `answer_v2` rubric. Then 3-4 judge candidates grade the same answers, for example Claude
+  Haiku 5.5, Qwen4 35B A3B and one stronger model, and each gets Cohen's kappa against the
+  labels. The cheapest judge with a high enough kappa wins. The judge must not be from the
+  answer model's family (Gemini), so it does not grade its own answers. Haiku stays the judge
+  until then: it costs about $0.04 per eval run, so a cheaper judge saves only cents.
+- Answer model (a task after DC-16): 3-4 candidates, for example Gemini Flash-Lite, a free
+  model and a cheap paid one, each run through `run_answer_evals` on golden v2 with the same
+  retrieval and the calibrated judge. Chosen on correctness, faithfulness, refusal, cost and
+  latency. A new answer model is a new baseline for every answer eval.
+- Free models (`:free`) are limited to 20 requests a minute and 50 a day, or 1000 a day after
+  $10 of credits bought once. One answer eval run needs about 68 answer calls and about 105
+  judge calls, so free models only fit after that purchase, and their list changes often.

@@ -614,3 +614,65 @@ faithfulness 0.957 in both, correctness 0.667 against 0.702, 5 scores worse and 
 change only adds logging, so these differences are run-to-run noise of the answers and the
 judge, a useful size to keep in mind: about 0.03 in correctness and a handful of questions per
 run.
+
+## Judge calibration: 50 frozen answers, human labels, Cohen's kappa with a bootstrap interval (DC-17)
+
+**What:** the judge is measured against labels written by hand (SCOPE.md). Three tools:
+- `evals.build_calibration_set` freezes 50 answers into `evals/calibration/answers_v1.jsonl`:
+  question, reference answer, the service's answer and the full text of the 5 sources it was
+  given, taken from the database by the chunk ids in the run logs (DC-16). Stored rather than
+  rebuilt, so every judge and rubric version grades the same material.
+- `evals.label` shows one answer at a time and saves each label as it is typed into
+  `labels_v1.jsonl`. It never shows the judge's verdict, so it cannot sway the labeller.
+- `evals.calibrate` grades the set with a judge and rubric and reports, per metric, Cohen's
+  kappa with a 95% bootstrap interval, plain agreement, the four (dis)agreement counts and every
+  disagreement with the judge's reasoning and the labeller's note. `--repeats 2` measures how
+  often the judge repeats its own verdict, since it has no temperature.
+
+**Choice of the 50 answers:** answered answers only, one per golden question, from the
+`vector` and `vector_rerank` reports. Judge fails are rare (2 faithfulness fails in 47 answers in
+one run), and kappa needs both classes, so every question with a judge fail is kept and the rest
+is filled at random. The order is shuffled with a fixed seed so the fails are not grouped. This
+oversampling makes the set a test of the judge, not an estimate of the service's pass rate.
+
+**Why kappa and not plain agreement:** when most answers pass, a judge that always says "pass"
+agrees most of the time. Kappa subtracts the agreement expected from the two pass rates. With 50
+answers it moves noticeably with one disagreement, so the interval is part of the result.
+Kappa, the confusion counts and the bootstrap are about 60 lines in `evals/agreement.py`, tested
+on hand-worked examples, instead of scikit-learn for one function.
+
+**Labels follow rubric `answer_v2`:** correctness fails only a missing or wrong core fact, not a
+missing supporting fact. The same labels then measure both rubrics: kappa of `answer_v1`
+(before) and `answer_v2` (after), and later other judge models.
+
+**Alternatives considered:**
+- A random sample of all answers: an honest pass rate, but with 2-4 faithfulness fails kappa is
+  close to meaningless.
+- Labelling in a spreadsheet or by editing JSON: easier to show the judge's verdict by mistake,
+  and no check that every label is p or f.
+- Two labellers and inter-annotator kappa: the right method, but this is a solo project; the
+  limit is stated in the README instead.
+
+**Results (2026-12-04).** The labels in `labels_v1.jsonl` were drafted by Claude, without the
+judge's verdicts, then reviewed by me case by case with `evals.label --review`; I kept every
+draft. Judge: Claude Haiku 5.5, effort low.
+
+| Rubric | faithfulness kappa [95% CI] | agreement | correctness kappa [95% CI] | agreement |
+|---|---|---|---|---|
+| `answer_v1` (before) | 0.789 [0.000, 1.000] | 0.979 | 0.142 [0.046, 0.279] | 0.480 |
+| `answer_v2` (after) | 0.647 [0.000, 1.000] | 0.959 | 0.603 [0.286, 0.865] | 0.880 |
+
+- Correctness: the core/supporting split lifts kappa from 0.14 to 0.60, and the intervals do not
+  overlap. With v1 the judge failed 26 of the 50 answers that the labels pass; with v2, 6.
+- Every remaining disagreement goes one way: the judge fails, the label passes. The judge is
+  still stricter, mostly on what counts as an explicitly asked part of the question (K12, K13,
+  K23, K50) and on details it treats as core (K04 `optional:`, K16 the Java 25 note).
+- Faithfulness: only 2 answers fail in the labels, so its kappa is unstable (the interval spans
+  0 to 1); the change between the rubrics is noise, as the faithfulness prompt is the same in
+  both. One or two replies per run were unreadable JSON (judge errors, left out).
+- Consistency (v2, the same judge twice): the same verdict on 95.7% of faithfulness and 94.0% of
+  correctness grades, so about 3 of 50 correctness verdicts flip with no change.
+- Cost: $0.04 for one pass over the set, $0.09 for two.
+
+Next: other judge models on the same labels. A rubric change tuned on these disagreements would
+fit this set; it needs new labelled answers to be measured fairly.

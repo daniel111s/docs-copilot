@@ -35,6 +35,9 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - `uv run python -m evals.check_golden [path] [--db]`: check the golden file (format, and that every expected page and heading exists in `data/raw`; with `--db` also that every expected source matches an ingested chunk). Local files and database only, free
 - `uv run python -m evals.find_sources "words"`: full-text search over the ingested chunks, shows pages and headings to use as expected sources. Local database only, free
 - `uv run python -m evals.run_evals --variant <vector|hybrid|vector_rerank|hybrid_rerank> [--golden evals/golden/golden_v2.jsonl]`: retrieval evals on a golden set (default v1). Calls paid APIs, always ask before running
+- `uv run python -m evals.build_calibration_set`: build the frozen calibration set from the answer reports, their run logs and the local database. Free
+- `uv run python -m evals.label [--redo K07]`: label the calibration answers by hand (I run this, never Claude)
+- `uv run python -m evals.calibrate [--rubric evals/rubrics/answer_v1.yaml] [--repeats 2]`: judge the calibration set and report Cohen's kappa against my labels. Calls paid APIs, always ask before running
 - `uv run python -m evals.run_answer_evals --variant <...> [--golden ...] [--baseline evals/reports/answers_<variant>_golden_v2.json]`: answer evals (answer model + LLM judge) on a golden set (default v2), lists questions that changed against the baseline. Calls paid APIs, always ask before running
 
 ## Layout
@@ -60,6 +63,8 @@ evals/
   thresholds.yaml
   run_evals.py   # retrieval evals
   rubrics/       # versioned judge rubrics (answer_v1.yaml), never edited once used
+  calibration/   # answers_v1.jsonl + labels_v1.jsonl for judge calibration, frozen
+  calibration_set.py, build_calibration_set.py, label.py, calibrate.py, agreement.py  # judge calibration, Cohen's kappa
   judge.py, answer_metrics.py, run_answer_evals.py  # answer evals with the LLM judge
   bootstrap.py   # paired comparison with BCa CI, copied from my MSc thesis repo
   reports/       # latest report per variant, committed
@@ -99,6 +104,7 @@ If any step fails, fix it or report it. Do not report a task as done otherwise.
 
 - `evals/golden/golden.jsonl` is drafted by Claude, then reviewed and corrected by me case by case, then frozen by the commit that adds it. After that, never edit anything in `evals/golden/`. The same holds for `golden_v2.jsonl` and `evals/golden/v2_source/` once they are committed. New cases go to a new file (`golden_v3.jsonl`) and only when I ask.
 - Never write human labels for judge calibration. I write those myself: labels written by a model would make Cohen's kappa compare a model with a model.
+- `evals/calibration/answers_v1.jsonl` (built by `evals.build_calibration_set`) and `labels_v1.jsonl` (written only by `evals.label` from what I type) are frozen once committed. Never edit or regenerate them; a new set is `answers_v2.jsonl` with new labels.
 - Never change SCOPE.md or `evals/thresholds.yaml` without my explicit OK.
 - Prompts are versioned files. Never edit an existing prompt version, create `_v2`, `_v3` and switch the config.
 - Do not add dependencies without a short entry in docs/decisions.md (what, why, alternatives).

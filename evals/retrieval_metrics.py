@@ -106,6 +106,7 @@ class ReportMetadata(BaseModel):
     git_commit: str
     created_at: str
     retrieve_k: int
+    run_id: str | None = None  # links the report to runs/*_<run_id>.jsonl; None in older ones
 
 
 class RetrievalReport(BaseModel):

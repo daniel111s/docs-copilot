@@ -21,7 +21,7 @@ from pydantic import BaseModel, ValidationError
 
 from docs_copilot.config import Settings
 from docs_copilot.embeddings import MAX_RETRIES, Usage, error_detail, retry_delay
-from docs_copilot.logging_setup import log_event
+from docs_copilot.logging_setup import log_event, log_retry
 from docs_copilot.retrieval.vector import RetrievedChunk
 
 logger = logging.getLogger(__name__)
@@ -118,7 +118,9 @@ class VoyageReranker:
         last_response: httpx.Response | None = None  # kept for its Retry-After header
         for attempt in range(MAX_RETRIES + 1):
             if attempt > 0:
-                await self.sleep(retry_delay(attempt - 1, last_response))
+                wait_s = retry_delay(attempt - 1, last_response)
+                log_retry("rerank.retry", self.url, attempt, last_problem, wait_s)
+                await self.sleep(wait_s)
             last_response = None
             try:
                 response = await self.client.post(self.url, json=body, headers=self.headers)

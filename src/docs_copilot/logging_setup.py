@@ -23,7 +23,7 @@ standard library's logging module from the other modules here.
 import json
 import logging
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
@@ -62,11 +62,35 @@ def log_event(
     The fields go to the record under one attribute, `fields`: logging's `extra` cannot take
     names like "message", and one attribute keeps them apart from the record's own.
     """
+    log_fields(logger, event, fields, level=level)
+
+
+def log_fields(
+    logger: logging.Logger,
+    event: str,
+    fields: Mapping[str, object],
+    *,
+    level: int = logging.INFO,
+) -> None:
+    """log_event with the fields in a dict, for fields built up in code before logging."""
     clashes = RESERVED_FIELDS & fields.keys()
     if clashes:
         raise ValueError(f"field names reserved by the log format: {sorted(clashes)}")
     text = " ".join([event, *(f"{name}={value}" for name, value in fields.items())])
-    logger.log(level, text, extra={"event": event, "fields": fields})
+    logger.log(level, text, extra={"event": event, "fields": dict(fields)})
+
+
+def log_retry(event: str, url: str, attempt: int, problem: str, wait_s: float) -> None:
+    """A warning for each retry of an HTTP call: rate limits explain slow runs."""
+    log_event(
+        logging.getLogger("docs_copilot.retry"),
+        event,
+        level=logging.WARNING,
+        url=url,
+        attempt=attempt,
+        problem=problem,
+        wait_s=wait_s,
+    )
 
 
 @contextmanager

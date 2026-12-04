@@ -23,7 +23,7 @@ from pydantic import BaseModel, ValidationError
 
 from docs_copilot.config import Settings
 from docs_copilot.ingest.chunker import TokenCounter
-from docs_copilot.logging_setup import log_event
+from docs_copilot.logging_setup import log_event, log_retry
 
 logger = logging.getLogger(__name__)
 
@@ -212,7 +212,9 @@ class VoyageEmbedder:
         last_response: httpx.Response | None = None  # kept for its Retry-After header
         for attempt in range(MAX_RETRIES + 1):
             if attempt > 0:
-                self.sleep(retry_delay(attempt - 1, last_response))
+                wait_s = retry_delay(attempt - 1, last_response)
+                log_retry("embedding.retry", self.url, attempt, last_problem, wait_s)
+                self.sleep(wait_s)
             last_response = None
             try:
                 response = self.client.post(self.url, json=body, headers=self.headers)
@@ -291,7 +293,9 @@ class VoyageQueryEmbedder:
         last_response: httpx.Response | None = None
         for attempt in range(MAX_RETRIES + 1):
             if attempt > 0:
-                await self.sleep(retry_delay(attempt - 1, last_response))
+                wait_s = retry_delay(attempt - 1, last_response)
+                log_retry("embedding.retry", self.url, attempt, last_problem, wait_s)
+                await self.sleep(wait_s)
             last_response = None
             try:
                 response = await self.client.post(self.url, json=body, headers=self.headers)

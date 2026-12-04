@@ -78,6 +78,11 @@ class Settings(BaseSettings):
     judge_price_input_per_million: float = 0.10
     judge_price_output_per_million: float = 0.50
 
+    # Logging. A command run writes its JSON lines to runs_dir (not committed). The API logs the
+    # text of user questions only with LOG_QUESTIONS=true; by default only length and checksum.
+    runs_dir: Path = Path("runs")
+    log_questions: bool = False
+
     prompts_dir: Path = Path("prompts")
     answer_prompt_version: str = "answer_v1"  # a new prompt is a new file, never an edit
 

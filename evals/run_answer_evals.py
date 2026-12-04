@@ -29,9 +29,10 @@ from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.citations import InvalidCitationError
 from docs_copilot.generation.llm_client import create_llm_client, open_judge_client
 from docs_copilot.generation.prompt import load_prompt
-from docs_copilot.logging_setup import configure_logging
+from docs_copilot.logging_setup import log_event, request_context
 from docs_copilot.retrieval.rerank import create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant, uses_reranker
+from docs_copilot.run_context import logged_run
 from evals.answer_metrics import (
     AnswerReport,
     AnswerReportMetadata,
@@ -67,11 +68,30 @@ async def evaluate_answers(
 ) -> list[AnswerResult]:
     """Answer and grade every case, one at a time, in golden order."""
     results = []
-    for number, case in enumerate(cases, start=1):
-        result = await evaluate_case(case, answer, judge)
-        logger.info("%d/%d %s answered=%s", number, len(cases), case.id, result.answered)
+    for case in cases:
+        # The case id tags every line logged for this case: its LLM calls, ask.done, eval.case.
+        with request_context(case.id):
+            result = await evaluate_case(case, answer, judge)
+            log_eval_case(result)
         results.append(result)
     return results
+
+
+def log_eval_case(result: AnswerResult) -> None:
+    """Scores and cost of one case. Answer text and the judge's reasons are in the report."""
+    log_event(
+        logger,
+        "eval.case",
+        case_id=result.id,
+        answered=result.answered,
+        context_has_source=result.context_has_source,
+        faithfulness_score=result.faithfulness_score,
+        correctness_score=result.correctness_score,
+        refusal_score=result.refusal_score,
+        judge_errors=result.judge_errors,
+        answer_cost_usd=result.answer_cost_usd,
+        judge_cost_usd=result.judge_cost_usd,
+    )
 
 
 async def evaluate_case(case: GoldenCase, answer: AnswerService, judge: Judge) -> AnswerResult:
@@ -294,7 +314,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--baseline", type=Path, help="an earlier answer report to compare with")
     args = parser.parse_args(argv)
     variant: RetrievalVariant = args.variant  # argparse has checked it against VARIANTS
-    configure_logging(console="text")
 
     settings = get_settings()
     cases = load_golden(args.golden)
@@ -303,6 +322,38 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.baseline is not None:  # read before the paid run, so a wrong path fails early
         baseline = AnswerReport.model_validate_json(args.baseline.read_text(encoding="utf-8"))
 
+    with logged_run(
+        "answer-evals",
+        settings,
+        variant=variant,
+        golden=args.golden,
+        golden_sha256=sha256_of_file(args.golden),
+        rubric_version=rubric.version,
+    ) as run:
+        report, path = run_and_report(variant, cases, rubric, args, run.run_id)
+        log_event(
+            logger,
+            "eval.done",
+            report=path,
+            overall=report.overall.model_dump(),
+            answer_cost_usd=report.answer_cost_usd,
+            judge_cost_usd=report.judge_cost_usd,
+        )
+    changes = changed_questions(baseline, report) if baseline is not None else None
+    print(format_summary(report, changes))
+    print(f"Report: {path}")
+    print(f"Run log: {run.file}")
+    return 0
+
+
+def run_and_report(
+    variant: RetrievalVariant,
+    cases: list[GoldenCase],
+    rubric: Rubric,
+    args: argparse.Namespace,
+    run_id: str,
+) -> tuple[AnswerReport, Path]:
+    settings = get_settings()
     results = asyncio.run(run_variant(variant, cases, rubric))
     metadata = AnswerReportMetadata(
         variant=variant,
@@ -321,14 +372,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         golden_sha256=sha256_of_file(args.golden),
         git_commit=current_commit(),
         created_at=datetime.now(UTC).isoformat(timespec="seconds"),
+        run_id=run_id,
     )
     report = build_report(metadata, results)
     path = report_path(variant, args.golden)
     write_report(path, report)
-    changes = changed_questions(baseline, report) if baseline is not None else None
-    print(format_summary(report, changes))
-    print(f"Report: {path}")
-    return 0
+    return report, path
 
 
 if __name__ == "__main__":

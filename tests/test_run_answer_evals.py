@@ -1,6 +1,7 @@
 """The answer eval runner with a fake service and a fake judge: no database, no paid API."""
 
 import json
+import logging
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ from docs_copilot.generation.answer import AskResult
 from docs_copilot.generation.citations import Citation, InvalidCitationError, ParsedAnswer
 from docs_copilot.generation.llm_client import Completion
 from docs_copilot.generation.prompt import NOT_FOUND_ANSWER
+from docs_copilot.logging_setup import request_id_var
 from docs_copilot.retrieval.vector import RetrievedChunk
 from evals.answer_metrics import (
     AnswerReport,
@@ -333,3 +335,25 @@ def test_a_report_from_before_answered_correctness_can_be_a_baseline() -> None:
 
     assert report.overall.answered_correctness is None
     assert report.questions[0].id == "t1"
+
+
+@pytest.mark.anyio
+async def test_each_case_logs_its_scores_under_its_own_request_id(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.INFO):
+        await evaluate_one(case("t1"), asked("Set server.port [1].", [PORT], cited=1), PASS, FAIL)
+
+    [event] = [r for r in caplog.records if getattr(r, "event", None) == "eval.case"]
+    assert event.fields == {  # type: ignore[attr-defined]
+        "case_id": "t1",
+        "answered": True,
+        "context_has_source": True,
+        "faithfulness_score": 1.0,
+        "correctness_score": 0.0,
+        "refusal_score": None,
+        "judge_errors": 0,
+        "answer_cost_usd": 0.0003,
+        "judge_cost_usd": 0.0002,
+    }
+    assert request_id_var.get() is None  # the case's id is reset after it

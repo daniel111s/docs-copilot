@@ -25,7 +25,7 @@ from anthropic.types import Message
 from pydantic import BaseModel, Field, ValidationError
 
 from docs_copilot.config import JudgeEffort, Settings
-from docs_copilot.logging_setup import log_event
+from docs_copilot.logging_setup import log_event, log_retry
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +168,9 @@ async def post_with_retries(
     last_response: httpx.Response | None = None  # kept for its Retry-After header
     for attempt in range(MAX_RETRIES + 1):
         if attempt > 0:
-            await sleep(retry_delay(attempt - 1, last_response))
+            wait_s = retry_delay(attempt - 1, last_response)
+            log_retry("llm.retry", url, attempt, last_problem, wait_s)
+            await sleep(wait_s)
         last_response = None
         try:
             response = await http.post(url, json=body, headers=headers)

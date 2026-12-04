@@ -1,6 +1,7 @@
 """OpenRouterClient tests. respx replaces the OpenRouter API; sleeps are recorded, not waited."""
 
 import json
+import logging
 
 import httpx
 import pytest
@@ -208,6 +209,30 @@ async def test_rate_limit_and_server_errors_are_retried() -> None:
 
     assert completion.text == "ok"
     assert sleep.seconds == [3.0, 2.0]  # Retry-After first, then the second backoff step
+
+
+@pytest.mark.anyio
+@respx.mock
+async def test_each_retry_is_logged_as_a_warning(caplog: pytest.LogCaptureFixture) -> None:
+    respx.post(URL).mock(
+        side_effect=[
+            httpx.Response(429, json={"error": {"message": "slow"}}),
+            openrouter_answer("ok"),
+        ]
+    )
+
+    with caplog.at_level(logging.INFO):
+        async with httpx.AsyncClient() as http:
+            await make_client(http).complete(system="s", prompt="p", max_output_tokens=64)
+
+    [retry] = [r for r in caplog.records if getattr(r, "event", None) == "llm.retry"]
+    assert retry.levelno == logging.WARNING
+    assert retry.fields == {  # type: ignore[attr-defined]
+        "url": URL,
+        "attempt": 1,
+        "problem": "HTTP 429: slow",
+        "wait_s": 1.0,
+    }
 
 
 @pytest.mark.anyio

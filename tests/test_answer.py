@@ -1,5 +1,7 @@
 """Question-answering pipeline tests with a fake retriever and a fake LLM."""
 
+import logging
+
 import pytest
 
 from docs_copilot.ask import format_result
@@ -106,3 +108,51 @@ async def test_printed_result_lists_answer_sources_and_usage() -> None:
     assert f"[1] Servlet > Port ({URL})" in printed
     assert "[2]" not in printed.split("Sources")[1]  # only cited sources are listed
     assert "100 in" in printed and "$0.000100" in printed
+
+
+def ask_done(caplog: pytest.LogCaptureFixture) -> dict[str, object]:
+    record = next(r for r in caplog.records if getattr(r, "event", None) == "ask.done")
+    fields: dict[str, object] = record.fields  # type: ignore[attr-defined]
+    return fields
+
+
+@pytest.mark.anyio
+async def test_one_ask_done_event_sums_up_the_question(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO):
+        await answer_question(
+            "How do I change the port?",
+            retrieve=retriever(CHUNKS),
+            llm=FakeLLM("Set server.port [1]."),
+            system_prompt="s",
+            max_output_tokens=256,
+        )
+
+    fields = ask_done(caplog)
+    assert fields["chunk_ids"] == [1, 2]
+    assert fields["scores"] == [0.6, 0.6]
+    assert fields["cited_chunk_ids"] == [1]
+    assert fields["answered"] is True
+    assert (fields["model"], fields["input_tokens"], fields["cost_usd"]) == ("fake", 100, 0.0001)
+    assert isinstance(fields["retrieval_ms"], int) and isinstance(fields["total_ms"], int)
+    assert fields["question_chars"] == len("How do I change the port?")
+    assert len(str(fields["question_sha256"])) == 12
+    assert "question" not in fields  # a user's text is logged only when asked for
+
+
+@pytest.mark.anyio
+async def test_the_question_text_is_logged_when_asked_for(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.INFO):
+        await answer_question(
+            "How do I change the port?",
+            retrieve=retriever([]),
+            llm=FakeLLM("unused"),
+            system_prompt="s",
+            max_output_tokens=256,
+            log_question=True,
+        )
+
+    fields = ask_done(caplog)
+    assert fields["question"] == "How do I change the port?"
+    assert (fields["answered"], fields["chunk_ids"], fields["model"]) == (False, [], None)

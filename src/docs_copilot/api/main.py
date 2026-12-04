@@ -27,10 +27,11 @@ from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.citations import InvalidCitationError
 from docs_copilot.generation.llm_client import LLMClient, LLMError, create_llm_client
 from docs_copilot.generation.prompt import load_prompt
-from docs_copilot.logging_setup import configure_logging, request_context
+from docs_copilot.logging_setup import configure_logging, log_fields, request_context
 from docs_copilot.retrieval.rerank import Reranker, RerankError, create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant
 from docs_copilot.retrieval.vector import RetrievedChunk
+from docs_copilot.run_context import git_state, settings_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,7 @@ class Services:
             llm=self.llm,
             system_prompt=self.system_prompt,
             max_output_tokens=self.settings.llm_max_output_tokens,
+            log_question=self.settings.log_questions,
         )
 
     async def retrieve(self, question: str) -> list[RetrievedChunk]:
@@ -87,6 +89,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Code before `yield` runs at startup, code after it at shutdown."""
     configure_logging(console="json")  # Cloud Run sends stdout to Cloud Logging, line by line
     settings = get_settings()
+    log_fields(logger, "service.start", git_state() | {"settings": settings_snapshot(settings)})
     system_prompt = load_prompt(settings.prompts_dir, settings.answer_prompt_version)
     async with (
         httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as http,

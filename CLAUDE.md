@@ -34,7 +34,8 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - `uv run pre-commit run --all-files`: run all pre-commit hooks on the whole repo
 - `uv run python -m evals.check_golden [path] [--db]`: check the golden file (format, and that every expected page and heading exists in `data/raw`; with `--db` also that every expected source matches an ingested chunk). Local files and database only, free
 - `uv run python -m evals.find_sources "words"`: full-text search over the ingested chunks, shows pages and headings to use as expected sources. Local database only, free
-- `uv run python -m evals.run_evals --variant <vector|hybrid|vector_rerank|hybrid_rerank> [--golden evals/golden/golden_v2.jsonl]`: evals on a golden set (default v1). Calls paid APIs, always ask before running
+- `uv run python -m evals.run_evals --variant <vector|hybrid|vector_rerank|hybrid_rerank> [--golden evals/golden/golden_v2.jsonl]`: retrieval evals on a golden set (default v1). Calls paid APIs, always ask before running
+- `uv run python -m evals.run_answer_evals --variant <...> [--golden ...] [--baseline evals/reports/answers_<variant>_golden_v2.json]`: answer evals (answer model + LLM judge) on a golden set (default v2), lists questions that changed against the baseline. Calls paid APIs, always ask before running
 
 ## Layout
 
@@ -56,7 +57,9 @@ evals/
   golden_set.py  # golden case format, loading and source checks
   check_golden.py, find_sources.py  # helpers for writing the golden set
   thresholds.yaml
-  run_evals.py
+  run_evals.py   # retrieval evals
+  rubrics/       # versioned judge rubrics (answer_v1.yaml), never edited once used
+  judge.py, answer_metrics.py, run_answer_evals.py  # answer evals with the LLM judge
   bootstrap.py   # paired comparison with BCa CI, copied from my MSc thesis repo
   reports/       # latest report per variant, committed
 docs/

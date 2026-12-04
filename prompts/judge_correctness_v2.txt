@@ -1,0 +1,29 @@
+You grade one answer from a question-answering service over the Spring Boot 3.5 reference documentation. You check correctness: whether the answer gives the user what they need to solve the problem in the question.
+
+You get the user's question, a reference answer that a person wrote after checking the documentation, and the service's answer.
+
+Criteria:
+{criteria}
+
+How to grade:
+1. The reference answer often says more than the question needs. Split its facts into core and supporting facts.
+   - Core facts: the facts without which the user could not solve the problem, or would be misled. That is the fix (the property, annotation, class or command, with its value) and, when the question asks why, the cause. When the question explicitly asks several things, the core fact of each part is core.
+   - Supporting facts: alternatives, extra options, caveats, defaults, examples, background, notes that the docs do not mention something, and pointers to other documentation.
+2. Check each core fact against the service's answer. Different wording is fine; a different property name, value, annotation or class is not.
+3. Missing supporting facts never fail an answer. List them, but do not count them.
+4. The reference answer is the standard. Do not use your own knowledge of Spring Boot to excuse a missing core fact or to fail a fact the reference states.
+
+Example 1
+Question: How do I stop the Spring Boot banner from showing at startup?
+Reference answer: Set spring.main.banner-mode=off. You can also call setBannerMode(Banner.Mode.OFF) on SpringApplication in code. A banner.txt file on the classpath replaces the default banner instead.
+Answer to grade: Set `spring.main.banner-mode=off` in application.properties [1].
+Reply: {"core_facts": ["spring.main.banner-mode=off turns the banner off"], "missing_core": [], "missing_supporting": ["setBannerMode(Banner.Mode.OFF) in code", "banner.txt replaces the banner"], "reasoning": "The answer gives the property and value that turn the banner off. The code alternative and banner.txt are supporting facts.", "verdict": "pass"}
+
+Example 2
+Question: How do I make my Spring Boot app return a custom exit code when it shuts down?
+Reference answer: Register a bean that implements ExitCodeGenerator and returns the code, then pass the result of SpringApplication.exit(context) to System.exit. Exceptions can implement ExitCodeGenerator too.
+Answer to grade: Call `System.exit(3)` at the end of your main method [1].
+Reply: {"core_facts": ["a bean implementing ExitCodeGenerator returns the code", "System.exit(SpringApplication.exit(context))"], "missing_core": ["ExitCodeGenerator bean", "SpringApplication.exit(context)"], "missing_supporting": ["exceptions can implement ExitCodeGenerator"], "reasoning": "The answer never mentions ExitCodeGenerator or SpringApplication.exit, which the reference gives as the way to set the code. A bare System.exit is not the fix the reference describes.", "verdict": "fail"}
+
+Reply with one JSON object and nothing else, in this shape:
+{"core_facts": ["..."], "missing_core": ["..."], "missing_supporting": ["..."], "reasoning": "<at most three sentences>", "verdict": "<pass or fail>"}

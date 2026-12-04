@@ -402,3 +402,85 @@ installed through `huggingface-hub`; the SDK adds `jiter`, `sniffio` and `docstr
 - Claude Sonnet 5.5 as the judge: stronger, about 20 times the cost.
 - Gemini Flash-Lite as the judge: free, but grades its own answers and shares a small daily
   quota with the answers.
+
+## Answer evals: binary verdicts from a rubric in YAML, refusal checked in code (DC-14)
+
+**What:** `evals/run_answer_evals.py` runs the whole service on every golden case and grades
+the answers. The judge (`evals/judge.py`) gives one pass or fail per metric:
+- faithfulness: every claim of an answer is in the sources the answer model was given,
+- correctness: the answer states the key facts of the golden case's reference answer.
+Refusal (saying "not found" to a question the docs do not answer) is checked in code from
+`ParsedAnswer.answered`, with no judge call. The rubric is `evals/rubrics/answer_v1.yaml`; its
+pass and fail criteria fill a `{criteria}` slot in `prompts/judge_faithfulness_v1.txt` and
+`prompts/judge_correctness_v1.txt`. Rubrics are versioned like prompts: never edited once used.
+
+**Why binary verdicts and not a 1-5 scale:** a pass or fail is easier to define in a rubric,
+easier for a person to label in the calibration (DC-15), and Cohen's kappa on two classes is
+easy to read. A 1-5 scale invites the judge to pile up at 4, and a difference of one point means
+little.
+
+**Why reasoning before the verdict:** the reply is `{"reasoning": ..., "verdict": ...}`, so the
+model goes through the claims before it decides, and a person can check each failure from the
+report. A reply that is not this JSON is a judge error: it stays in the report, is counted, and
+is left out of the average, so it cannot pass as a fail or a pass.
+
+**Why faithfulness sees the sources, but correctness does not:** faithfulness asks whether the
+answer model stayed inside its context, so it needs the context. Correctness asks whether the
+user got the right facts, so it compares with the reference answer only. Each report row also
+records whether an expected source was among the chunks given to the model, which tells a wrong
+answer caused by retrieval apart from one caused by the answer model.
+
+**Dependency:** `pyyaml` reads the rubric (and later `evals/thresholds.yaml`); it was already
+installed through `huggingface-hub` and `pre-commit`, now it is a direct dependency, read with
+`yaml.safe_load`, which builds only plain data. `types-pyyaml` gives mypy its types.
+
+**Alternatives considered:**
+- One judge call that grades both metrics: half the calls, but the two criteria leak into each
+  other (an incomplete answer marked unfaithful), and one reply breaks two scores.
+- An eval library such as RAGAS or DeepEval: ready metrics, but its prompts and scores are
+  harder to version, read and explain, and it adds many dependencies.
+- The rubric inside the prompt file: one file less, but the criteria would not be data that a
+  report can name by version and checksum.
+
+**Judge v1 was too strict, so v2 judges core facts only:** the first run graded correctness
+with `answer_v1` (prompt `judge_correctness_v1`), which made every fact of the reference answer
+required. A second opinion (another model) went through all 32 judged correctness fails of the
+vector run: 21 gave the fix but missed an alternative, a caveat or background, 4 had an
+over-long reference, 3 were borderline and only 3 (G24, G64, C13) really missed the fix. The
+judge often called the omission minor and failed the answer anyway. `answer_v2` uses
+`judge_correctness_v2`, which splits the reference into core facts (the fix, the cause when the
+question asks why, the core of every part the question asks) and supporting facts, and fails
+only a missing or wrong core fact. It returns the missing facts of both kinds, kept in the report
+but not scored, and has two invented few-shot examples (no golden cases, to avoid leakage).
+Faithfulness keeps its v1 prompt: of about 98 verdicts only C01 and C08 looked too strict, and
+G10, G40 and G67 were real fails (the answer repeats a premise of the question that the
+sources do not state). It waits for calibration.
+
+Results on golden v2 (answers by Gemini Flash-Lite, answer_v1 prompt; judge Claude Haiku 5.5,
+effort low; each run generates the answers again):
+
+| Variant | Rubric | faithfulness | correctness | on answered | "not found" on answerable | refusal |
+|---|---|---|---|---|---|---|
+| vector | answer_v1 | 0.917 (48) | 0.281 (57) | 0.333 (48) | 9 | 1.000 (11) |
+| vector_rerank | answer_v1 | 0.960 (50) | 0.351 (57) | 0.400 (50) | 7 | 1.000 (11) |
+| vector | answer_v2 | 0.894 (47) | 0.684 (57) | 0.812 (48) | 9 | 1.000 (11) |
+| vector_rerank | answer_v2 | 0.920 (50) | 0.754 (57) | 0.843 (51) | 6 | 1.000 (11) |
+
+With v2, G64 and C13 still fail in both runs, and G24 fails in vector (the answer never names
+`management.endpoints.web.exposure.include`) but passes in vector_rerank, whose answer names it.
+G15, G38, C06 and G52 pass in vector. This is a smoke test, not a calibration: the prompt was not
+tuned on these questions, and the agreement with human labels is measured in DC-15. Questionable
+v2 fails remain, e.g. G02 (the answer extracts to a directory with another name). Each run had
+one judge error: a faithfulness reply with invalid JSON (an unescaped quote in the reasoning),
+counted and left out. If that grows, the Anthropic structured output option can force valid
+JSON.
+
+The answers vary between runs (Gemini gets no temperature), so a few questions flip without any
+change, e.g. G38 between the two vector_rerank runs. vector_rerank against vector with judge v2:
+10 scores better, 5 worse. That is noise-sized; the decision about the default variant waits for
+the paired comparison with `evals/bootstrap.py` and repeated runs.
+
+The "not found" answers to answerable questions (9 of 57 in vector, mostly with the source in
+the context) are a prompt problem of `answer_v1`, not of the judge: questions that name a tool
+the docs do not mention, and questions with several parts of which only one is in the context.
+They are left for a separate task (an `answer_v2` prompt), measured with the judge fixed.

@@ -1,0 +1,35 @@
+# Rubric of the LLM judge in the answer evals (evals/judge.py), second version. Never edited once
+# used; a change is answer_v3.yaml.
+#
+# Why v2: with answer_v1 the judge treated every fact of the reference answer as required, so
+# answers that gave the fix but left out an alternative or a caveat failed (21 of 32 correctness
+# fails on golden v2, vector). v2 splits the reference into core and supporting facts and fails
+# only a missing or wrong core fact. Faithfulness is unchanged.
+version: answer_v2
+
+faithfulness:
+  prompt: judge_faithfulness_v1
+  description: >-
+    Faithfulness: the answer says only what its sources say. It is checked against the
+    numbered sources the service was given, not against the judge's own knowledge.
+  pass_if: >-
+    Every factual claim in the answer (a property name, a value, a default, an annotation,
+    a class, a command, a behaviour, a step) is stated in the sources or follows directly
+    from them.
+  fail_if: >-
+    At least one factual claim is missing from the sources or contradicts them, even when
+    the claim is true of Spring Boot.
+
+correctness:
+  prompt: judge_correctness_v2
+  description: >-
+    Correctness: the answer gives the user what they need to solve the problem in the
+    question, measured against the reference answer, which a person wrote after checking
+    the documentation.
+  pass_if: >-
+    Every core fact of the reference answer is in the answer, in any wording, and nothing in
+    the answer contradicts the reference. Missing supporting facts (alternatives, extra
+    options, caveats, examples, background, pointers) never fail an answer.
+  fail_if: >-
+    A core fact is missing or wrong, an explicitly asked part of the question is left
+    unanswered, or the answer contradicts the reference answer.

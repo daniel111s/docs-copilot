@@ -1,0 +1,28 @@
+# Rubric of the LLM judge in the answer evals (evals/judge.py). Each metric gets one binary
+# verdict, pass or fail. Its pass_if and fail_if text fills the {criteria} slot of the metric's
+# prompt file. Versioned like the prompts: never edited once used; a change is answer_v2.yaml.
+version: answer_v1
+
+faithfulness:
+  prompt: judge_faithfulness_v1
+  description: >-
+    Faithfulness: the answer says only what its sources say. It is checked against the
+    numbered sources the service was given, not against the judge's own knowledge.
+  pass_if: >-
+    Every factual claim in the answer (a property name, a value, a default, an annotation,
+    a class, a command, a behaviour, a step) is stated in the sources or follows directly
+    from them.
+  fail_if: >-
+    At least one factual claim is missing from the sources or contradicts them, even when
+    the claim is true of Spring Boot.
+
+correctness:
+  prompt: judge_correctness_v1
+  description: >-
+    Correctness: the answer gives the user the information in the reference answer, which a
+    person wrote after checking the documentation.
+  pass_if: >-
+    The answer states every key fact of the reference answer, in any wording, and nothing
+    in it contradicts the reference. Extra details that do not contradict it are fine.
+  fail_if: >-
+    The answer leaves out a key fact, gets one wrong, or contradicts the reference answer.

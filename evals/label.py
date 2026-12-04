@@ -1,7 +1,8 @@
 """Label the calibration answers by hand: uv run python -m evals.label
 
-Shows one answer at a time: the question, the reference answer, the answer to grade and the
-sources the answer model was given, cited ones first. Asks for two verdicts, using the same
+Shows one answer at a time on a cleared screen: the sources the answer model was given (cited
+ones first), then the question, the reference answer and the answer to grade, just above the
+prompt. Asks for two verdicts, using the same
 definitions as the judge's rubric (evals/rubrics/answer_v2.yaml):
 - faithfulness: is every claim of the answer in the sources?
 - correctness: does the answer give every core fact of the reference (the fix, the cause when
@@ -44,9 +45,17 @@ class Stop(Exception):
 
 
 def render_case(case: CalibrationCase, *, position: int, total: int) -> str:
+    """Sources first (long, cited ones first), then the question, the reference and the answer,
+    so what is graded stays on screen just above the prompt. Scroll up to check the sources."""
     cited = [source for source in case.sources if source.number in case.cited]
     others = [source for source in case.sources if source.number not in case.cited]
-    lines = [
+    lines = [RULE, f"{case.id} ({position}/{total}): sources the answer model was given", RULE]
+    for source in cited + others:
+        mark = " (cited)" if source.number in case.cited else ""
+        heading = " > ".join(source.heading_path)
+        lines += ["", f"[{source.number}] {heading}{mark}", source.content]
+    lines += [
+        "",
         RULE,
         f"{case.id} ({position}/{total})",
         RULE,
@@ -56,12 +65,7 @@ def render_case(case: CalibrationCase, *, position: int, total: int) -> str:
         "",
         f"Answer to grade:\n{case.answer}",
         "",
-        "Sources the answer model was given (cited first):",
     ]
-    for source in cited + others:
-        mark = " (cited)" if source.number in case.cited else ""
-        heading = " > ".join(source.heading_path)
-        lines += ["", f"[{source.number}] {heading}{mark}", source.content]
     return "\n".join(lines)
 
 
@@ -94,6 +98,7 @@ def label_session(
     show: Callable[[str], None],
     save: Callable[[HumanLabel], None],
     now: Callable[[], str],
+    clear: Callable[[], None] = lambda: None,
 ) -> int:
     """Label every case not labelled yet, in order. Returns how many were labelled now.
 
@@ -103,6 +108,7 @@ def label_session(
     count = 0
     for case in to_label:
         position = [c.id for c in cases].index(case.id) + 1
+        clear()
         show(render_case(case, position=position, total=len(cases)))
         try:
             verdicts = {name: ask_verdict(prompt, ask, show) for name, prompt in QUESTIONS}
@@ -120,6 +126,11 @@ def label_session(
         )
         count += 1
     return count
+
+
+def clear_screen() -> None:
+    """ANSI codes: clear the terminal and move the cursor to the top left."""
+    print("\033[2J\033[H", end="")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -142,6 +153,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         show=print,
         save=lambda label: append_jsonl(LABELS_FILE, label),
         now=lambda: datetime.now(UTC).isoformat(timespec="seconds"),
+        clear=clear_screen,
     )
     total = len(labels_by_id(load_jsonl(LABELS_FILE, HumanLabel)))
     print(f"Labelled {count} now, {total} in {LABELS_FILE}.")

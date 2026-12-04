@@ -55,6 +55,16 @@ def test_a_case_shows_everything_to_grade_with_cited_sources_first() -> None:
     assert "vector" not in text  # nothing that hints at how the answer was made or judged
 
 
+def test_the_answer_to_grade_is_shown_last_just_above_the_prompt() -> None:
+    text = render_case(case(), position=3, total=50)
+
+    # Sources are long: they come first, and what is graded stays on screen by the prompt.
+    assert text.index("[1] Servlet > Address") < text.index("Question:")
+    assert text.index("Question:") < text.index("Reference answer:")
+    assert text.index("Reference answer:") < text.index("Answer to grade:")
+    assert text.rstrip().endswith("Set server.port [2].")
+
+
 def test_verdicts_accept_short_and_long_forms() -> None:
     assert [parse_verdict(text) for text in ("p", "PASS", " f ", "fail", "x", "")] == [
         "pass",

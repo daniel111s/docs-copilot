@@ -254,6 +254,7 @@ def test_report_scores_overall_per_label_and_sums_the_cost() -> None:
     assert report.overall.questions == 3
     assert report.overall.correctness == pytest.approx(0.5)
     assert report.overall.refusal == 1.0
+    assert report.overall.answered_correctness == pytest.approx(0.5)
     assert report.by_style["vague"].correctness == 0.0
     assert report.by_category["not_in_docs"].correctness is None  # nothing to score
     assert report.answer_cost_usd == pytest.approx(0.0009)
@@ -301,3 +302,27 @@ def test_summary_shows_the_failed_questions_with_the_judges_reason() -> None:
 
     assert "correctness 0.000" in summary
     assert "t2 correctness: server.address is missing" in summary
+
+
+def test_correctness_on_answered_questions_leaves_refusals_out() -> None:
+    results = [
+        result("t1"),
+        result("t2", answer=NOT_FOUND_ANSWER, answered=False, faithfulness=None, correctness=None),
+    ]
+
+    scores = build_report(metadata(), results).overall
+
+    assert (scores.correctness, scores.correctness_questions) == (0.5, 2)
+    assert (scores.answered_correctness, scores.answered_correctness_questions) == (1.0, 1)
+    assert scores.refused_answerable == 1
+
+
+def test_a_report_from_before_answered_correctness_can_be_a_baseline() -> None:
+    saved = build_report(metadata(), [result("t1")]).model_dump(mode="json")
+    for name in ("answered_correctness", "answered_correctness_questions", "refused_answerable"):
+        del saved["overall"][name]  # judge v1 reports were written without these fields
+
+    report = AnswerReport.model_validate(saved)
+
+    assert report.overall.answered_correctness is None
+    assert report.questions[0].id == "t1"

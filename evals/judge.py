@@ -1,10 +1,11 @@
 """The LLM judge of the answer evals: one binary verdict for faithfulness and one for correctness.
 
-The rubric (evals/rubrics/answer_v1.yaml) says what passes and what fails. Each metric has its
+The rubric (evals/rubrics/answer_v2.yaml) says what passes and what fails. Each metric has its
 own versioned system prompt in prompts/ with a {criteria} slot, which the rubric fills. Rubrics
 and prompts are never edited once used: a change is a new file, so reports stay comparable.
 
-The judge replies with JSON: {"reasoning": "...", "verdict": "pass" | "fail"}. The reasoning
+The judge replies with JSON: {"reasoning": "...", "verdict": "pass" | "fail"}, and the
+correctness v2 prompt adds the core and supporting facts it found missing. The reasoning
 comes first, so the model goes through the claims before it decides. A reply that is not such
 JSON is a judge error: it is kept in the report and left out of the scores, never counted as a
 fail. A failed call (bad key, retries used up) raises LLMError and stops the run.
@@ -92,6 +93,10 @@ def correctness_prompt(question: str, reference: str, answer: str) -> str:
 class JudgeReply(BaseModel):
     reasoning: str
     verdict: Literal["pass", "fail"]
+    # Asked for by judge_correctness_v2 only; other prompts leave them out. Kept in the report
+    # so a verdict can be checked by hand, but not scored.
+    missing_core: list[str] = []
+    missing_supporting: list[str] = []
 
 
 class JudgeReplyError(ValueError):
@@ -143,4 +148,6 @@ class Judge:
             passed=reply.verdict == "pass",
             reasoning=reply.reasoning,
             cost_usd=completion.cost_usd,
+            missing_core=reply.missing_core,
+            missing_supporting=reply.missing_supporting,
         )

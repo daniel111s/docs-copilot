@@ -54,7 +54,7 @@ from evals.run_evals import (
 )
 
 DEFAULT_GOLDEN = Path("evals/golden/golden_v2.jsonl")
-DEFAULT_RUBRIC = Path("evals/rubrics/answer_v1.yaml")
+DEFAULT_RUBRIC = Path("evals/rubrics/answer_v2.yaml")
 
 # The service under test: question in, answer with its context out.
 AnswerService = Callable[[str], Awaitable[AskResult]]
@@ -200,10 +200,13 @@ def format_scores(scores: AnswerScores) -> str:
     for name, value, count in (
         ("faithfulness", scores.faithfulness, scores.faithfulness_questions),
         ("correctness", scores.correctness, scores.correctness_questions),
+        ("on answered", scores.answered_correctness, scores.answered_correctness_questions),
         ("refusal", scores.refusal, scores.refusal_questions),
     ):
         if value is not None:
             parts.append(f"{name} {value:.3f} ({count})")
+    if scores.refused_answerable:
+        parts.append(f"not found on answerable {scores.refused_answerable}")
     if scores.judge_errors:
         parts.append(f"judge errors {scores.judge_errors}")
     return ", ".join(parts)

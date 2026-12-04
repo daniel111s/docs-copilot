@@ -46,10 +46,19 @@ def make_judge(llm: FakeLLM) -> Judge:
     return Judge(llm, load_rubric(DEFAULT_RUBRIC), PROMPTS_DIR, max_output_tokens=2048)
 
 
-def test_rubric_v1_fills_the_criteria_of_both_judge_prompts() -> None:
-    rubric = load_rubric(DEFAULT_RUBRIC)
+RUBRICS = Path("evals/rubrics")
 
-    assert rubric.version == "answer_v1"
+
+def test_default_rubric_is_v2() -> None:
+    assert load_rubric(DEFAULT_RUBRIC).version == "answer_v2"
+    assert load_rubric(DEFAULT_RUBRIC).correctness.prompt == "judge_correctness_v2"
+
+
+@pytest.mark.parametrize("name", ["answer_v1.yaml", "answer_v2.yaml"])
+def test_every_rubric_fills_the_criteria_of_both_judge_prompts(name: str) -> None:
+    rubric = load_rubric(RUBRICS / name)
+
+    assert rubric.version == name.removesuffix(".yaml")
     for metric in METRICS:
         system = judge_system_prompt(PROMPTS_DIR, rubric.of(metric))
         assert CRITERIA_SLOT not in system
@@ -86,6 +95,21 @@ def test_reply_is_read_from_json_even_inside_a_fence_or_after_a_sentence(text: s
 
     assert reply.verdict == "pass"
     assert reply.reasoning == "All claims are in [1]."
+
+
+def test_fact_lists_of_the_correctness_v2_reply_are_kept() -> None:
+    reply = parse_reply(
+        '{"core_facts": ["a", "b"], "missing_core": ["b"], "missing_supporting": ["c"],'
+        ' "reasoning": "b is missing.", "verdict": "fail"}'
+    )
+
+    assert (reply.missing_core, reply.missing_supporting) == (["b"], ["c"])
+
+
+def test_replies_without_fact_lists_have_empty_lists() -> None:
+    reply = parse_reply('{"reasoning": "ok", "verdict": "pass"}')  # the faithfulness prompt
+
+    assert (reply.missing_core, reply.missing_supporting) == ([], [])
 
 
 @pytest.mark.parametrize(
@@ -136,6 +160,19 @@ async def test_correctness_is_graded_against_the_reference_answer() -> None:
     assert "Reference answer:\nSet server.port and server.address." in prompt
     assert "Sources:" not in prompt  # correctness does not look at retrieval
     assert verdict.passed is False
+
+
+@pytest.mark.anyio
+async def test_missing_facts_from_the_reply_are_kept_in_the_verdict() -> None:
+    llm = FakeLLM(
+        '{"core_facts": ["port", "address"], "missing_core": ["server.address"],'
+        ' "missing_supporting": ["random port"], "reasoning": "No address.", "verdict": "fail"}'
+    )
+
+    verdict = await make_judge(llm).grade_correctness("q?", "reference", "answer")
+
+    assert verdict.missing_core == ["server.address"]
+    assert verdict.missing_supporting == ["random port"]
 
 
 @pytest.mark.anyio

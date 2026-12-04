@@ -5,6 +5,8 @@
 - correctness: for answerable questions. The judge checks the answer against the reference
   answer of the golden case. Saying "not found" to an answerable question is a fail, with no
   judge call.
+- answered correctness: correctness of the answered questions only, next to the count of
+  answerable questions answered "not found", so the two causes of a low correctness show apart.
 - refusal: for questions the docs do not answer. 1 when the service said it could not find the
   answer, checked in code, not by the judge.
 
@@ -28,6 +30,8 @@ class Verdict(BaseModel):
     passed: bool | None  # None: the judge's reply could not be read, see reasoning
     reasoning: str
     cost_usd: float
+    missing_core: list[str] = []  # facts the judge found missing, when its prompt asks for them
+    missing_supporting: list[str] = []
 
 
 def score_of(verdict: Verdict | None) -> float | None:
@@ -74,6 +78,14 @@ class AnswerResult(BaseModel):
 
     @computed_field  # type: ignore[prop-decorator]
     @property
+    def answered_correctness_score(self) -> float | None:
+        """Correctness of the answers given, without "not found": the judge's part alone."""
+        if not self.answered:
+            return None
+        return self.correctness_score
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
     def refusal_score(self) -> float | None:
         if self.answerable:
             return None
@@ -98,6 +110,12 @@ class AnswerScores(BaseModel):
     faithfulness_questions: int  # how many questions the average is over
     correctness: float | None
     correctness_questions: int
+    # Correctness on answered questions only, and the answerable questions answered "not found".
+    # Correctness mixes the two; apart they show whether the judge or the refusals pull it down.
+    # Defaults let reports written before these fields existed be read as a baseline.
+    answered_correctness: float | None = None
+    answered_correctness_questions: int = 0
+    refused_answerable: int = 0
     refusal: float | None
     refusal_questions: int
     judge_errors: int
@@ -116,6 +134,9 @@ def answer_scores_of(results: Sequence[AnswerResult]) -> AnswerScores:
         raise ValueError("no questions to score")
     faithfulness, faithfulness_questions = mean_of([r.faithfulness_score for r in results])
     correctness, correctness_questions = mean_of([r.correctness_score for r in results])
+    answered_correctness, answered_correctness_questions = mean_of(
+        [r.answered_correctness_score for r in results]
+    )
     refusal, refusal_questions = mean_of([r.refusal_score for r in results])
     return AnswerScores(
         questions=len(results),
@@ -123,6 +144,9 @@ def answer_scores_of(results: Sequence[AnswerResult]) -> AnswerScores:
         faithfulness_questions=faithfulness_questions,
         correctness=correctness,
         correctness_questions=correctness_questions,
+        answered_correctness=answered_correctness,
+        answered_correctness_questions=answered_correctness_questions,
+        refused_answerable=sum(1 for r in results if r.answerable and not r.answered),
         refusal=refusal,
         refusal_questions=refusal_questions,
         judge_errors=sum(result.judge_errors for result in results),

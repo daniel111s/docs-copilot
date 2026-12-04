@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from docs_copilot.config import Settings
 from docs_copilot.generation.answer import AskResult
 from docs_copilot.generation.citations import Citation, InvalidCitationError, ParsedAnswer
 from docs_copilot.generation.llm_client import Completion
@@ -26,6 +27,7 @@ from evals.run_answer_evals import (
     build_report,
     evaluate_answers,
     format_summary,
+    llm_settings,
     report_path,
     write_report,
 )
@@ -357,3 +359,39 @@ async def test_each_case_logs_its_scores_under_its_own_request_id(
         "judge_cost_usd": 0.0002,
     }
     assert request_id_var.get() is None  # the case's id is reset after it
+
+
+@pytest.mark.anyio
+async def test_each_answer_records_how_long_the_service_took() -> None:
+    result, _ = await evaluate_one(case("t1"), asked(NOT_FOUND_ANSWER, [PORT]))
+
+    assert result.answer_latency_ms is not None and result.answer_latency_ms >= 0
+
+
+def test_report_gives_latency_percentiles_by_nearest_rank() -> None:
+    results = [result(f"t{n}", answer_latency_ms=ms) for n, ms in enumerate([300, 100, 400, 200])]
+
+    report = build_report(metadata(), results)
+
+    assert (report.latency_p50_ms, report.latency_p95_ms) == (200, 400)
+
+
+def test_a_report_of_another_answer_model_does_not_replace_the_baseline() -> None:
+    golden = Path("evals/golden/golden_v2.jsonl")
+
+    assert report_path("vector", golden) == Path("evals/reports/answers_vector_golden_v2.json")
+    assert report_path("vector", golden, answer_model="deepseek/deepseek-v4-flash") == Path(
+        "evals/reports/answers_vector_golden_v2_deepseek_deepseek-v4-flash.json"
+    )
+
+
+def test_answer_model_flags_override_only_what_is_given() -> None:
+    base = Settings(_env_file=None, database_url="postgresql://x/y")  # type: ignore[call-arg]
+
+    changed = llm_settings(
+        base, model="z-ai/glm-5.3-flash", routing_provider="z-ai/fp8", effort=None
+    )
+
+    assert (changed.llm_model, changed.llm_routing_provider) == ("z-ai/glm-5.3-flash", "z-ai/fp8")
+    assert changed.llm_reasoning_effort == base.llm_reasoning_effort
+    assert llm_settings(base, model=None, routing_provider=None, effort=None) == base

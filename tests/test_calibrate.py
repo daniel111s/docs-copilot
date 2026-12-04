@@ -14,7 +14,7 @@ from evals.calibrate import (
     grade_all,
     report_path,
 )
-from evals.calibration_set import CalibrationCase, HumanLabel, Source
+from evals.calibration_set import MODEL_LABELS_FILE, CalibrationCase, HumanLabel, Source
 from evals.judge import Judge, load_rubric
 from evals.run_answer_evals import DEFAULT_RUBRIC
 
@@ -158,3 +158,15 @@ def test_report_is_named_after_rubric_and_judge_model() -> None:
     assert report_path("answer_v2", "anthropic/claude-haiku-5.5") == Path(
         "evals/reports/calibration_answer_v2_anthropic_claude-haiku-5.5.json"
     )
+
+
+def test_a_report_against_model_labels_says_so_in_its_name() -> None:
+    path = report_path("answer_v2", "anthropic/claude-haiku-5.5", MODEL_LABELS_FILE)
+
+    assert path.name == (
+        "calibration_answer_v2_anthropic_claude-haiku-5.5_vs_labels_v1_claude-opus-5-5.json"
+    )
+
+
+def test_labels_are_human_unless_they_say_otherwise() -> None:
+    assert label("K01").labeller == "human"

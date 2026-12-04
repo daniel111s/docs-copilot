@@ -19,6 +19,9 @@ from docs_copilot.retrieval.vector import RetrievedChunk
 
 ANSWERS_FILE = Path("evals/calibration/answers_v1.jsonl")
 LABELS_FILE = Path("evals/calibration/labels_v1.jsonl")
+# Labels written by a model at the owner's request, kept apart from the human labels: kappa
+# against them compares the judge with another model, not with a person.
+MODEL_LABELS_FILE = Path("evals/calibration/labels_v1_claude-opus-5-5.jsonl")
 
 Verdict = Literal["pass", "fail"]
 
@@ -68,6 +71,7 @@ class HumanLabel(BaseModel):
     correctness: Verdict
     note: str = ""
     labelled_at: str
+    labeller: str = "human"  # who wrote the label: "human", or the model that did
 
 
 def load_jsonl[T: BaseModel](path: Path, model: type[T]) -> list[T]:

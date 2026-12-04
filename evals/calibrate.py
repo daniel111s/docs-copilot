@@ -192,7 +192,8 @@ def build_calibration_report(
 def format_calibration_summary(report: CalibrationReport) -> str:
     lines = [
         f"Judge {report.metadata.get('judge_model')}, rubric "
-        f"{report.metadata.get('rubric_version')}, cost ${report.judge_cost_usd:.4f}"
+        f"{report.metadata.get('rubric_version')}, labels by "
+        f"{report.metadata.get('labellers')}, cost ${report.judge_cost_usd:.4f}"
     ]
     for name in ("faithfulness", "correctness"):
         metric: MetricAgreement = getattr(report, name)
@@ -234,8 +235,12 @@ def format_calibration_summary(report: CalibrationReport) -> str:
     return "\n".join(lines)
 
 
-def report_path(rubric_version: str, judge_model: str) -> Path:
-    return REPORTS_DIR / f"calibration_{rubric_version}_{judge_model.replace('/', '_')}.json"
+def report_path(rubric_version: str, judge_model: str, labels: Path = LABELS_FILE) -> Path:
+    """calibration_<rubric>_<judge>.json for the human labels; other labels add their name."""
+    name = f"calibration_{rubric_version}_{judge_model.replace('/', '_')}"
+    if labels != LABELS_FILE:
+        name += f"_vs_{labels.stem}"
+    return REPORTS_DIR / f"{name}.json"
 
 
 def sha256_of(path: Path) -> str:
@@ -260,12 +265,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Calibrate the judge against human labels.")
     parser.add_argument("--rubric", type=Path, default=DEFAULT_RUBRIC)
     parser.add_argument("--repeats", type=int, default=1, choices=range(1, 4))
+    parser.add_argument(
+        "--labels", type=Path, default=LABELS_FILE, help="the labels to compare the judge with"
+    )
     args = parser.parse_args(argv)
 
     settings = get_settings()
     rubric = load_rubric(args.rubric)
     cases = load_jsonl(ANSWERS_FILE, CalibrationCase)
-    labels = labels_by_id(load_jsonl(LABELS_FILE, HumanLabel))
+    labels = labels_by_id(load_jsonl(args.labels, HumanLabel))
     missing = [case.id for case in cases if case.id not in labels]
     if missing:  # checked before the paid calls
         raise SystemExit(f"{len(missing)} answers have no label yet: {', '.join(missing)}")
@@ -278,7 +286,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "rubric_version": rubric.version,
         "rubric_sha256": sha256_of(args.rubric),
         "answers_sha256": sha256_of(ANSWERS_FILE),
-        "labels_sha256": sha256_of(LABELS_FILE),
+        "labels_file": str(args.labels),
+        "labels_sha256": sha256_of(args.labels),
+        "labellers": sorted({label.labeller for label in labels.values()}),
         "repeats": args.repeats,
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
     } | git_state()
@@ -287,7 +297,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = build_calibration_report(
             results, metadata=metadata | {"run_id": run.run_id}, seed=SEED
         )
-        path = report_path(rubric.version, settings.judge_model)
+        path = report_path(rubric.version, settings.judge_model, args.labels)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
         log_event(

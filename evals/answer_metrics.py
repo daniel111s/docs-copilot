@@ -170,6 +170,8 @@ class AnswerReportMetadata(BaseModel):
     # None in reports written before OpenRouter, when both were called directly.
     llm_provider: str | None = None
     judge_provider: str | None = None
+    # Links the report to its log file runs/*_<run_id>.jsonl; None in older reports.
+    run_id: str | None = None
     rubric_version: str
     rubric_sha256: str
     golden_sha256: str

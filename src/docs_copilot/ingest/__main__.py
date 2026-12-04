@@ -13,11 +13,13 @@ from pathlib import Path
 
 import httpx
 
-from docs_copilot.config import get_settings
+from docs_copilot.config import Settings, get_settings
 from docs_copilot.db import connect
 from docs_copilot.embeddings import create_embedder
 from docs_copilot.ingest.pipeline import ingest
 from docs_copilot.ingest.tokens import load_token_counter
+from docs_copilot.logging_setup import log_event
+from docs_copilot.run_context import logged_run
 
 logger = logging.getLogger("docs_copilot.ingest")
 
@@ -31,7 +33,11 @@ def main() -> None:
     parser.add_argument("--reset", action="store_true", help="drop and recreate the chunks table")
     args = parser.parse_args()
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    with logged_run("ingest", settings, source=args.source, reset=args.reset):
+        run_ingest(settings, args.source, reset=args.reset)
+
+
+def run_ingest(settings: Settings, source: Path, *, reset: bool) -> None:
     count_tokens = load_token_counter(settings.tokenizer_path, settings.tokenizer_sha256)
     with (
         httpx.Client(timeout=EMBEDDING_TIMEOUT_SECONDS) as client,
@@ -40,7 +46,7 @@ def main() -> None:
         embedder = create_embedder(settings, client, count_tokens)
         stats = ingest(
             connection,
-            args.source,
+            source,
             expected_version=settings.spring_boot_version,
             min_tokens=settings.chunk_min_tokens,
             max_tokens=settings.chunk_max_tokens,
@@ -49,29 +55,24 @@ def main() -> None:
             embedder=embedder,
             embedding_model=settings.embedding_model,
             embedding_dimensions=settings.embedding_dimensions,
-            reset=args.reset,
+            reset=reset,
         )
     cost = embedder.total_tokens * settings.embedding_price_per_million_tokens / 1_000_000
-    logger.info(
-        "Ingested %d pages into %d chunks (%s). Tokens min/median/max: %d/%.0f/%d. "
-        "Below %d: %d, above %d: %d.",
-        stats.pages,
-        stats.chunks,
-        settings.spring_boot_version,
-        stats.min_tokens,
-        stats.median_tokens,
-        stats.max_tokens,
-        settings.chunk_min_tokens,
-        stats.below_min,
-        settings.chunk_max_tokens,
-        stats.above_max,
-    )
-    logger.info(
-        "Embeddings: %d new texts (%d tokens billed, $%.6f), %d from cache.",
-        stats.embedded_now,
-        embedder.total_tokens,
-        cost,
-        stats.from_cache,
+    log_event(
+        logger,
+        "ingest.done",
+        corpus_version=settings.spring_boot_version,
+        pages=stats.pages,
+        chunks=stats.chunks,
+        min_tokens=stats.min_tokens,
+        median_tokens=stats.median_tokens,
+        max_tokens=stats.max_tokens,
+        below_min=stats.below_min,
+        above_max=stats.above_max,
+        embedded_now=stats.embedded_now,
+        from_cache=stats.from_cache,
+        embedding_tokens=embedder.total_tokens,
+        cost_usd=cost,
     )
 
 

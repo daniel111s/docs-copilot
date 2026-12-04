@@ -227,3 +227,6 @@ CLAUDE.local.md
 # Downloaded documentation, rebuilt by the download script (see CLAUDE.md)
 data/raw/
 data/tokenizer/
+
+# JSON lines of command runs (evals, ingest), see run_context.py
+runs/

@@ -21,6 +21,7 @@ from pydantic import BaseModel, ValidationError
 
 from docs_copilot.config import Settings
 from docs_copilot.embeddings import MAX_RETRIES, Usage, error_detail, retry_delay
+from docs_copilot.logging_setup import log_event, log_retry
 from docs_copilot.retrieval.vector import RetrievedChunk
 
 logger = logging.getLogger(__name__)
@@ -100,12 +101,14 @@ class VoyageReranker:
 
         items = checked_items(parsed.data, candidates=len(chunks), expected=top_k)
         cost = parsed.usage.total_tokens * self.price_per_million_tokens / 1_000_000
-        logger.info(
-            "Reranked %d chunks: %d tokens, $%.6f, %.0f ms",
-            len(chunks),
-            parsed.usage.total_tokens,
-            cost,
-            (time.perf_counter() - started) * 1000,
+        log_event(
+            logger,
+            "rerank.call",
+            model=self.model,
+            documents=len(chunks),
+            tokens=parsed.usage.total_tokens,
+            cost_usd=cost,
+            latency_ms=round((time.perf_counter() - started) * 1000),
         )
         return [replace(chunks[item.index], score=item.relevance_score) for item in items]
 
@@ -115,7 +118,9 @@ class VoyageReranker:
         last_response: httpx.Response | None = None  # kept for its Retry-After header
         for attempt in range(MAX_RETRIES + 1):
             if attempt > 0:
-                await self.sleep(retry_delay(attempt - 1, last_response))
+                wait_s = retry_delay(attempt - 1, last_response)
+                log_retry("rerank.retry", self.url, attempt, last_problem, wait_s)
+                await self.sleep(wait_s)
             last_response = None
             try:
                 response = await self.client.post(self.url, json=body, headers=self.headers)

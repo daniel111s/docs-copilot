@@ -1,6 +1,7 @@
 """The retrieval eval runner with a fake retriever: no database, no embedding API."""
 
 import json
+import logging
 from pathlib import Path
 
 import pytest
@@ -219,3 +220,15 @@ def test_an_unknown_variant_stops_before_any_retrieval(
     with pytest.raises(SystemExit):
         main(["--variant", "bm25"])
     assert "invalid choice" in capsys.readouterr().err
+
+
+@pytest.mark.anyio
+async def test_each_case_logs_its_rank(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO):
+        await evaluate_retrieval(CASES, FakeRetriever())
+
+    events = [r for r in caplog.records if getattr(r, "event", None) == "eval.case"]
+    assert [r.fields for r in events] == [  # type: ignore[attr-defined]
+        {"case_id": "t001", "rank": 1},
+        {"case_id": "t002", "rank": None},
+    ]

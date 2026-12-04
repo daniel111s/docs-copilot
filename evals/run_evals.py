@@ -12,6 +12,7 @@ the Voyage rerank API once per question.
 import argparse
 import asyncio
 import hashlib
+import logging
 import subprocess
 from collections import defaultdict
 from collections.abc import Callable, Sequence
@@ -26,9 +27,11 @@ import psycopg
 from docs_copilot.config import RetrievalVariant, get_settings
 from docs_copilot.embeddings import create_query_embedder
 from docs_copilot.generation.answer import Retriever
+from docs_copilot.logging_setup import log_event, request_context
 from docs_copilot.retrieval.rerank import create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant, uses_reranker
 from docs_copilot.retrieval.vector import RetrievedChunk
+from docs_copilot.run_context import logged_run
 from evals.golden_set import GoldenCase, load_golden
 from evals.retrieval_metrics import (
     MRR_K,
@@ -48,6 +51,8 @@ VARIANTS: tuple[RetrievalVariant, ...] = get_args(RetrievalVariant)
 HTTP_TIMEOUT_SECONDS = 30.0
 KEPT_LABELS = 10  # retrieved chunks listed per question in the report; the rank uses all
 
+logger = logging.getLogger(__name__)
+
 
 async def evaluate_retrieval(
     cases: Sequence[GoldenCase], retrieve: Retriever
@@ -61,13 +66,16 @@ async def evaluate_retrieval(
     for case in cases:
         if not case.answerable:
             continue
-        chunks = await retrieve(case.question)
+        with request_context(case.id):  # tags the embedding and rerank calls of this case
+            chunks = await retrieve(case.question)
+            rank = first_relevant_rank(case, chunks)
+            log_event(logger, "eval.case", case_id=case.id, rank=rank)
         results.append(
             QuestionResult(
                 id=case.id,
                 category=case.category,
                 question=case.question,
-                rank=first_relevant_rank(case, chunks),
+                rank=rank,
                 retrieved=[label_of(chunk) for chunk in chunks[:KEPT_LABELS]],
                 style=case.style,
                 messy=case.messy,
@@ -210,23 +218,37 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     settings = get_settings()
     cases = load_golden(args.golden)
-    results = asyncio.run(run_variant(variant, cases))
-    metadata = ReportMetadata(
+    with logged_run(
+        "retrieval-evals",
+        settings,
+        variant=variant,
+        golden=args.golden,
+        golden_sha256=sha256_of_file(args.golden),
+    ) as run:
+        results = asyncio.run(run_variant(variant, cases))
+        report = build_report(report_metadata(variant, args.golden, run.run_id), results)
+        path = report_path(variant, args.golden)
+        write_report(path, report)
+        log_event(logger, "eval.done", report=path, overall=report.overall.model_dump())
+    print(format_summary(report))
+    print(f"Report: {path}")
+    print(f"Run log: {run.file}")
+    return 0
+
+
+def report_metadata(variant: RetrievalVariant, golden: Path, run_id: str) -> ReportMetadata:
+    settings = get_settings()
+    return ReportMetadata(
         variant=variant,
         corpus_version=settings.spring_boot_version,
         embedding_model=settings.embedding_model,
         reranker_model=settings.reranker_model if uses_reranker(variant) else None,
-        golden_sha256=sha256_of_file(args.golden),
+        golden_sha256=sha256_of_file(golden),
         git_commit=current_commit(),
         created_at=datetime.now(UTC).isoformat(timespec="seconds"),
         retrieve_k=RETRIEVE_K,
+        run_id=run_id,
     )
-    report = build_report(metadata, results)
-    path = report_path(variant, args.golden)
-    write_report(path, report)
-    print(format_summary(report))
-    print(f"Report: {path}")
-    return 0
 
 
 if __name__ == "__main__":

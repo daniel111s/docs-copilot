@@ -732,3 +732,45 @@ what the calibration showed: Haiku failed answers the labels pass. These reports
 baselines. The gap between vector and vector_rerank (0.70 and 0.82 correctness) is wider than
 with Haiku; it is one run each, and the default variant stays vector until the paired
 comparison with repeated runs.
+
+## Answer model kept by evals: Gemini 3.5 Flash-Lite (DC-19)
+
+**What:** four cheap answer models from outside the judge's family (Qwen) answered golden v2
+with the same retrieval (`vector`, top 5), prompt `answer_v1` and judge (Qwen4 35B A3B, rubric
+`answer_v2`): `run_answer_evals --llm-model ... --llm-routing-provider ...`, pinned to the
+model's own provider where there is one, reasoning effort `minimal`. `compare_answer_models`
+puts the reports in one table; reports now also record each answer's service latency.
+
+**Rule, fixed before the runs:** refusal 1.0 (a hard project rule: no answer from general
+knowledge to a question the docs do not answer), faithfulness at least 0.95, correctness at
+least 0.67 (Gemini with the Qwen judge, 0.696, minus run-to-run noise) and p95 service latency at
+most 4 s. The cheapest qualifying model per question is chosen.
+
+| Answer model (provider) | correctness | on answered | faithfulness | refusal | "not found" on answerable | p50 / p95 ms | cost per question | qualifies |
+|---|---|---|---|---|---|---|---|---|
+| deepseek/deepseek-v4-flash (DeepInfra, effort `none`) | 0.947 | 0.964 | 0.700 | 0.636 | 1 | 2096 / 4559 | $0.00009 | no |
+| z-ai/glm-5.3-flash (Z.AI) | 0.893 | 0.943 | 0.852 | 1.000 | 3 | 3706 / 6634 | $0.00046 | no |
+| openai/gpt-5.6-luna (OpenAI) | 0.911 | 0.944 | 0.855 | 1.000 | 2 | 2563 / 4340 | $0.00080 | no |
+| google/gemini-3.5-flash-lite (Google AI Studio) | 0.737 | 0.913 | 0.978 | 1.000 | 11 | 1208 / 1765 | $0.00104 | yes |
+
+**Result:** Gemini 3.5 Flash-Lite stays the answer model; its report is the new `vector`
+baseline (now with latency).
+
+**What the table shows:** a trade between answering and staying inside the sources. The other
+models answer more often (1-3 "not found" against Gemini's 11) and get more questions right,
+but one answer in six or seven adds a claim the sources do not hold, and they are 2-4 times
+slower. DeepSeek, the cheapest and the most often right, also answered 4 of the 11 questions the
+docs do not answer. A service whose point is cited answers from the docs cannot trade that for
+correctness. Gemini's low correctness comes mostly from its "not found" answers to answerable
+questions, which is the `answer_v2` prompt task, not a reason to change the model.
+
+**Notes:**
+- DeepSeek V4 Flash at effort `minimal` spent its whole 1,024-token budget on reasoning and
+  returned no text, which stops an eval run; it was run again with effort `none`, so its row has
+  a different setting from the others.
+- One run per model. Differences of a few hundredths in correctness are within noise, but the
+  faithfulness and refusal gaps are far larger.
+- No free model: with less than $10 of credits bought, free models allow 50 requests a day, and
+  one run needs 68 answers.
+
+Cost of the comparison: about $0.30.

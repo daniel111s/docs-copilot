@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from docs_copilot.config import Settings
 from docs_copilot.generation.llm_client import Completion
 from evals.answer_metrics import Verdict
 from evals.calibrate import (
@@ -12,6 +13,7 @@ from evals.calibrate import (
     consistency_of,
     format_calibration_summary,
     grade_all,
+    judge_settings,
     report_path,
 )
 from evals.calibration_set import MODEL_LABELS_FILE, CalibrationCase, HumanLabel, Source
@@ -170,3 +172,14 @@ def test_a_report_against_model_labels_says_so_in_its_name() -> None:
 
 def test_labels_are_human_unless_they_say_otherwise() -> None:
     assert label("K01").labeller == "human"
+
+
+def test_judge_flags_override_only_what_is_given() -> None:
+    base = Settings(_env_file=None, database_url="postgresql://x/y")  # type: ignore[call-arg]
+
+    changed = judge_settings(base, model="qwen/qwen4-35b-a3b", routing_provider="", effort=None)
+
+    assert changed.judge_model == "qwen/qwen4-35b-a3b"
+    assert changed.judge_routing_provider is None  # empty: let OpenRouter choose
+    assert changed.judge_effort == base.judge_effort
+    assert judge_settings(base, model=None, routing_provider=None, effort=None) == base

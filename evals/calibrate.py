@@ -20,10 +20,11 @@ import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import get_args
 
 from pydantic import BaseModel
 
-from docs_copilot.config import get_settings
+from docs_copilot.config import JudgeEffort, Settings, get_settings
 from docs_copilot.generation.llm_client import open_judge_client
 from docs_copilot.logging_setup import log_event, request_context
 from docs_copilot.run_context import git_state, logged_run
@@ -247,10 +248,34 @@ def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def judge_settings(
+    base: Settings,
+    *,
+    model: str | None,
+    routing_provider: str | None,
+    effort: JudgeEffort | None,
+) -> Settings:
+    """The settings with the judge flags applied, so a model is tried without editing .env.
+
+    An empty routing provider means: do not pin one (OpenRouter chooses).
+    """
+    update: dict[str, object] = {}
+    if model is not None:
+        update["judge_model"] = model
+    if routing_provider is not None:
+        update["judge_routing_provider"] = routing_provider or None
+    if effort is not None:
+        update["judge_effort"] = effort
+    return base.model_copy(update=update)
+
+
 async def run_judge(
-    cases: list[CalibrationCase], labels: dict[str, HumanLabel], rubric_path: Path, repeats: int
+    settings: Settings,
+    cases: list[CalibrationCase],
+    labels: dict[str, HumanLabel],
+    rubric_path: Path,
+    repeats: int,
 ) -> list[CaseResult]:
-    settings = get_settings()
     async with open_judge_client(settings) as judge_llm:
         judge = Judge(
             judge_llm,
@@ -268,9 +293,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--labels", type=Path, default=LABELS_FILE, help="the labels to compare the judge with"
     )
+    parser.add_argument("--judge-model", help="OpenRouter model id, instead of JUDGE_MODEL")
+    parser.add_argument("--judge-routing-provider", help="provider slug to pin, empty for none")
+    parser.add_argument("--judge-effort", choices=get_args(JudgeEffort))
     args = parser.parse_args(argv)
 
-    settings = get_settings()
+    settings = judge_settings(
+        get_settings(),
+        model=args.judge_model,
+        routing_provider=args.judge_routing_provider,
+        effort=args.judge_effort,
+    )
     rubric = load_rubric(args.rubric)
     cases = load_jsonl(ANSWERS_FILE, CalibrationCase)
     labels = labels_by_id(load_jsonl(args.labels, HumanLabel))
@@ -293,7 +326,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
     } | git_state()
     with logged_run("calibration", settings, **metadata) as run:
-        results = asyncio.run(run_judge(cases, labels, args.rubric, args.repeats))
+        results = asyncio.run(run_judge(settings, cases, labels, args.rubric, args.repeats))
         report = build_calibration_report(
             results, metadata=metadata | {"run_id": run.run_id}, seed=SEED
         )

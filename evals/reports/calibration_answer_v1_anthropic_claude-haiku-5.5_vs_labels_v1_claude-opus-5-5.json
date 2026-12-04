@@ -1,0 +1,1404 @@
+{
+  "metadata": {
+    "judge_provider": "openrouter",
+    "judge_model": "anthropic/claude-haiku-5.5",
+    "judge_routing_provider": "anthropic",
+    "judge_effort": "low",
+    "rubric_version": "answer_v1",
+    "rubric_sha256": "97d962f448b1663f22c2fcc284000e0711a2d50a4d4f8c60af2f05f2a8560f6a",
+    "answers_sha256": "6a907ba0dbd7ee35538f2f92f4b9706c9efd2fd6109d860629487b1dfc12953a",
+    "labels_file": "evals/calibration/labels_v1_claude-opus-5-5.jsonl",
+    "labels_sha256": "d5c8f26e1c9199aa6660ee9d7977eb228a986ff7648b06d93f027f9f8dca69d8",
+    "labellers": [
+      "claude-opus-5-5"
+    ],
+    "repeats": 1,
+    "created_at": "2026-12-04T15:48:00+00:00",
+    "git_commit": "96b23f8ecb88f0c1fd5301a00295c9ba4788a56d",
+    "git_dirty": false,
+    "run_id": "76572822b3a1"
+  },
+  "faithfulness": {
+    "answers": 50,
+    "judge_errors": 0,
+    "kappa": 0.7297297297297295,
+    "kappa_low": 0.0,
+    "kappa_high": 1.0,
+    "agreement": 0.96,
+    "both_pass": 45,
+    "both_fail": 3,
+    "judge_pass_human_fail": 0,
+    "judge_fail_human_pass": 2,
+    "human_pass_rate": 0.94,
+    "judge_pass_rate": 0.9
+  },
+  "correctness": {
+    "answers": 50,
+    "judge_errors": 0,
+    "kappa": 0.12060301507537685,
+    "kappa_low": 0.03536977491961412,
+    "kappa_high": 0.23841059602649015,
+    "agreement": 0.44,
+    "both_pass": 16,
+    "both_fail": 6,
+    "judge_pass_human_fail": 0,
+    "judge_fail_human_pass": 28,
+    "human_pass_rate": 0.88,
+    "judge_pass_rate": 0.32
+  },
+  "faithfulness_consistency": null,
+  "correctness_consistency": null,
+  "judge_cost_usd": 0.0399934,
+  "cases": [
+    {
+      "id": "K01",
+      "case_id": "C04",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "Every claim is supported. The disabled exclude filters and the need to redefine them come from [4], the override and @DataJpaTest scanning behaviour and the fixes (moving the directive, @SpringBootConfiguration, specifying a source) come from [1]. The answer omits the advice to redefine the filters, but that is a completeness gap, not an unsupported claim.",
+          "cost_usd": 0.0006445,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer covers the key facts: explicit @ComponentScan on the @SpringBootApplication class overrides the default scan with its exclude filters, causing @DataJpaTest to pick up components; the fix is moving the custom scan to a separate class; and the alternative of creating a @SpringBootConfiguration in the test's hierarchy is included. It adds an extra option (specifying a source) that does not contradict the reference.",
+          "cost_usd": 0.0001686,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K02",
+      "case_id": "G36",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: @EnableCaching is stated only as a condition, not as an explicit 'add it' fix, but the core fact is there.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's single claim, that Spring Boot auto-configures cache infrastructure as long as caching support is enabled via @EnableCaching, is stated nearly verbatim in source [1]. It is supported and correctly cited.",
+          "cost_usd": 0.0006246,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly says caching infrastructure is auto-configured once @EnableCaching is used, which matches the core fix. It omits the reference's advice to avoid putting @EnableCaching on the main application class because that makes caching mandatory, including in tests. It also does not say outright that the starter alone is insufficient.",
+          "cost_usd": 0.0002512,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K03",
+      "case_id": "G17",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: SSE subscriptions over HTTP missing, treated as a supporting fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "Every claim in the answer matches source [1]: the GraphQL WebSocket endpoint is off by default, Servlet apps need spring-boot-starter-websocket, WebFlux apps need no additional dependency, and spring.graphql.websocket.path must be set for both. The property name and starter name are stated exactly as in the source, and the answer cites [1] accordingly.",
+          "cost_usd": 0.0006562,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the endpoint being off by default, setting spring.graphql.websocket.path, needing spring-boot-starter-websocket for servlet, and no extra dependency for WebFlux. It omits the reference's key fact that subscriptions are also supported over HTTP via Server-Sent Events (text/event-stream), which is a distinct key fact.",
+          "cost_usd": 0.0001404,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K04",
+      "case_id": "G34",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: the file:/etc/config/myconfig.yaml import is inferred from sources that say a YAML file can be imported directly; the optional: prefix is missing, treated as a supporting caveat.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's core claims (use spring.config.import with a file: location, the YAML form, and the extensionless [.yaml] hint) are all directly supported by source [1]. The example path /etc/config/myconfig.yaml is a reasonable instance of the documented pattern rather than an unsupported claim. No property names, defaults, or behaviours are introduced beyond the sources.",
+          "cost_usd": 0.0006496,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly names spring.config.import and gives a valid file: example, but it omits the optional: prefix, which the reference names as the way to let the app start when the file is missing. It also never mentions spring.config.additional-location, which the reference gives as a second valid approach.",
+          "cost_usd": 0.000195,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K05",
+      "case_id": "G24",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "Says the endpoint must be exposed but never names management.endpoints.web.exposure.include, the actual fix.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's single claim, that the metrics endpoint is not available by default and must be exposed, is directly stated in source [3]: 'The endpoint is not available by default and must be exposed.' No unsupported claims are made.",
+          "cost_usd": 0.000407,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference has key facts: only health is exposed over HTTP by default, so metrics 404s, and the fix is management.endpoints.web.exposure.include (e.g., health,metrics). The answer says metrics is not exposed by default and must be exposed, which matches the core cause, but it omits the specific property name and the example value needed to act on it.",
+          "cost_usd": 0.000128,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K06",
+      "case_id": "C11",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "Missing spring.data.redis.ssl.enabled=true, which the reference gives as part of the fix; merging keystore and truststore in one bundle is a fair synthesis of the sources.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's properties and YAML all appear in the sources: spring.data.redis.ssl.bundle=example is in [1], and the spring.ssl.bundle.pem.<name>.keystore/truststore certificate and private-key properties with the same classpath values are in [5]. The claim that a PEM bundle is applied to the RedisConnectionFactory is supported by [1] and [5]. It does not address cert-manager, but it makes no unsupported factual claim about it.",
+          "cost_usd": 0.0008125,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference's key facts are a PEM bundle with a truststore certificate, spring.data.redis.ssl.enabled=true, and spring.data.redis.ssl.bundle set to the bundle name. The answer includes the bundle and the bundle reference but never sets spring.data.redis.ssl.enabled=true, which the reference lists as a required step. The extra keystore settings do not contradict the reference.",
+          "cost_usd": 0.0003424,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K07",
+      "case_id": "G37",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: calls spring.reactor.context-propagation=auto 'required', which overstates what source 5 says.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "Every dependency and property named (actuator starter, micrometer-tracing-bridge-otel, the OTLP, Zipkin, and Wavefront exporters/reporters, the management.*.tracing/wavefront property prefixes, spring.reactor.context-propagation=auto, and the WebClient.Builder requirement) appears in sources [1], [2], or [5]. The answer labels spring.reactor.context-propagation as 'Required', which the sources do not say; they only describe it as enabling automatic propagation. That framing is a minor overstatement, not an unsupported factual claim.",
+          "cost_usd": 0.0008213,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly lists the actuator, micrometer-tracing-bridge-otel, and opentelemetry-exporter-otlp starters, the management.otlp.tracing.* properties, and building WebClient from the auto-configured WebClient.Builder. It omits the sampling property management.tracing.sampling.probability, which is a key fact in the reference answer.",
+          "cost_usd": 0.0002912,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K08",
+      "case_id": "C09",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's single claim, that setting spring.mvc.problemdetails.enabled to true enables application/problem+json for MVC errors, is stated directly in sources [1] and [2]. The property name and value match exactly, so the claim is fully supported.",
+          "cost_usd": 0.0007019,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference has two key facts: the property spring.mvc.problemdetails.enabled=true and that responses become RFC 9457 Problem Details with application/problem+json. The answer gives the correct property and value but omits the media type application/problem+json and the RFC 9457 / Problem Details format, which the user explicitly asked for.",
+          "cost_usd": 0.0001237,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K09",
+      "case_id": "G67",
+      "human_faithfulness": "fail",
+      "human_correctness": "fail",
+      "human_note": "The claim that tools replaced layertools in 3.5 is in no source, and the answer omits the actual extract --layers --destination command.",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "The sources show `-Djarmode=tools` with `extract --layers` and `list-layers`, but none of them mention `-Djarmode=layertools` or state that it was replaced. The claim that `tools` replaced `layertools` in Spring Boot 3.5 relies on outside knowledge, so it is unsupported.",
+          "cost_usd": 0.0006298,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference gives several key facts: use -Djarmode=tools with the extract --layers --destination command, copy the resulting directories into the runtime image, and note that the jar needs the layers index/spring-boot-jarmode-tools. The answer only states that -Djarmode=tools replaced layertools, omitting the command, the extract arguments, the directory list, and the multi-stage Dockerfile guidance. Missing these actionable details means it fails to convey the key facts.",
+          "cost_usd": 0.0001591,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K10",
+      "case_id": "G61",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: 'rather than spring.kafka.consumer.group-id' is not in the sources, but it only contrasts with the user's setup and adds no new fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer states that the application id must be set, configurable via spring.kafka.streams.application-id, defaulting to spring.application.name, which matches source [1] exactly. It also says this is rather than spring.kafka.consumer.group-id; source [1] does not mention group-id as a streams application id, but source [2] shows group-id as a consumer property, so the contrast is consistent with the sources. All claims are supported.",
+          "cost_usd": 0.0006112,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the key fact that spring.kafka.streams.application-id is the required property, that it defaults to spring.application.name, and that consumer group-id is not used. It omits the reference's facts that bootstrap servers must be set and that @EnableKafkaStreams is needed to enable streams. Those are missing key facts, so the answer fails.",
+          "cost_usd": 0.0001383,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K11",
+      "case_id": "G38",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Does not say the docs never mention Jasypt, but that is a supporting fact; the core facts (no built-in encryption, EnvironmentPostProcessor hook, Spring Cloud Vault) are present.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are that Spring Boot has no built-in property encryption, that EnvironmentPostProcessor provides hook points to modify Environment values, and that Spring Cloud Vault can store externalized config in HashiCorp Vault. All three are stated directly in source [1]. The answer does not claim anything about Jasypt, which is unaddressed rather than asserted, so nothing is unsupported.",
+          "cost_usd": 0.0005917,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The reference's key facts are: Boot has no built-in property encryption, the docs don't cover Jasypt, EnvironmentPostProcessor is the hook point to modify Environment values, and Spring Cloud Vault (HashiCorp Vault) is the recommended secure credential storage. The answer covers no built-in encryption, EnvironmentPostProcessor, and Spring Cloud Vault/HashiCorp Vault. It omits the explicit statement that Jasypt is not mentioned in the docs, but that is a minor point that doesn't contradict anything.",
+          "cost_usd": 0.0001799,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K12",
+      "case_id": "G11",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: the core fact (use RestClient when not using WebFlux/Reactor) is there, but the answer does not say when RestTemplate still makes sense, and 'prefer blocking APIs' does not separate RestClient from RestTemplate.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's two conditions are stated in the sources: source [1] says blocking APIs mean RestClient or RestTemplate, and source [2] recommends RestClient when not using Spring WebFlux or Project Reactor. The answer does not claim RestClient is exclusively preferred over RestTemplate, so nothing is unsupported or contradicted.",
+          "cost_usd": 0.0007289,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly says to choose RestClient for blocking use when not using WebFlux or Reactor. It omits the reference's key facts about the alternatives: WebClient is for non-blocking reactive WebFlux apps, and RestTemplate is only for existing code or known-API cases. It also doesn't mention RestClient's functional-style API.",
+          "cost_usd": 0.0002366,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K13",
+      "case_id": "G42",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Core fact (Spring MVC takes precedence when both are present) is given; the setWebApplicationType(REACTIVE) override is missing, but that is an extra option.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer states that Spring MVC is used by default when both are present, citing [1], [2], and [3]. Sources 1, 2, and 3 each support this precedence: source 1 gives the algorithm and the MVC-first behavior, source 2 says Spring MVC takes precedence when both are present, and source 3 says adding both starters results in Spring MVC being auto-configured. The answer makes no claims beyond this, so every claim is supported.",
+          "cost_usd": 0.0003933,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference has key facts: WebApplicationType is determined so that MVC presence yields servlet context, reactive only when MVC is absent and WebFlux present, and the override via SpringApplication.setWebApplicationType(WebApplicationType.REACTIVE). The answer captures the core fact that MVC wins when both are present, but omits the reasoning about the decision logic (reactive only if MVC absent) and omits the override method for forcing reactive. Missing the override key fact means it is incomplete.",
+          "cost_usd": 0.0001645,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K14",
+      "case_id": "G32",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: gives the RANDOM_PORT fix but does not explain that DEFINED_PORT binds to 8080 or mention @LocalServerPort.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are that the docs recommend random ports for full running servers, the RANDOM_PORT annotation usage, and that an available port is picked at random each run. All of these appear in source [2] nearly verbatim, and the citation is correct. No unsupported claims.",
+          "cost_usd": 0.0005722,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference has three key facts: DEFINED_PORT causes the clash (uses configured/8080 port), switch to RANDOM_PORT, and inject the port via @LocalServerPort or WebTestClient. The answer gives RANDOM_PORT with the random-available-port explanation, but omits the explanation of why DEFINED_PORT clashes and omits the @LocalServerPort/WebTestClient injection detail. Missing the port-injection fact is a key omission for using the random port.",
+          "cost_usd": 0.0001677,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K15",
+      "case_id": "G52",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are the property name spring.docker.compose.lifecycle-management, the value start-only and its behaviour (start Compose at startup and leave it running), and the properties and YAML snippets. All appear in source [1], including the YAML nesting under spring.docker.compose. Every claim is supported by the sources.",
+          "cost_usd": 0.0003819,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference has two key facts: the default behavior (up at startup, stop at shutdown) and the start-only value to keep containers running (with none disabling both). The answer gives the correct property and the start-only value with a clear explanation of leaving containers running, plus correct properties/YAML examples. It omits the default behavior explanation and the 'none' option, which are key facts in the reference, though the default is arguably context for the user's problem.",
+          "cost_usd": 0.0001542,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K16",
+      "case_id": "G02",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Uses the CDS Dockerfile rather than the plain shell steps, but it contains the extraction, the training run with ArchiveClassesAtExit and spring.context.exit=onRefresh, and SharedArchiveFile at startup; the Java 25 AOT cache note is missing (supporting).",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer reproduces the Dockerfile from source [1] essentially verbatim, including the builder stage, jarmode extract command, the ArchiveClassesAtExit training run with -Dspring.context.exit=onRefresh, and the SharedArchiveFile ENTRYPOINT. Every property, flag, image name, and command appears in the sources, and the stated behaviour (training run, entry point using the archive) matches the sources. No unsupported claims.",
+          "cost_usd": 0.0005126,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the core steps: jarmode=tools extraction, the training run with -XX:ArchiveClassesAtExit=application.jsa and -Dspring.context.exit=onRefresh, and the -XX:SharedArchiveFile=application.jsa runtime flag. It omits the reference's key fact that on Java 25 or later the docs recommend the AOT cache instead of CDS, and it uses Java 24 without mentioning this.",
+          "cost_usd": 0.0004189,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K17",
+      "case_id": "C10",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims about spring.http.client.factory, its value jetty, and the Apache HttpClient to Jetty example are all stated verbatim in source [1]. The properties and YAML snippets match the source exactly. No unsupported claims are present.",
+          "cost_usd": 0.0006583,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference has two key facts: Boot auto-detects and prefers Apache HttpClient when on classpath, and the user can select a specific client via spring.http.client.factory (e.g., jetty) or declare a custom ClientHttpRequestFactoryBuilder bean. The answer covers the spring.http.client.factory property with the jetty example correctly, and adds a YAML equivalent, but omits the custom ClientHttpRequestFactoryBuilder bean option and the auto-detection/preference background. The missing alternative is a key fact in the reference.",
+          "cost_usd": 0.0001759,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K18",
+      "case_id": "G53",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Applying System.out capture to log messages is an inference, but it follows from the console logging source.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's core claims (use OutputCaptureExtension via @ExtendWith, inject CapturedOutput into the test method, assert with AssertJ assertThat(output).contains(...)) are all stated in source [1]. The example code mirrors the source's example and the added comment about running the service method is an illustrative placeholder rather than a factual claim. Nothing unsupported is asserted.",
+          "cost_usd": 0.0004921,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the key facts: OutputCaptureExtension, @ExtendWith annotation on the test class, injecting CapturedOutput into the test method, and asserting with assertThat(output).contains(...). It omits the note that the capture covers System.out and System.err where log output goes, which is a key explanatory fact in the reference, though it's arguably background rather than an action step. Missing that detail leaves the answer slightly incomplete.",
+          "cost_usd": 0.0001784,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K19",
+      "case_id": "G23",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are the spring.datasource.jndi-name property, its use as an alternative to url/username/password, and the example properties and YAML values. All of these appear verbatim in source [1]. No unsupported claims are made.",
+          "cost_usd": 0.0003477,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer identifies spring.datasource.jndi-name as the property, gives the same example JNDI location java:jboss/datasources/customers, and notes it replaces url, username, and password. This matches all key facts in the reference answer with no contradictions.",
+          "cost_usd": 0.0001269,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K20",
+      "case_id": "C07",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer states that setting spring.devtools.restart.log-condition-evaluation-delta to false disables the condition evaluation delta report, which is exactly what source [1] says. The properties and YAML snippets match the source verbatim, and the citation is correct. All claims are supported.",
+          "cost_usd": 0.0004112,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The reference's key fact is setting spring.devtools.restart.log-condition-evaluation-delta to false to stop the condition evaluation delta logging on restart. The answer states exactly this property name and value, confirms the user can turn it off, and gives correct properties and YAML forms. Nothing contradicts the reference.",
+          "cost_usd": 0.0001314,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K21",
+      "case_id": "G27",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "The list of @DataJpaTest defaults is incomplete: it leaves out transactional tests with rollback, TestEntityManager, and that @Component/@ConfigurationProperties beans are not scanned.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims about @DataJpaTest (scanning @Entity classes, configuring Spring Data JPA repositories, configuring an embedded database when one is on the classpath, and logging SQL via spring.jpa.show-sql=true) all appear in source [1]. The contrast with @SpringBootTest and the slice rationale are supported by source [5], which says slices load a restricted set of auto-configuration and that full auto-configuration can be too much for tests.",
+          "cost_usd": 0.0006434,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the slice-versus-full-context rationale, entity scanning, repository configuration, embedded database, and SQL logging. It omits the reference's key facts that @DataJpaTest makes tests transactional with rollback and provides a TestEntityManager. It also omits that regular @Component and @ConfigurationProperties beans are not scanned.",
+          "cost_usd": 0.000239,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K22",
+      "case_id": "G45",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "Every claim in the answer maps to source [1]: the spring-boot-starter-rsocket dependency, the mapping-path and transport properties for WebFlux, the Reactor Netty restriction, and the spring.rsocket.server.port embedded server with its values. The answer adds no unsupported properties, defaults, or steps.",
+          "cost_usd": 0.0004841,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer covers all key facts: adding spring-boot-starter-rsocket, spring.rsocket.server.port (9898) for standalone TCP/WebSocket server, and mapping-path=/rsocket plus transport=websocket for WebFlux with the Reactor Netty-only restriction. Nothing contradicts the reference; the extra YAML and WebApplicationType detail is harmless.",
+          "cost_usd": 0.0001714,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K23",
+      "case_id": "G69",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: it answers the ordering question in full but never mentions the AutoConfiguration.imports registration file that replaced spring.factories.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims about before/beforeName/after/afterName on @AutoConfiguration, @AutoConfigureBefore/@AutoConfigureAfter, and @AutoConfigureOrder are all stated in source [1]. The answer does not address the spring.factories question directly, but it makes no unsupported factual claims.",
+          "cost_usd": 0.0005351,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the ordering attributes on @AutoConfiguration, @AutoConfigureBefore/@AutoConfigureAfter, and @AutoConfigureOrder. It omits the key fact that auto-configurations are now registered in META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports, which directly answers the user's spring.factories question. It also omits that ordering only affects bean definition order, not bean creation.",
+          "cost_usd": 0.0002314,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K24",
+      "case_id": "C05",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are that real values require no custom SanitizingFunction beans and show-values set to something other than never (e.g., always or when-authorized), with properties and YAML examples. All of these appear in source [1], including the exact property name management.endpoint.env.show-values and the values always and when-authorized. The answer's citation of [1] is accurate and no claim goes beyond the sources.",
+          "cost_usd": 0.0004283,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The reference's key facts are: values are masked by default because show-values defaults to never; set management.endpoint.env.show-values to always or when-authorized (optionally with roles); and ensure no custom SanitizingFunction applies. The answer covers the property, the non-never values, the always/when-authorized options, and the SanitizingFunction caveat, with correct examples. It omits the explicit statement that the default is never and the roles option, but the core fix is present and nothing contradicts the reference.",
+          "cost_usd": 0.0001635,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K25",
+      "case_id": "G33",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: it gives the key interaction (groups auto-enabled on Kubernetes, the property enables them anywhere) but leaves out the /actuator/health/liveness and /readiness paths and the state indicators.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claim that liveness and readiness groups are automatically enabled only in Kubernetes, and can be enabled anywhere via management.endpoint.health.probes.enabled, is directly stated in source [2]. The property name matches exactly and the citation is correct. All claims are supported.",
+          "cost_usd": 0.0005684,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the key fact that the groups are auto-enabled on Kubernetes and that management.endpoint.health.probes.enabled=true enables them in any environment. It omits the naming of the LivenessStateHealthIndicator/ReadinessStateHealthIndicator and the /actuator/health/liveness and /readiness endpoints, and the note that groups can be extended via management.endpoint.health.group.readiness.include. The last of these is arguably a key fact for how they 'work together' with the property, so the answer is incomplete.",
+          "cost_usd": 0.0001737,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K26",
+      "case_id": "G01",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: 'production without devtools' is a reasonable inference; the sources do not say devtools is off in packaged apps.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The claim that spring-boot-devtools applies server.error.include-message and server.error.include-stacktrace set to always is stated directly in [1]. The claim that without devtools these defaults are not applied, so the fields are missing, follows from that override, though no source states the production default value explicitly.",
+          "cost_usd": 0.0008681,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly says devtools applies development defaults setting include-message and include-stacktrace to always, and that these are not applied in production. It omits the key fact that devtools is disabled in fully packaged java -jar runs, and it omits spring.devtools.add-properties=false as the way to turn the defaults off. It also leaves out include-binding-errors.",
+          "cost_usd": 0.0002787,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K27",
+      "case_id": "C13",
+      "human_faithfulness": "fail",
+      "human_correctness": "pass",
+      "human_note": "The claim that AmqpTemplate 'is used by RabbitTemplate' is not in the sources, and it reverses the real relation (RabbitTemplate implements AmqpTemplate).",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "The claim that a MessageConverter bean is associated with the default @RabbitListener factory is supported by [1], and the claim that it is associated with the auto-configured AmqpTemplate is supported by [2]. However, the answer's statement that AmqpTemplate is 'used by RabbitTemplate' is not stated in any source; the sources never mention RabbitTemplate being backed by AmqpTemplate. That link comes from outside knowledge, so the answer is not fully faithful.",
+          "cost_usd": 0.0009536,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The reference states two key facts: a MessageConverter bean is associated with the auto-configured RabbitTemplate/AmqpTemplate, and with the default listener container factory used by @RabbitListener. The answer states both facts with equivalent wording and does not contradict the reference.",
+          "cost_usd": 0.0001256,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K28",
+      "case_id": "G40",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "The property names spring.data.redis.host and spring.data.redis.port appear in source [1], which says they set custom connection details. No source mentions spring.redis.host or spring.redis.port, so the claim that the new names 'replaced' the old ones is an inference from outside the sources, not a stated fact.",
+          "cost_usd": 0.0007083,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The reference's key fact is that spring.data.redis.host and spring.data.redis.port replace spring.redis.*, which the answer states correctly. The answer omits the other listed properties (database, username, password, url), but these are extra examples rather than the core fact, and nothing contradicts the reference.",
+          "cost_usd": 0.000126,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K29",
+      "case_id": "G46",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are supported: auto-configuration packages are scanned for entities and repositories [1], @SpringBootApplication implicitly defines the base search package [2], and @AutoConfigurationPackage [1], @EntityScan [3], and a root-package layout [2] are all stated as ways to adjust scanning. The conclusion that sibling-package entities outside the base package are not picked up is a reasonable direct inference from those statements, though the sources do not state it explicitly.",
+          "cost_usd": 0.0006984,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer covers the key facts: entities in a sibling package are missed because the auto-configuration base package is the @SpringBootApplication class's package and sub-packages; fixes are moving the main class to a root package or using @EntityScan. It also mentions @AutoConfigurationPackage as an alternative, which is extra but not contradictory. It does not mention @EnableJpaRepositories for customizing repository locations, but the reference frames that as an optional parenthetical rather than a core fix for the entity-pickup problem.",
+          "cost_usd": 0.0001774,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K30",
+      "case_id": "G41",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: @ImportRuntimeHints is not mentioned for the RuntimeHintsRegistrar route, but the main fix, @RegisterReflectionForBinding, is there.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The claims that GraalVM must be told about reflection, resources, serialization, and proxies (source [1]), that hints are inferred for @RestController data but @RegisterReflectionForBinding may be needed with WebClient, RestClient, or RestTemplate, and that RuntimeHintsRegistrar can provide custom hints (source [2]) are all stated in the sources. The 'Because' link is a reasonable reading of [2] and does not add an unsupported fact.",
+          "cost_usd": 0.0007186,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the key facts: reflection hints are inferred for @RestController arguments/return values but not for WebClient/RestClient/RestTemplate, the fix is @RegisterReflectionForBinding on a bean, and RuntimeHintsRegistrar is an alternative. It omits the explicit @ImportRuntimeHints activation mechanism for RuntimeHintsRegistrar, which is a small but specific key detail in the reference. Otherwise nothing contradicts the reference.",
+          "cost_usd": 0.0001771,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K31",
+      "case_id": "G16",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's properties (spring.elasticsearch.uris, username, password) and the https URI example all appear verbatim in source [1], including both the properties and YAML forms. The claim that this configures HTTPS with basic authentication is a reasonable reading of those properties, and no unsupported values or classes are introduced.",
+          "cost_usd": 0.000703,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes all key facts from the reference: spring.elasticsearch.uris with an https URL, plus spring.elasticsearch.username and spring.elasticsearch.password. It does not state the localhost:9200 default, but that is background rather than a required step. It contradicts nothing and adds only correct examples.",
+          "cost_usd": 0.0001488,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K32",
+      "case_id": "C08",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline faithfulness: the link to the partner iframe is the answer's own inference, though the source does tie SameSite to cross-site requests in modern browsers; CookieSameSiteSupplier is a supporting fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The property name `server.servlet.session.cookie.same-site` and the value `none`, in both properties and YAML form, match the example in source [2]. The parenthetical linking the setting to a partner's iframe is not stated in the sources, which mention only cross-site requests, but it follows reasonably from that. No other factual claims are made.",
+          "cost_usd": 0.0008439,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer gives the key property server.servlet.session.cookie.same-site=none with correct value and format, matching the reference's main fact. It omits the reference's secondary facts: that this is supported by Tomcat, Jetty and Undertow and used by Spring Session, and that other cookies require registering a CookieSameSiteSupplier bean. Those are arguably key for handling non-session cookies, so the answer is incomplete.",
+          "cost_usd": 0.0001517,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K33",
+      "case_id": "G19",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's single claim, that host and port are ignored when spring.rabbitmq.addresses is set, is stated directly in source [1]'s NOTE. The answer does not add unsupported details or fabricate properties, so every claim is supported.",
+          "cost_usd": 0.0005547,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference has two key facts: addresses overrides host/port, and amqps in the address enables SSL automatically. The answer covers the first fact accurately but omits the SSL/amqps fact entirely.",
+          "cost_usd": 0.0001117,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K34",
+      "case_id": "C12",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer claims the property takes just the file name excluding any path, which source [1] states explicitly ('set to the name (excluding any path) of your trigger file'). The answer is brief and every claim is directly supported, with the correct citation.",
+          "cost_usd": 0.0005791,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly states that only the file name without a path is wanted, matching the reference's core fact. It omits the reference's secondary fact that the trigger file must be located somewhere on the classpath, which is a key fact per the reference. Since that condition is missing, the answer is incomplete.",
+          "cost_usd": 0.0001173,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K35",
+      "case_id": "G35",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "The pointer to the Spring Framework checkpoint/restore docs is missing, but that is a supporting fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "Every claim in the answer appears in source [1]: the CRaC-enabled JDK examples (BellSoft Liberica, Azul Zulu), the checkpoint triggers (API call, jcmd, HTTP endpoint), serialization of the JVM memory to disk for fast restoration, and Spring Boot's limited out-of-the-box lifecycle management of sockets, files, and thread pools with additional management expected elsewhere. No unsupported property names, commands, or defaults are introduced.",
+          "cost_usd": 0.0005558,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer covers the CRaC-enabled JDK examples, warm-up before checkpoint, triggering via API/jcmd/HTTP endpoint, state saved to disk for fast restore, and Spring Boot managing sockets, files, and thread pools with extra handling for other resources. It omits the reference's note that detailed steps (on-demand vs automatic checkpoint, enabling it) are deferred to the Spring Framework JVM Checkpoint Restore documentation, which is a pointer rather than a core fact, and nothing contradicts the reference.",
+          "cost_usd": 0.000201,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K36",
+      "case_id": "G15",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline correctness: the answer is terse and only implies that the classpath must be updated by recompiling, but it gives the IntelliJ fix (Build -> Build Project).",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer claims that building the project via Build -> Build Project in IntelliJ IDEA updates the classpath and triggers a restart. Source [1] explicitly states that in IntelliJ IDEA, building the project (Build -> Build Project) has the same effect, meaning it causes the classpath to be updated and triggers a restart. The citation [1] is correct and the claim is fully supported.",
+          "cost_usd": 0.0005493,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the IntelliJ step (Build -> Build Project) and the classpath-update idea. It omits the reference's Gradle fact that running `gradle build` also triggers the restart, which is relevant since the user uses Gradle. It also does not say that the changed classes must be recompiled.",
+          "cost_usd": 0.0002394,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K37",
+      "case_id": "G13",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "Borderline: the spec values match the reference, but the answer never says to add Caffeine to the classpath, which is what actually switches the cache provider to a CaffeineCacheManager.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's properties and YAML use spring.cache.caffeine.spec with the value maximumSize=5000,expireAfterAccess=600s. Source [1] documents the spring.cache.caffeine.spec property, the same format with maximumSize and expireAfterAccess=600s (10 minutes), and the YAML structure. The answer only substitutes 5000 for 500, which is the user's requested value, and the format is shown in the source. All claims are supported.",
+          "cost_usd": 0.0006716,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer gives the correct spring.cache.caffeine.spec value in both properties and YAML form, matching the reference. It omits the key fact that Caffeine must be added to the classpath for Boot to auto-configure a CaffeineCacheManager, which the user needs to make the switch work.",
+          "cost_usd": 0.0001958,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K38",
+      "case_id": "C02",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "Every claim in the answer appears in source [1]: Docker Compose support is disabled by default in tests, spring.docker.compose.skip.in-tests set to false enables it, and Gradle users must switch developmentOnly to testAndDevelopmentOnly, with the matching code snippet. No unsupported claims.",
+          "cost_usd": 0.0005323,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer states all key facts: Docker Compose support is disabled in tests by default, set spring.docker.compose.skip.in-tests to false to enable it, and with Gradle change the dependency from developmentOnly to testAndDevelopmentOnly. It includes a correct code example, with no contradictions.",
+          "cost_usd": 0.0001379,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K39",
+      "case_id": "G10",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline faithfulness: 'instead of spring.profiles' implies the old key is replaced, which the sources never mention; it reads as a direct answer to the user's question.",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "The answer's recommendation to use `spring.config.activate.on-profile: \"prod\"` is supported by sources [1] and [5]. The claim that this replaces `spring.profiles` as the per-document approach is not stated in any source, which mention only spring.profiles.active, spring.profiles.default, and spring.profiles.group. That unsupported claim makes the answer fail.",
+          "cost_usd": 0.0007438,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The reference says to use spring.config.activate.on-profile in the second document and that the document applies only when the profile matches. The answer gives the same key, says to use it instead of spring.profiles, and conveys the prod-only application. It omits nothing key and contradicts nothing.",
+          "cost_usd": 0.0001218,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K40",
+      "case_id": "G21",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "The example of a dev profile for debug loggers is missing, but the answer gives logback-spring.xml, <springProfile> and the !production expression.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are that <springProfile> in logback-spring.xml includes or excludes configuration based on active profiles, and that name=\"!production\" enables configuration when production is not active. Source [1] states both points directly, with the same example. The answer does not claim debug-level config specifically, but nothing it states is unsupported.",
+          "cost_usd": 0.0004943,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The reference's key facts are: use logback-spring.xml rather than logback.xml, wrap config in <springProfile> sections, and use a profile name or expression such as !production. The answer names logback-spring.xml, <springProfile>, and the !production expression, covering all key facts. It does not give a concrete debug-level logger example, but the reference's example is illustrative and the mechanism is correctly described.",
+          "cost_usd": 0.0001456,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K41",
+      "case_id": "C06",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claim that the environment variable is MY_SERVICE_0_OTHER is stated directly in source [1] ('my.service[0].other would use an environment variable named MY_SERVICE_0_OTHER'). The answer does not add any other unsupported claims, and the citation [1] is correct.",
+          "cost_usd": 0.000646,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference's key fact is the environment variable name MY_SERVICE_0_OTHER, which the answer states correctly. The reference also explains the general rule (replace dots with underscores, remove dashes, uppercase, surround the index with underscores), which the answer omits. That rule is the mechanism behind the name, so its absence is a missing key fact.",
+          "cost_usd": 0.0001316,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K42",
+      "case_id": "G22",
+      "human_faithfulness": "fail",
+      "human_correctness": "pass",
+      "human_note": "Borderline faithfulness: the code uses PostgreSQLContainer and the image tag postgres:15, and neither appears in the sources (they show only Neo4j and MongoDB containers). Correctness passes because all three core facts are present: @TestConfiguration @Bean @ServiceConnection, SpringApplication.from(...).with(...), and @Import.",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "The answer's steps (a @TestConfiguration with a @Bean and optional @ServiceConnection, .with(...) for the launcher, @Import in the test) are supported by sources [2] and [4]. However, the code uses PostgreSQLContainer and the image value \"postgres:15\", which appear nowhere in the sources; they use MongoDBContainer and Neo4jContainer with other images. Those are unsupported specifics.",
+          "cost_usd": 0.0008662,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers all key facts: @TestConfiguration with @Bean and @ServiceConnection, the TestMyApplication using SpringApplication.from(MyApplication::main).with(MyContainersConfiguration.class).run(args), and @Import(MyContainersConfiguration.class) in @SpringBootTest classes. It omits the spring-boot-testcontainers test dependency requirement and the alternative spring-boot:test-run/bootTestRun, which are key-ish facts in the reference. Missing the test dependency note is a notable omission for a user setting this up.",
+          "cost_usd": 0.0002466,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K43",
+      "case_id": "G29",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "The core fact, spring.quartz.job-store-type=jdbc with a DataSource bean, is present. initialize-schema, the custom schema and @QuartzDataSource are supporting facts.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are that a JDBC job store requires a DataSource bean and the spring.quartz.job-store-type property set to jdbc, shown in properties and YAML. Source [1] states both, and the property and YAML examples match it exactly. No unsupported claims appear.",
+          "cost_usd": 0.000624,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer includes the key fact spring.quartz.job-store-type=jdbc and the DataSource requirement. It omits the schema initialization property spring.quartz.jdbc.initialize-schema=always, the caution about standard scripts dropping tables, the spring.quartz.jdbc.schema option, and @QuartzDataSource. These are key facts in the reference, so the answer is incomplete.",
+          "cost_usd": 0.0001566,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K44",
+      "case_id": "G64",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "The embedded server part never gives the core property server.ssl.bundle=<name>. The answer only says bundles can be referred to by name for web servers.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims about bundles being referenced by name for embedded web servers, RestClientSsl with apply(ssl.fromBundle(...)), and the code sample are all directly stated in sources [1] and [2]. It does not address the Netty-specific configuration (e.g., server.ssl.bundle property) which it omits rather than misstates, and it makes no unsupported claims.",
+          "cost_usd": 0.0005422,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly covers the RestClient part, injecting RestClientSsl and calling .apply(ssl.fromBundle(...)) before build(). However, it never names the property server.ssl.bundle for the embedded web server, saying only that bundles can be referred to 'in configuration properties,' so a key fact is missing.",
+          "cost_usd": 0.0002597,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K45",
+      "case_id": "G56",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are that the health endpoint's detail output depends on `show-details` and `show-components`, that the default is `never`, that `always` or `when-authorized` reveal details, and that `always` requires security config to permit unauthenticated access. Source [1] states all of these. The sentence about the default is ambiguous about whether it applies to both properties, but it is not contradicted.",
+          "cost_usd": 0.0007081,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer names management.endpoint.health.show-details and show-components, states the default is never, and gives always and when-authorized as options. It omits the roles property (management.endpoint.health.roles) for when-authorized, which the reference lists as a key fact. The extra note about security config is not contradictory.",
+          "cost_usd": 0.0001332,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K46",
+      "case_id": "G66",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline correctness: the fix (@MockitoBean for collaborators) is stated generally, not explicitly as mocking the repository, but it is enough.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims about @WebMvcTest scanning the listed component types, excluding @Component and @ConfigurationProperties beans, and using @MockitoBean for collaborators are all stated in source [1]. The claim that Spring Data repositories are not included in the scanned components is an inference not explicitly stated in the sources, though it follows from the limited scanning list in [1]; it is a reasonable direct implication rather than an outside fact. Overall the claims are supported.",
+          "cost_usd": 0.0007488,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The reference's key facts: @WebMvcTest is a slice test that scans only MVC components so repositories/regular beans aren't created, and the fix is to supply the repository as a @MockitoBean. The answer states that repositories aren't scanned, that regular beans aren't scanned, and recommends @MockitoBean for collaborators. It covers all key facts without contradiction.",
+          "cost_usd": 0.0001619,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K47",
+      "case_id": "C01",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are that annotating the container bean or bean method with @RestartScope prevents recreation on DevTools restart and lets it keep state. Source [1] states exactly this: @RestartScope beans won't be recreated on devtools restart, and containers keep their state. The answer does not add unsupported property names, commands, or values, and the PostgreSQL specificity is a reasonable application of the general container guidance in [1].",
+          "cost_usd": 0.0005262,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The reference's key facts are: annotate the container @Bean method or bean with @RestartScope, and such beans are not recreated on DevTools restart so the container keeps state. The answer states both: annotate the container bean/method with @RestartScope, which prevents recreation on DevTools restart and keeps state. Nothing contradicts the reference.",
+          "cost_usd": 0.0001308,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K48",
+      "case_id": "G55",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "The open-source-dialects-only caveat is missing, but it is a supporting fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are: Spring Boot auto-configures a DSLContext bean connected to the DataSource [2], determines the dialect unless spring.jooq.sql-dialect is set [1], and falls back to DEFAULT if detection fails [1]. All of these appear directly in the sources. The answer does not claim anything beyond these, so every claim is supported.",
+          "cost_usd": 0.0004183,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer covers the DSLContext bean connected to the DataSource, the detection of the dialect unless spring.jooq.sql-dialect is set, and the DEFAULT fallback. It omits the reference's fact that only open source jOOQ edition dialects can be auto-configured, which is a key fact in the reference.",
+          "cost_usd": 0.0002151,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K49",
+      "case_id": "C03",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's claims—using @AutoConfigureTestDatabase with replace = Replace.NONE to run against a real database instead of an embedded one—are directly stated in source [1], and the Java example matches the source code verbatim. No unsupported property names, values, or behaviours are introduced.",
+          "cost_usd": 0.0005032,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The reference's key facts are that @DataJpaTest defaults to an embedded in-memory database when one is on the classpath, and that @AutoConfigureTestDatabase(replace = Replace.NONE) on the test class makes it use the real database. The answer gives the annotation with replace = Replace.NONE and a correct example on the test class. It does not explicitly state the default embedded-database behavior, which is a key fact in the reference, so it is incomplete.",
+          "cost_usd": 0.0001689,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K50",
+      "case_id": "G12",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline correctness: the answer ignores the '@MockBean gone?' part, but the reference only says the docs do not mention it (a supporting fact). The core fix, @MockitoBean, is present.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer's only factual claims are that @MockitoBean is included in Spring Framework and defines a Mockito mock for a bean inside the ApplicationContext. Source [1] states both, and the answer cites it correctly. It makes no claim about @MockBean being removed, so nothing is unsupported or contradicted.",
+          "cost_usd": 0.0007988,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly names @MockitoBean as the replacement for defining a Mockito mock in the ApplicationContext. It omits the reference's key fact that @MockitoSpyBean is the annotation for spies, and it does not address whether @MockBean is removed.",
+          "cost_usd": 0.0002175,
+          "provider": "Anthropic",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    }
+  ]
+}

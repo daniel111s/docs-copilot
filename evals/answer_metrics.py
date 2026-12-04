@@ -30,6 +30,7 @@ class Verdict(BaseModel):
     passed: bool | None  # None: the judge's reply could not be read, see reasoning
     reasoning: str
     cost_usd: float
+    provider: str | None = None  # who ran the judge model, when a router reports it
     missing_core: list[str] = []  # facts the judge found missing, when its prompt asks for them
     missing_supporting: list[str] = []
 
@@ -55,6 +56,7 @@ class AnswerResult(BaseModel):
     faithfulness: Verdict | None = None  # None when not judged
     correctness: Verdict | None = None
     answer_cost_usd: float
+    answer_provider: str | None = None  # who ran the answer model, when a router reports it
     # Copied from the golden case (v2 labels), None for v1 cases.
     style: Style | None = None
     messy: bool | None = None
@@ -165,6 +167,9 @@ class AnswerReportMetadata(BaseModel):
     answer_prompt_version: str
     judge_model: str
     judge_effort: str
+    # None in reports written before OpenRouter, when both were called directly.
+    llm_provider: str | None = None
+    judge_provider: str | None = None
     rubric_version: str
     rubric_sha256: str
     golden_sha256: str

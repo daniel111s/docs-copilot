@@ -2,8 +2,10 @@
 
 The rest of the code knows only `LLMClient` (a Protocol) and `Completion` (the result). Each
 provider is one class behind that interface, chosen by LLM_PROVIDER in the settings:
-- GeminiClient: Gemini API over plain httpx, for the answers,
-- AnthropicClient: Claude over the official `anthropic` SDK, for the LLM judge in the evals.
+- OpenRouterClient: any model through OpenRouter over plain httpx, the default for both the
+  answers and the LLM judge in the evals (one key, one bill),
+- GeminiClient: the Gemini API directly over plain httpx, kept as a fallback,
+- AnthropicClient: Claude directly over the official `anthropic` SDK, kept as a fallback.
 
 Every call is logged with model, tokens, cost and latency, so cost per question is measured
 here and nowhere else.
@@ -47,6 +49,7 @@ class Completion:
     cost_usd: float  # at list price
     latency_ms: float
     finish_reason: str  # why the model stopped, e.g. STOP or MAX_TOKENS
+    provider: str | None = None  # who ran the model, when a router reports it
 
 
 class LLMClient(Protocol):
@@ -149,26 +152,161 @@ class GeminiClient:
         )
 
     async def post_with_retries(self, body: dict[str, object]) -> httpx.Response:
-        """Retry 429 (rate limit), 5xx and network errors; fail at once on other 4xx."""
-        last_problem = ""
-        last_response: httpx.Response | None = None  # kept for its Retry-After header
-        for attempt in range(MAX_RETRIES + 1):
-            if attempt > 0:
-                await self.sleep(retry_delay(attempt - 1, last_response))
-            last_response = None
-            try:
-                response = await self.http.post(self.url, json=body, headers=self.headers)
-            except httpx.TransportError as error:
-                last_problem = f"network error: {error}"
-                continue
-            if response.status_code == 429 or response.status_code >= 500:
-                last_response = response
-                last_problem = f"HTTP {response.status_code}: {error_message(response)}"
-                continue
-            if response.status_code >= 400:
-                raise LLMError(f"HTTP {response.status_code}: {error_message(response)}")
-            return response
-        raise LLMError(f"gave up after {MAX_RETRIES} retries, last error: {last_problem}")
+        return await post_with_retries(self.http, self.url, body, self.headers, self.sleep)
+
+
+async def post_with_retries(
+    http: httpx.AsyncClient,
+    url: str,
+    body: dict[str, object],
+    headers: dict[str, str],
+    sleep: Callable[[float], Awaitable[None]],
+) -> httpx.Response:
+    """Retry 429 (rate limit), 5xx and network errors; fail at once on other 4xx."""
+    last_problem = ""
+    last_response: httpx.Response | None = None  # kept for its Retry-After header
+    for attempt in range(MAX_RETRIES + 1):
+        if attempt > 0:
+            await sleep(retry_delay(attempt - 1, last_response))
+        last_response = None
+        try:
+            response = await http.post(url, json=body, headers=headers)
+        except httpx.TransportError as error:
+            last_problem = f"network error: {error}"
+            continue
+        if response.status_code == 429 or response.status_code >= 500:
+            last_response = response
+            last_problem = f"HTTP {response.status_code}: {error_message(response)}"
+            continue
+        if response.status_code >= 400:
+            raise LLMError(f"HTTP {response.status_code}: {error_message(response)}")
+        return response
+    raise LLMError(f"gave up after {MAX_RETRIES} retries, last error: {last_problem}")
+
+
+# OpenRouter response (OpenAI chat completions format), only the fields we read.
+
+
+class OpenRouterError(BaseModel):
+    code: int | str | None = None
+    message: str = ""
+
+
+class OpenRouterMessage(BaseModel):
+    content: str | None = None
+
+
+class OpenRouterChoice(BaseModel):
+    message: OpenRouterMessage = Field(default_factory=OpenRouterMessage)
+    finish_reason: str | None = None
+    error: OpenRouterError | None = None  # set when the provider failed part way
+
+
+class OpenRouterTokenDetails(BaseModel):
+    reasoning_tokens: int = 0
+
+
+class OpenRouterUsage(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0  # the answer and the reasoning together
+    completion_tokens_details: OpenRouterTokenDetails = Field(
+        default_factory=OpenRouterTokenDetails
+    )
+    cost: float = 0.0  # USD, as billed by OpenRouter
+
+
+class OpenRouterResponse(BaseModel):
+    provider: str | None = None  # who ran the model, e.g. "Google AI Studio"
+    choices: list[OpenRouterChoice] = Field(default_factory=list)
+    usage: OpenRouterUsage = Field(default_factory=OpenRouterUsage)
+    error: OpenRouterError | None = None  # OpenRouter can report an error with HTTP 200
+
+
+class OpenRouterClient:
+    """Any model through OpenRouter's chat completions API, which has one format for all."""
+
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        *,
+        api_key: str,
+        model: str,
+        reasoning_effort: str,
+        routing_provider: str | None,
+        base_url: str = "https://openrouter.ai/api/v1",
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        self.http = http
+        self.headers = {"Authorization": f"Bearer {api_key}"}
+        self.url = f"{base_url}/chat/completions"
+        self.model = model
+        self.reasoning_effort = reasoning_effort
+        self.routing_provider = routing_provider
+        self.sleep = sleep
+
+    async def complete(self, *, system: str, prompt: str, max_output_tokens: int) -> Completion:
+        # No temperature, as with the direct clients: current Claude models reject it.
+        body: dict[str, object] = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt},
+            ],
+            "max_completion_tokens": max_output_tokens,  # reasoning counts toward it
+            # exclude: the model still reasons, but the reasoning text is not sent back.
+            "reasoning": {"effort": self.reasoning_effort, "exclude": True},
+        }
+        if self.routing_provider is not None:
+            # Only this provider, no fallback to another one, and only if it supports every
+            # parameter sent: otherwise a request could quietly run somewhere else.
+            body["provider"] = {
+                "only": [self.routing_provider],
+                "allow_fallbacks": False,
+                "require_parameters": True,
+            }
+        started = time.perf_counter()
+        response = await post_with_retries(self.http, self.url, body, self.headers, self.sleep)
+        latency_ms = (time.perf_counter() - started) * 1000
+        try:
+            parsed = OpenRouterResponse.model_validate_json(response.content)
+        except ValidationError as error:
+            raise LLMError(f"unexpected answer from OpenRouter: {error}") from error
+        completion = self.to_completion(parsed, latency_ms)
+        log_completion(completion)
+        return completion
+
+    def to_completion(self, parsed: OpenRouterResponse, latency_ms: float) -> Completion:
+        if parsed.error is not None:
+            raise LLMError(f"OpenRouter error {parsed.error.code}: {parsed.error.message}")
+        if not parsed.choices:
+            raise LLMError("OpenRouter returned no choices")
+        choice = parsed.choices[0]
+        if choice.error is not None:
+            raise LLMError(f"OpenRouter error {choice.error.code}: {choice.error.message}")
+        if not choice.message.content:
+            raise LLMError(f"OpenRouter returned no text (finish_reason={choice.finish_reason})")
+        usage = parsed.usage
+        reasoning_tokens = usage.completion_tokens_details.reasoning_tokens
+        return Completion(
+            text=choice.message.content,
+            model=self.model,
+            input_tokens=usage.prompt_tokens,
+            output_tokens=max(usage.completion_tokens - reasoning_tokens, 0),
+            thinking_tokens=reasoning_tokens,
+            cost_usd=usage.cost,
+            latency_ms=latency_ms,
+            finish_reason=finish_reason_of(choice.finish_reason),
+            provider=parsed.provider,
+        )
+
+
+def finish_reason_of(openrouter_reason: str | None) -> str:
+    """OpenAI-style reasons in the upper-case style of the other clients: length -> MAX_TOKENS."""
+    if openrouter_reason is None:
+        return "UNKNOWN"
+    if openrouter_reason == "length":
+        return "MAX_TOKENS"  # the value answer.py looks for
+    return openrouter_reason.upper()
 
 
 class AnthropicClient:
@@ -255,8 +393,9 @@ def error_message(response: httpx.Response) -> str:
 
 def log_completion(completion: Completion) -> None:
     logger.info(
-        "LLM %s: %d in, %d out, %d thinking tokens, $%.6f, %.0f ms, %s",
+        "LLM %s (%s): %d in, %d out, %d thinking tokens, $%.6f, %.0f ms, %s",
         completion.model,
+        completion.provider or "direct",
         completion.input_tokens,
         completion.output_tokens,
         completion.thinking_tokens,
@@ -267,20 +406,39 @@ def log_completion(completion: Completion) -> None:
 
 
 def create_llm_client(settings: Settings, http: httpx.AsyncClient) -> LLMClient:
-    """Build the client for the configured provider. Fails early when its key is missing."""
-    if settings.llm_provider == "anthropic":
-        raise NotImplementedError("LLM_PROVIDER=anthropic is planned: add an AnthropicClient")
-    if settings.gemini_api_key is None:
-        raise LLMError("GEMINI_API_KEY is not set (see .env.example)")
-    return GeminiClient(
-        http,
-        api_key=settings.gemini_api_key.get_secret_value(),
-        model=settings.llm_model,
-        thinking_level=settings.llm_thinking_level,
-        price_input_per_million=settings.llm_price_input_per_million,
-        price_output_per_million=settings.llm_price_output_per_million,
-        base_url=settings.gemini_base_url,
-    )
+    """The answer model's client for the configured provider. Fails early without its key."""
+    match settings.llm_provider:
+        case "openrouter":
+            return OpenRouterClient(
+                http,
+                api_key=openrouter_key(settings),
+                model=settings.llm_model,
+                reasoning_effort=settings.llm_reasoning_effort,
+                routing_provider=settings.llm_routing_provider,
+                base_url=settings.openrouter_base_url,
+            )
+        case "gemini":
+            if settings.gemini_api_key is None:
+                raise LLMError("GEMINI_API_KEY is not set (see .env.example)")
+            return GeminiClient(
+                http,
+                api_key=settings.gemini_api_key.get_secret_value(),
+                model=settings.llm_model,
+                thinking_level=settings.llm_thinking_level,
+                price_input_per_million=settings.llm_price_input_per_million,
+                price_output_per_million=settings.llm_price_output_per_million,
+                base_url=settings.gemini_base_url,
+            )
+        case "anthropic":
+            raise NotImplementedError("LLM_PROVIDER=anthropic: use openrouter with a Claude model")
+        case _:
+            assert_never(settings.llm_provider)
+
+
+def openrouter_key(settings: Settings) -> str:
+    if settings.openrouter_api_key is None:
+        raise LLMError("OPENROUTER_API_KEY is not set (see .env.example)")
+    return settings.openrouter_api_key.get_secret_value()
 
 
 @asynccontextmanager
@@ -291,6 +449,9 @@ async def open_judge_client(settings: Settings) -> AsyncIterator[LLMClient]:
     Fails early when the provider's key is missing.
     """
     match settings.judge_provider:
+        case "openrouter":
+            async with open_openrouter_judge(settings) as judge:
+                yield judge
         case "anthropic":
             async with open_anthropic_judge(settings) as judge:
                 yield judge
@@ -299,6 +460,20 @@ async def open_judge_client(settings: Settings) -> AsyncIterator[LLMClient]:
                 yield judge
         case _:
             assert_never(settings.judge_provider)
+
+
+@asynccontextmanager
+async def open_openrouter_judge(settings: Settings) -> AsyncIterator[OpenRouterClient]:
+    api_key = openrouter_key(settings)  # before the HTTP client opens, so a missing key fails fast
+    async with httpx.AsyncClient(timeout=JUDGE_HTTP_TIMEOUT_SECONDS) as http:
+        yield OpenRouterClient(
+            http,
+            api_key=api_key,
+            model=settings.judge_model,
+            reasoning_effort=settings.judge_effort,
+            routing_provider=settings.judge_routing_provider,
+            base_url=settings.openrouter_base_url,
+        )
 
 
 @asynccontextmanager

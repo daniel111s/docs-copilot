@@ -185,16 +185,18 @@ def settings(**values: object) -> Settings:
 
 
 @pytest.mark.anyio
-async def test_factory_needs_the_gemini_key() -> None:
+async def test_direct_gemini_needs_the_gemini_key() -> None:
     async with httpx.AsyncClient() as http:
         with pytest.raises(LLMError, match="GEMINI_API_KEY"):
-            create_llm_client(settings(gemini_api_key=None), http)
+            create_llm_client(settings(llm_provider="gemini", gemini_api_key=None), http)
 
 
 @pytest.mark.anyio
-async def test_factory_builds_a_gemini_client() -> None:
+async def test_direct_gemini_can_still_be_chosen() -> None:
     async with httpx.AsyncClient() as http:
-        client = create_llm_client(settings(gemini_api_key=SecretStr("k")), http)
+        client = create_llm_client(
+            settings(llm_provider="gemini", gemini_api_key=SecretStr("k")), http
+        )
 
     assert isinstance(client, GeminiClient)
 

@@ -60,7 +60,7 @@ def case(case_id: str, *, answerable: bool = True, **labels: object) -> GoldenCa
 def asked(text: str, chunks: list[RetrievedChunk], *, cited: int = 0) -> AskResult:
     answered = text != NOT_FOUND_ANSWER
     citations = [Citation(number, chunks[number - 1]) for number in range(1, cited + 1)]
-    completion = Completion(text, "fake-answer", 900, 50, 0, 0.0003, 20.0, "STOP")
+    completion = Completion(text, "fake-answer", 900, 50, 0, 0.0003, 20.0, "STOP", "Google")
     return AskResult(f"q {text}", ParsedAnswer(text, citations, answered), chunks, completion, 5.0)
 
 
@@ -84,7 +84,8 @@ class FakeJudgeLLM:
 
     async def complete(self, *, system: str, prompt: str, max_output_tokens: int) -> Completion:
         self.systems.append(system)
-        return Completion(self.replies.pop(0), "fake-judge", 500, 40, 60, 0.0001, 9.0, "END_TURN")
+        reply = self.replies.pop(0)
+        return Completion(reply, "fake-judge", 500, 40, 60, 0.0001, 9.0, "STOP", "Anthropic")
 
 
 def judge(llm: FakeJudgeLLM) -> Judge:
@@ -116,6 +117,9 @@ async def test_answered_question_is_judged_for_faithfulness_and_correctness() ->
     assert result.context_has_source is True
     assert result.answer_cost_usd == pytest.approx(0.0003)
     assert result.judge_cost_usd == pytest.approx(0.0002)
+    # Who ran each model, so a report shows that the pinned providers were used.
+    assert result.answer_provider == "Google"
+    assert result.faithfulness is not None and result.faithfulness.provider == "Anthropic"
 
 
 @pytest.mark.anyio
@@ -220,6 +224,8 @@ def metadata(variant: str = "vector") -> AnswerReportMetadata:
         answer_prompt_version="answer_v1",
         judge_model="claude-haiku-5-5",
         judge_effort="low",
+        llm_provider="openrouter",
+        judge_provider="openrouter",
         rubric_version="answer_v1",
         rubric_sha256="abc",
         golden_sha256="def",
@@ -301,6 +307,7 @@ def test_summary_shows_the_failed_questions_with_the_judges_reason() -> None:
     summary = format_summary(report, None)
 
     assert "correctness 0.000" in summary
+    assert "Ran on: answers direct x1, judge direct x2" in summary
     assert "t2 correctness: server.address is missing" in summary
 
 

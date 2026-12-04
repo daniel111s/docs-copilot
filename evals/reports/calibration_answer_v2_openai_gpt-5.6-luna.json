@@ -1,0 +1,2466 @@
+{
+  "metadata": {
+    "judge_provider": "openrouter",
+    "judge_model": "openai/gpt-5.6-luna",
+    "judge_routing_provider": "openai",
+    "judge_effort": "low",
+    "rubric_version": "answer_v2",
+    "rubric_sha256": "80437062e919fc3f34f70bbe5effcc4b4bb366b974df46325a0722f7d04c7823",
+    "answers_sha256": "6a907ba0dbd7ee35538f2f92f4b9706c9efd2fd6109d860629487b1dfc12953a",
+    "labels_file": "evals/calibration/labels_v1.jsonl",
+    "labels_sha256": "99692754c4cc48022bd3dd515c4a1e3ad4785373652ae680cae4cb8e1e67ae0e",
+    "labellers": [
+      "human"
+    ],
+    "repeats": 2,
+    "created_at": "2026-12-04T17:37:29+00:00",
+    "git_commit": "1adc881f64c9bb303cd74477318cb12f0d822094",
+    "git_dirty": false,
+    "run_id": "df8689e0050e"
+  },
+  "faithfulness": {
+    "answers": 49,
+    "judge_errors": 1,
+    "kappa": 0.7292817679558008,
+    "kappa_low": 0.0,
+    "kappa_high": 1.0,
+    "agreement": 0.9591836734693877,
+    "both_pass": 44,
+    "both_fail": 3,
+    "judge_pass_human_fail": 0,
+    "judge_fail_human_pass": 2,
+    "human_pass_rate": 0.9387755102040817,
+    "judge_pass_rate": 0.8979591836734694
+  },
+  "correctness": {
+    "answers": 50,
+    "judge_errors": 0,
+    "kappa": 0.5125348189415041,
+    "kappa_low": 0.1706161137440755,
+    "kappa_high": 0.805194805194805,
+    "agreement": 0.86,
+    "both_pass": 38,
+    "both_fail": 5,
+    "judge_pass_human_fail": 1,
+    "judge_fail_human_pass": 6,
+    "human_pass_rate": 0.88,
+    "judge_pass_rate": 0.78
+  },
+  "faithfulness_consistency": {
+    "answers": 49,
+    "same_verdict": 0.9183673469387755,
+    "kappa": 0.5545454545454546
+  },
+  "correctness_consistency": {
+    "answers": 50,
+    "same_verdict": 0.94,
+    "kappa": 0.8192771084337347
+  },
+  "judge_cost_usd": 0.09367836,
+  "cases": [
+    {
+      "id": "K01",
+      "case_id": "C04",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All factual claims are directly supported by sources [1] and [4]: explicit @ComponentScan disables slicing exclude filters and can cause packages, components, and user configurations to be scanned regardless of the slice. The proposed remedies—moving the directive, providing a @SpringBootConfiguration in the test hierarchy, or specifying a test source—are also stated in [1].",
+          "cost_usd": 0.0008145,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are directly supported by sources [1] and [4], including the effect of explicit component scanning on slice filters and the listed remedies. No unsupported properties, annotations, or behaviors are introduced.",
+          "cost_usd": 0.00018936,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains the cause and provides both fixes from the reference answer. Its additional mention of specifying a test source does not contradict the reference.",
+          "cost_usd": 0.00042105,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer accurately explains why the slice is broken and gives both fixes from the reference answer. The additional test-source option is consistent and does not contradict the reference.",
+          "cost_usd": 0.00019374,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Specify a test source to disable finding a default @SpringBootConfiguration."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K02",
+      "case_id": "G36",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: @EnableCaching is stated only as a condition, not as an explicit 'add it' fix, but the core fact is there.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claim is explicitly supported by source [1]: Spring Boot auto-configures the cache infrastructure when caching support is enabled with @EnableCaching. It contains no unsupported factual claims.",
+          "cost_usd": 0.00088535,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer’s claim is directly stated in source [1]: Spring Boot auto-configures the cache infrastructure when caching support is enabled using @EnableCaching. No unsupported factual claims are present.",
+          "cost_usd": 0.00012658,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer identifies the required @EnableCaching annotation and explains that auto-configuration depends on caching support being enabled, which resolves why @Cacheable is not working. The guidance about where to place the annotation is supporting advice, not necessary to solve the issue.",
+          "cost_usd": 0.0003296,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Avoid placing @EnableCaching on the main application class because it makes caching mandatory, including in tests."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the essential fix: add @EnableCaching to enable caching infrastructure. It omits only the supporting guidance about where not to place the annotation and its testing consequence.",
+          "cost_usd": 0.00032,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The documentation advises against placing @EnableCaching on the main application class because it makes caching mandatory, including in tests."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K03",
+      "case_id": "G17",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: SSE subscriptions over HTTP missing, treated as a supporting fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All three claims are explicitly stated in source [1]: the GraphQL WebSocket endpoint is off by default, Servlet applications require spring-boot-starter-websocket, WebFlux applications require no additional dependency, and both require spring.graphql.websocket.path to be set.",
+          "cost_usd": 0.00090055,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are directly supported by source [1]: the GraphQL WebSocket endpoint is off by default, Servlet applications require `spring-boot-starter-websocket`, WebFlux applications require no additional dependency, and both require `spring.graphql.websocket.path` to be set.",
+          "cost_usd": 0.00019226,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes all core WebSocket configuration requirements and correctly distinguishes Servlet and WebFlux dependencies. It omits the HTTP/SSE subscription alternative, which is supporting information rather than necessary to enable WebSockets.",
+          "cost_usd": 0.0003484,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "GraphQL subscriptions are also supported over HTTP using Server-Sent Events (`text/event-stream`)."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes all core WebSocket configuration and dependency requirements. It omits the supporting alternative of using Server-Sent Events over HTTP.",
+          "cost_usd": 0.0003316,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "GraphQL subscriptions are also supported over HTTP using Server-Sent Events (text/event-stream)."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K04",
+      "case_id": "G34",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: the file:/etc/config/myconfig.yaml import is inferred from sources that say a YAML file can be imported directly; the optional: prefix is missing, treated as a supporting caveat.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are supported: the sources show using `spring.config.import` in properties or YAML to import external files, including a direct YAML file under a mounted path and an extension hint such as `[.yaml]` for extensionless files. The examples and syntax match the documented configuration.",
+          "cost_usd": 0.0012198,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are supported: the sources state that YAML files can be imported directly with `spring.config.import`, show `file:` locations, and provide the square-bracket extension hint for extensionless files. The properties and YAML examples are also directly supported by the sources.",
+          "cost_usd": 0.00029076,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the correct core property and an external file URI, including valid YAML and properties examples. The omitted optional prefix and additional-location alternative are supporting details rather than necessary to load an existing mounted file.",
+          "cost_usd": 0.00053475,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The optional: prefix allows the application to start if the external file is missing",
+            "spring.config.additional-location can add external locations without replacing default locations",
+            "Alpine Linux and Java 21 do not change the configuration approach"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required property and a correct external file URI, including YAML syntax. Omitting optional: means a missing file would fail startup, but the question asks how to load an existing mounted file, so this is not a core error.",
+          "cost_usd": 0.00037722,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The optional: prefix can be used so the application still starts if the file is missing",
+            "spring.config.additional-location is an alternative that adds locations without replacing the defaults",
+            "Alpine Linux and Java 21 do not change the configuration approach"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K05",
+      "case_id": "G24",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "Says the endpoint must be exposed but never names management.endpoints.web.exposure.include, the actual fix.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claim that the metrics endpoint is not available by default and must be exposed is stated directly in source [3].",
+          "cost_usd": 0.00059515,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer's claim that the metrics endpoint is not available by default and must be exposed is stated directly in source [3].",
+          "cost_usd": 0.00009122,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly states that the metrics endpoint must be explicitly exposed, which addresses the 404 and the required configuration. It does not provide the configuration property or mention securing public endpoints, but those are supporting details here.",
+          "cost_usd": 0.000325,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Secure exposed endpoints if the application is public"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer states that metrics must be exposed, which conveys the cause of the 404 and the core fix, although it does not provide the exact configuration property or example value.",
+          "cost_usd": 0.0003142,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Secure exposed endpoints if the application is public"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K06",
+      "case_id": "C11",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "Missing spring.data.redis.ssl.enabled=true, which the reference gives as part of the fix; merging keystore and truststore in one bundle is a fair synthesis of the sources.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims and configuration properties are supported by sources [1] and [5]. The PEM bundle fields, certificate locations, and Redis bundle reference are explicitly documented, and combining them to configure Redis is directly supported.",
+          "cost_usd": 0.0010701,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims and configuration properties are supported by sources [1] and [5]. The answer correctly combines PEM keystore and truststore settings with the Redis SSL bundle reference.",
+          "cost_usd": 0.00025392,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly defines a PEM truststore certificate and associates the bundle with Redis, but it omits the required Redis TLS enablement property. The additional keystore configuration is not needed for the referenced solution but does not contradict it.",
+          "cost_usd": 0.0005208,
+          "provider": "OpenAI",
+          "missing_core": [
+            "spring.data.redis.ssl.enabled=true is not included"
+          ],
+          "missing_supporting": [
+            "The reference notes that the documentation does not mention cert-manager"
+          ]
+        },
+        {
+          "passed": false,
+          "reasoning": "The answer correctly configures the PEM truststore certificate and associates the bundle with Redis, but it omits the required Redis SSL enablement property. The extra keystore configuration does not address that missing requirement.",
+          "cost_usd": 0.00025356,
+          "provider": "OpenAI",
+          "missing_core": [
+            "Set spring.data.redis.ssl.enabled=true to enable Redis TLS"
+          ],
+          "missing_supporting": [
+            "The reference documentation does not mention cert-manager"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K07",
+      "case_id": "G37",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: calls spring.reactor.context-propagation=auto 'required', which overstates what source 5 says.",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "Most dependency, exporter, management property, and auto-configured WebClient.Builder claims are supported by the sources. However, the answer presents `spring.reactor.context-propagation=auto` as required for outgoing WebClient trace propagation, while the source only says it enables automatic propagation across reactive pipelines and does not establish it as required for WebClient network propagation.",
+          "cost_usd": 0.0012212,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All listed dependencies, exporter options, configuration namespaces, and the requirement to use the auto-configured WebClient.Builder are supported by sources [1], [2], and [5]. The statement about spring.reactor.context-propagation=auto accurately reflects its documented role in reactive pipelines.",
+          "cost_usd": 0.00031996,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly identifies the required dependencies, OTLP configuration namespace, and the auto-configured WebClient.Builder requirement. However, it omits the referenced sampling configuration property management.tracing.sampling.probability, which is a core part of the requested properties.",
+          "cost_usd": 0.0006256,
+          "provider": "OpenAI",
+          "missing_core": [
+            "management.tracing.sampling.probability for configuring trace sampling"
+          ],
+          "missing_supporting": [
+            "Alternative Zipkin and Wavefront exporters and properties",
+            "spring.reactor.context-propagation=auto"
+          ]
+        },
+        {
+          "passed": false,
+          "reasoning": "The answer includes the required dependencies, OTLP configuration namespace, and the essential WebClient.Builder requirement. However, it omits the requested sampling configuration property, which is a core part of the reference answer.",
+          "cost_usd": 0.00043964,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The answer does not mention management.tracing.sampling.probability."
+          ],
+          "missing_supporting": [
+            "Alternative Zipkin and Wavefront exporters and properties.",
+            "spring.reactor.context-propagation=auto."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K08",
+      "case_id": "C09",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer states that Spring MVC Problem Details support is enabled by setting `spring.mvc.problemdetails.enabled` to `true`, which is explicitly stated in source [1].",
+          "cost_usd": 0.00101315,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer states that MVC Problem Details support is enabled by setting `spring.mvc.problemdetails.enabled` to `true`, which is explicitly stated in source [1].",
+          "cost_usd": 0.0001765,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer gives the required property and value, but it does not state the resulting RFC 9457 Problem Details format or the `application/problem+json` media type requested in the question.",
+          "cost_usd": 0.0003014,
+          "provider": "OpenAI",
+          "missing_core": [
+            "Spring MVC produces RFC 9457 Problem Details error responses with the `application/problem+json` media type."
+          ],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required property and value that enable the requested support. The response format and media type are supporting details from the reference.",
+          "cost_usd": 0.0002906,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Spring MVC produces RFC 9457 Problem Details responses with the `application/problem+json` media type."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K09",
+      "case_id": "G67",
+      "human_faithfulness": "fail",
+      "human_correctness": "fail",
+      "human_note": "The claim that tools replaced layertools in 3.5 is in no source, and the answer omits the actual extract --layers --destination command.",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "The sources document `-Djarmode=tools` and extraction commands, but they do not state that it replaced `-Djarmode=layertools`. The replacement claim is therefore unsupported by the provided sources.",
+          "cost_usd": 0.0008382,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": false,
+          "reasoning": "The sources show that Spring Boot 3.5 uses `-Djarmode=tools` for extraction, but they do not state that it replaced `-Djarmode=layertools`. The replacement claim is therefore unsupported.",
+          "cost_usd": 0.00022332,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer names `-Djarmode=tools`, but incorrectly states that it replaced `-Djarmode=layertools`; the reference does not make that claim. It also omits the required `extract --layers` command and the layers-index dependency.",
+          "cost_usd": 0.0004392,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The complete extraction command and Dockerfile usage",
+            "The jar must include the layers index, which adds `spring-boot-jarmode-tools`"
+          ],
+          "missing_supporting": []
+        },
+        {
+          "passed": false,
+          "reasoning": "The answer only names `-Djarmode=tools` and asserts replacement, but does not provide the extraction command or the required Dockerfile steps. It also states an explicit replacement that the reference documentation does not state.",
+          "cost_usd": 0.0005076,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The actual tools extraction command and Dockerfile layer-copy steps",
+            "The requirement to add `spring-boot-jarmode-tools` for the layers index"
+          ],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K10",
+      "case_id": "G61",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: 'rather than spring.kafka.consumer.group-id' is not in the sources, but it only contrasts with the user's setup and adds no new fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claims are all supported by source [1]: Kafka Streams requires an application id, `spring.kafka.streams.application-id` configures it, and it defaults to `spring.application.name` when unset. The contrast with `spring.kafka.consumer.group-id` is also supported because source [2] identifies that property as consumer configuration, while source [1] specifies the streams-specific property.",
+          "cost_usd": 0.0008605,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer's claims are supported by source [1]: Kafka Streams requires an application id, the relevant property is `spring.kafka.streams.application-id`, its default is `spring.application.name`, and the consumer group-id is not identified as the Streams application-id configuration. The contrast with `spring.kafka.consumer.group-id` follows from the sources distinguishing consumer and streams properties.",
+          "cost_usd": 0.00016376,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly identifies the separate Kafka Streams application ID property and explains why the consumer group ID does not resolve the error. The omitted bootstrap-server and enabling details are supporting context for starting a complete Kafka Streams setup, not necessary to answer the application-id issue.",
+          "cost_usd": 0.0004756,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Bootstrap servers must be configured globally or specifically for Kafka Streams.",
+            "Kafka Streams must be enabled with `@EnableKafkaStreams`."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer directly identifies the distinct Streams application ID property, its default, and explains why the consumer group ID does not resolve the error. The bootstrap-server and enablement requirements are additional supporting setup details from the reference.",
+          "cost_usd": 0.0005152,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Bootstrap servers must be configured globally or specifically for Kafka Streams",
+            "Kafka Streams must be enabled with `@EnableKafkaStreams`"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K11",
+      "case_id": "G38",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Does not say the docs never mention Jasypt, but that is a supporting fact; the core facts (no built-in encryption, EnvironmentPostProcessor hook, Spring Cloud Vault) are present.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All factual claims in the answer are directly supported by source [1]: Spring Boot lacks built-in property encryption, EnvironmentPostProcessor can modify Environment values, and Spring Cloud Vault supports storing externalized credentials and passwords in HashiCorp Vault.",
+          "cost_usd": 0.0008171,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims in the answer are directly supported by source [1]: Spring Boot lacks built-in property encryption, EnvironmentPostProcessor can modify Environment values before startup, and Spring Cloud Vault supports storing externalized credentials and passwords in HashiCorp Vault.",
+          "cost_usd": 0.00013456,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains that Jasypt encryption is not built into Spring Boot, identifies EnvironmentPostProcessor as the relevant hook, and gives Spring Cloud Vault as the secure storage alternative. It covers all core facts from the reference.",
+          "cost_usd": 0.0003566,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The reference explicitly notes that the Spring Boot documentation does not mention Jasypt."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes all core facts from the reference and directly addresses the lack of built-in Jasypt-style encryption, the EnvironmentPostProcessor hook, and Vault as the secure storage alternative.",
+          "cost_usd": 0.0003398,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The reference documentation does not mention Jasypt."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K12",
+      "case_id": "G11",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: the core fact (use RestClient when not using WebFlux/Reactor) is there, but the answer does not say when RestTemplate still makes sense, and 'prefer blocking APIs' does not separate RestClient from RestTemplate.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claims are directly supported: source [1] associates blocking APIs with RestClient or RestTemplate, and source [2] recommends RestClient when Spring WebFlux or Project Reactor is not used.",
+          "cost_usd": 0.0007799,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer’s claims are directly supported: source [1] associates RestClient with blocking APIs, and source [2] recommends it when the application is not using Spring WebFlux or Project Reactor.",
+          "cost_usd": 0.00012016,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly identifies the conditions for choosing RestClient, but the question explicitly asks for the choice relative to both WebClient and RestTemplate. It omits the key comparison guidance for those alternatives.",
+          "cost_usd": 0.00047,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The answer does not explain when to choose WebClient instead",
+            "The answer does not explain when RestTemplate remains appropriate"
+          ],
+          "missing_supporting": []
+        },
+        {
+          "passed": false,
+          "reasoning": "The answer correctly identifies the main condition for choosing RestClient, but it leaves the explicit comparison with RestTemplate unanswered and does not describe WebClient’s role. Since the question asks when to choose RestClient over both alternatives, the missing RestTemplate guidance is a core omission.",
+          "cost_usd": 0.0005528,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The answer does not explain when to use RestTemplate instead of migrating to RestClient",
+            "It does not explicitly identify WebClient as the non-blocking reactive alternative",
+            "It omits that RestClient provides a functional-style API"
+          ],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K13",
+      "case_id": "G42",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Core fact (Spring MVC takes precedence when both are present) is given; the setWebApplicationType(REACTIVE) override is missing, but that is an extra option.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claim that Spring MVC is used by default when both Spring MVC and Spring WebFlux are present is explicitly supported by sources [1], [2], and [3]. The statement that MVC takes precedence is also directly stated in source [2].",
+          "cost_usd": 0.0005481,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer’s only factual claim is that when both Spring MVC and Spring WebFlux are present, Spring MVC is selected by default because it takes precedence. This is explicitly supported by sources [1], [2], and [3].",
+          "cost_usd": 0.00011016,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly gives the core behavior for the explicitly described case where both starters are present. It omits the selection rule for WebFlux alone and the way to force reactive mode, but those are supporting details relative to the question.",
+          "cost_usd": 0.0003564,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The reactive context is selected only when MVC is absent and WebFlux is present.",
+            "A reactive application can be forced with SpringApplication.setWebApplicationType(WebApplicationType.REACTIVE)."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer correctly states the key classpath decision and that Spring MVC wins when both are present. The option to explicitly force WebFlux is supporting information rather than necessary to answer the behavior question.",
+          "cost_usd": 0.0004116,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "You can force the reactive application type with SpringApplication.setWebApplicationType(WebApplicationType.REACTIVE)."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K14",
+      "case_id": "G32",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: gives the RANDOM_PORT fix but does not explain that DEFINED_PORT binds to 8080 or mention @LocalServerPort.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s recommendation to use RANDOM_PORT for a full running server and its claim that an available port is picked at random each test run are both stated in source [2].",
+          "cost_usd": 0.0007769,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer’s recommendation to use `@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)` for a full running server and its claim that an available port is picked at random each test run are both stated in source [2].",
+          "cost_usd": 0.0001312,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the essential fix for the port conflict and preserves the full-server testing approach. It omits the cause and how to access the dynamically assigned port, but those are supporting details for the stated problem.",
+          "cost_usd": 0.000763,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "`DEFINED_PORT` uses the configured port or defaults to 8080, causing the clash with the app already running in IntelliJ.",
+            "Inject the assigned port with `@LocalServerPort` or autowire `WebTestClient`."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the essential fix for the port collision. It omits the explanation of why DEFINED_PORT conflicts and how to access the randomly assigned port, but those are supporting details for the stated problem.",
+          "cost_usd": 0.0007846,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "DEFINED_PORT uses the configured port or default 8080 and therefore conflicts with the app already running in IntelliJ.",
+            "Inject the assigned port with @LocalServerPort or autowire WebTestClient."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K15",
+      "case_id": "G52",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claim that `spring.docker.compose.lifecycle-management=start-only` starts Docker Compose with the application and leaves it running is explicitly supported by source [1]. Both the properties and YAML configurations use the documented property and value.",
+          "cost_usd": 0.0005649,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer’s claim that `spring.docker.compose.lifecycle-management` supports `start-only`, which starts Compose at application startup and leaves it running, is directly stated in source [1]. Both the properties and YAML configurations use the documented property and value.",
+          "cost_usd": 0.00011568,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required property and value and correctly explains that the containers remain running, which solves the restart-loop problem.",
+          "cost_usd": 0.0003282,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "By default, Spring Boot runs `docker compose up` at startup and `docker compose stop` at shutdown.",
+            "`none` disables both automatic start and stop."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer gives the exact property and value needed to prevent containers from being stopped when the application exits, including valid Properties and YAML forms.",
+          "cost_usd": 0.0003234,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "By default, Spring Boot runs docker compose up at startup and docker compose stop at shutdown.",
+            "The none value disables both Compose startup and shutdown management."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K16",
+      "case_id": "G02",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Uses the CDS Dockerfile rather than the plain shell steps, but it contains the extraction, the training run with ArchiveClassesAtExit and spring.context.exit=onRefresh, and SharedArchiveFile at startup; the Java 25 AOT cache note is missing (supporting).",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All factual claims and Dockerfile instructions are directly supported by source [1], including the extraction stage, CDS training run, archive option, and entry point using the archive.",
+          "cost_usd": 0.0008033,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims in the answer are supported by source [1]. The Dockerfile, extraction command, CDS training run, archive option, and entry point match the documented example.",
+          "cost_usd": 0.00016672,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The Dockerfile provides the required extraction, training run, archive creation, and startup configuration. Its layered extraction is a valid container-oriented variant of the documented process, and the omitted Java 25 AOT recommendation is supporting guidance rather than necessary to create and use the CDS archive.",
+          "cost_usd": 0.00080015,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The reference's simpler extraction command uses `--destination application` without the layered Docker layout.",
+            "On Java 25 or later, the documentation recommends the AOT cache instead of CDS."
+          ]
+        },
+        {
+          "passed": false,
+          "reasoning": "The answer includes the essential CDS extraction, training, and startup flags, but its Dockerfile is not functional: it never copies `application.jar` into the runtime image even though both later commands require it. Therefore the proposed container setup cannot actually create or use the archive as written.",
+          "cost_usd": 0.0008989,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The Dockerfile does not copy `application.jar` from the builder stage into the runtime stage, so the training `RUN` command and the `ENTRYPOINT` will fail because the jar is absent."
+          ],
+          "missing_supporting": [
+            "The Java 25-or-later recommendation to use the AOT cache instead of CDS."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K17",
+      "case_id": "C10",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims in the answer are directly supported by source [1], including the property, its purpose, the Apache-to-Jetty example, and both configuration formats.",
+          "cost_usd": 0.00092085,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims are directly supported by source [1], including the property name, its purpose, and the Jetty configuration examples for choosing Jetty over Apache HttpClient.",
+          "cost_usd": 0.0001263,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the documented property and a valid Jetty value in both properties and YAML formats, which directly solves the problem. The auto-detection behavior and custom bean alternative are supporting details.",
+          "cost_usd": 0.000431,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Boot auto-detects the HTTP client and prefers Apache HttpClient when it is on the classpath.",
+            "You can alternatively declare your own `ClientHttpRequestFactoryBuilder` bean."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the documented property and a valid Jetty value in both properties and YAML formats. The omitted auto-detection explanation and bean-based alternative are supporting details.",
+          "cost_usd": 0.0004022,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Boot auto-detects the HTTP client and prefers Apache HttpClient when present",
+            "You can alternatively declare your own `ClientHttpRequestFactoryBuilder` bean"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K18",
+      "case_id": "G53",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Applying System.out capture to log messages is an inference, but it follows from the console logging source.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are supported: the sources specify using `@ExtendWith(OutputCaptureExtension.class)`, injecting `CapturedOutput`, and asserting with AssertJ's `assertThat(output).contains(...)`. The logging source states that log messages, including WARN-level messages, are echoed to the console, which the extension captures.",
+          "cost_usd": 0.00084055,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims are supported: the sources show using `@ExtendWith(OutputCaptureExtension.class)`, injecting `CapturedOutput`, and asserting with AssertJ’s `assertThat(output).contains(...)`. The logging source states that WARN messages are logged to the console by default, which is the output captured by the extension.",
+          "cost_usd": 0.00043058,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the documented extension, annotation, injection mechanism, and assertion needed to verify the warning message. It fully answers the question; only the explanatory capture detail is omitted.",
+          "cost_usd": 0.00041925,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The extension captures System.out and System.err, including log output"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes the required extension, annotation, CapturedOutput injection, and assertion pattern for checking the warning message.",
+          "cost_usd": 0.00017118,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "It can also inject CapturedOutput through the test class constructor",
+            "The extension captures System.out and System.err, where log output goes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K19",
+      "case_id": "G23",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims in the answer are directly supported by source [1]: the property accesses a DataSource at a specified JNDI location as an alternative to URL, username, and password, and both the properties and YAML examples are given verbatim.",
+          "cost_usd": 0.000537,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are supported by source [1], which explicitly identifies `spring.datasource.jndi-name` as an alternative to the URL, username, and password properties and provides both the properties and YAML examples.",
+          "cost_usd": 0.00010116,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer gives the required property, explains that it uses the JNDI DataSource instead of URL and credentials, and provides a correct example.",
+          "cost_usd": 0.0003078,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer gives the required property and a valid JNDI location example, and correctly presents it as the alternative to URL, username, and password configuration.",
+          "cost_usd": 0.0003066,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K20",
+      "case_id": "C07",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer states that the condition evaluation delta report can be disabled and gives the exact property and value in both properties and YAML formats, all of which are explicitly supported by source [1].",
+          "cost_usd": 0.0006143,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer states that the condition evaluation delta report can be disabled and gives the exact property and both Properties and YAML forms, all of which are explicitly supported by source [1].",
+          "cost_usd": 0.0001036,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer gives the exact property and false value from the reference, with both properties and YAML examples.",
+          "cost_usd": 0.0002768,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer gives the exact property and false value, including valid properties and YAML syntax, matching the reference answer.",
+          "cost_usd": 0.0002792,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K21",
+      "case_id": "G27",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "The list of @DataJpaTest defaults is incomplete: it leaves out transactional tests with rollback, TestEntityManager, and that @Component/@ConfigurationProperties beans are not scanned.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims about using a slice for focused testing and avoiding unrelated layers are supported by [5]. The four listed default @DataJpaTest behaviors are explicitly stated in [1], and the contrast with excessive auto-configuration is consistent with the source’s explanation of slices.",
+          "cost_usd": 0.00113995,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": false,
+          "reasoning": "The claims about loading a focused slice and the four default @DataJpaTest behaviors are supported by the sources. However, the answer specifically claims that @SpringBootTest can load too much of the application's auto-configuration, which is not stated in the provided sources; they only say auto-configuration can sometimes be too much for tests.",
+          "cost_usd": 0.00035018,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly explains the purpose of a test slice and lists several default configurations, but it omits two documented default behaviors: transactional tests with rollback and the TestEntityManager. These are core parts of what @DataJpaTest auto-configures, so the answer is incomplete.",
+          "cost_usd": 0.00069765,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The answer does not mention that @DataJpaTest tests are transactional and roll back by default.",
+            "The answer does not mention that @DataJpaTest provides a TestEntityManager."
+          ],
+          "missing_supporting": [
+            "Regular @Component and @ConfigurationProperties beans are not scanned by the slice."
+          ]
+        },
+        {
+          "passed": false,
+          "reasoning": "The answer correctly explains when to use a slice and lists several default @DataJpaTest configurations, but it omits the transactional rollback behavior, TestEntityManager, and scanning exclusions that are part of the requested default behavior.",
+          "cost_usd": 0.00035286,
+          "provider": "OpenAI",
+          "missing_core": [
+            "@DataJpaTest tests are transactional and roll back by default.",
+            "@DataJpaTest provides a TestEntityManager.",
+            "Regular @Component and @ConfigurationProperties beans are not scanned."
+          ],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K22",
+      "case_id": "G45",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All factual claims in the answer are directly supported by source [1], including the starter dependency, WebFlux condition, required properties, Reactor Netty limitation, and independent server port configuration.",
+          "cost_usd": 0.00068435,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims in the answer are directly supported by source [1], including the starter dependency, WebFlux condition, configuration properties, Reactor Netty limitation, and independent server port configuration.",
+          "cost_usd": 0.0001105,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes the starter dependency, both standalone and WebFlux-integrated setup options, the required property names and values, and the Reactor Netty limitation.",
+          "cost_usd": 0.00046085,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes the required starter and both standalone-port and WebFlux WebSocket setup options, including the Reactor Netty limitation.",
+          "cost_usd": 0.00018094,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K23",
+      "case_id": "G69",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: it answers the ordering question in full but never mentions the AutoConfiguration.imports registration file that replaced spring.factories.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims in the answer are directly stated in source [1], including the @AutoConfiguration ordering attributes, the @AutoConfigureBefore and @AutoConfigureAfter annotations, and the purpose of @AutoConfigureOrder.",
+          "cost_usd": 0.00079685,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims in the answer are directly stated in source [1], including the @AutoConfiguration ordering attributes, the dedicated @AutoConfigureBefore and @AutoConfigureAfter annotations, and the use of @AutoConfigureOrder for unrelated auto-configurations.",
+          "cost_usd": 0.00013222,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly describes the available ordering annotations and attributes, but it omits the core replacement for spring.factories: listing auto-configuration classes in META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports. Since the question explicitly asks how custom starters register and order auto-configuration now, this omission leaves a central part unanswered.",
+          "cost_usd": 0.0005346,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The answer does not explain the required AutoConfiguration.imports file registration mechanism"
+          ],
+          "missing_supporting": [
+            "Ordering only affects the order of bean definitions, not bean creation"
+          ]
+        },
+        {
+          "passed": false,
+          "reasoning": "The answer correctly explains the available ordering annotations, including @AutoConfigureOrder. However, it omits the core mechanism for registering custom auto-configuration classes after spring.factories: the AutoConfiguration.imports file.",
+          "cost_usd": 0.00028644,
+          "provider": "OpenAI",
+          "missing_core": [
+            "Registration in META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports is not mentioned.",
+            "Ordering only affects bean definition order, not bean creation."
+          ],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K24",
+      "case_id": "C05",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are supported by source [1]. It states that values can be viewed when `show-values` is not `never`, provided no custom `SanitizingFunction` applies, and explicitly lists `always` and `when-authorized`; the property name and YAML structure are also supported by the example.",
+          "cost_usd": 0.00077225,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are supported by source [1]: values require no applicable SanitizingFunction bean and a show-values setting other than never, with always and when-authorized listed as valid options. The properties and YAML configuration use the documented management.endpoint.env.show-values property and a documented value.",
+          "cost_usd": 0.00024502,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required property and valid values, along with the custom sanitization caveat. It directly explains how to see real environment values.",
+          "cost_usd": 0.000427,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "show-values defaults to never",
+            "management.endpoint.env.roles can configure roles for when-authorized",
+            "The same sanitization applies to /configprops and /quartz"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required property with valid values and includes the caveat about custom SanitizingFunction beans. The examples directly show how to configure always in properties or YAML.",
+          "cost_usd": 0.0004282,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "show-values defaults to never",
+            "management.endpoint.env.roles can optionally restrict when-authorized",
+            "The same sanitization applies to /configprops and /quartz"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K25",
+      "case_id": "G33",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: it gives the key interaction (groups auto-enabled on Kubernetes, the property enables them anywhere) but leaves out the /actuator/health/liveness and /readiness paths and the state indicators.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claims are directly supported by source [2]: the health groups are automatically enabled only in a Kubernetes environment, and the specified property enables them in any environment.",
+          "cost_usd": 0.000852,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer’s claims are directly supported by source [2]: the health groups are automatically enabled only in a Kubernetes environment, and the `management.endpoint.health.probes.enabled` property enables them in any environment.",
+          "cost_usd": 0.000129,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly states the enablement behavior, but it omits what the groups expose and their actuator endpoint paths, which are central to how the property and groups work together.",
+          "cost_usd": 0.0006102,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The answer does not explain that the groups publish the liveness and readiness application availability states through the corresponding health indicators and actuator endpoints"
+          ],
+          "missing_supporting": [
+            "The readiness group can be customized with management.endpoint.health.group.readiness.include"
+          ]
+        },
+        {
+          "passed": false,
+          "reasoning": "The answer correctly explains that probes are enabled automatically on Kubernetes and can be enabled elsewhere with management.endpoint.health.probes.enabled=true. However, it does not explain what the groups expose or identify their endpoints, which is a core part of how the property and groups work together.",
+          "cost_usd": 0.0005658,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The groups expose the liveness and readiness application availability states and their actuator endpoint paths."
+          ],
+          "missing_supporting": [
+            "The groups are ordinary health groups, so indicators can be added with management.endpoint.health.group.readiness.include."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K26",
+      "case_id": "G01",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: 'production without devtools' is a reasonable inference; the sources do not say devtools is off in packaged apps.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer accurately identifies that DevTools applies development-time defaults, including `server.error.include-message=always` and `server.error.include-stacktrace=always`. It also correctly explains that without those DevTools defaults in production, the fields are not included unless configured separately.",
+          "cost_usd": 0.0013335,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": false,
+          "reasoning": "The claim that production responses omit the message when `spring-boot-devtools` is absent is not supported: source [4] says the default machine-client JSON includes the exception message. Source [1] supports that DevTools sets both properties to `always`, but it does not establish that removing DevTools necessarily causes both fields to be missing.",
+          "cost_usd": 0.00073344,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains both the local behavior and why the fields are missing in production, including the relevant property values. It omits only supporting details from the reference.",
+          "cost_usd": 0.0005086,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "server.error.include-binding-errors=always is also a DevTools default",
+            "DevTools is disabled for a fully packaged application run with java -jar",
+            "spring.devtools.add-properties=false can disable the DevTools defaults"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains that DevTools causes the local fields to be included and that the defaults are absent in production, which addresses the asked difference. It omits only supporting details and the additional binding-errors default.",
+          "cost_usd": 0.0006742,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "server.error.include-binding-errors=always is also a DevTools default",
+            "DevTools is disabled when running a fully packaged application with java -jar",
+            "spring.devtools.add-properties=false disables the DevTools defaults"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K27",
+      "case_id": "C13",
+      "human_faithfulness": "fail",
+      "human_correctness": "pass",
+      "human_note": "The claim that AmqpTemplate 'is used by RabbitTemplate' is not in the sources, and it reverses the real relation (RabbitTemplate implements AmqpTemplate).",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "The listener claim omits the source’s condition that this applies to the auto-configured default factory when no `RabbitListenerContainerFactory` is defined. The sending source states that the converter is associated with the auto-configured `AmqpTemplate`, but does not state that this template is “used by RabbitTemplate,” so that relationship is unsupported.",
+          "cost_usd": 0.00119855,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": false,
+          "reasoning": "The claims about associating a MessageConverter with the default Rabbit listener factory and the auto-configured AmqpTemplate are supported. However, the sources do not state that the auto-configured AmqpTemplate is used by RabbitTemplate, so that claim is unsupported.",
+          "cost_usd": 0.0003217,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly covers both automatic associations described in the reference: the RabbitTemplate/AmqpTemplate and the default listener container factory for @RabbitListener.",
+          "cost_usd": 0.0003066,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes both required automatic associations and correctly identifies AmqpTemplate as the abstraction used by RabbitTemplate.",
+          "cost_usd": 0.0002958,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K28",
+      "case_id": "G40",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "The source shows spring.data.redis.host and spring.data.redis.port as the Redis connection properties, while the answer states that these replaced the spring.redis.* properties. The replacement relationship itself is not stated in the source, so that claim is unsupported.",
+          "cost_usd": 0.00078655,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The source states that custom Redis connection details use the spring.data.redis.* namespace and explicitly lists spring.data.redis.host and spring.data.redis.port. Therefore, the answer's replacement properties and its attribution are supported.",
+          "cost_usd": 0.00012242,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the exact replacement property names requested. The omitted alternatives and documentation caveat are supporting details, not required to solve the question.",
+          "cost_usd": 0.0003544,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Other available properties such as `spring.data.redis.database`, `spring.data.redis.username`, `spring.data.redis.password`, and `spring.data.redis.url`.",
+            "The documentation does not explain the rename from `spring.redis.*`; it only documents the `spring.data.redis.*` names."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides both replacement property names and their values, which directly answers the question. The omitted additional properties and documentation caveat are supporting facts only.",
+          "cost_usd": 0.0003316,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Other documented `spring.data.redis.*` properties include `database`, `username`, `password`, and `url`.",
+            "The documentation does not explicitly describe the change as a rename from `spring.redis.*`."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K29",
+      "case_id": "G46",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All factual claims are supported by the sources: default auto-configuration packages are used for entity and repository scanning, the `@SpringBootApplication` package defines the base search package, and the listed remedies are explicitly documented. The conclusion about sibling packages follows directly from the stated scan scope.",
+          "cost_usd": 0.00081465,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims are supported: the sources state that auto-configuration packages are searched for entities and repositories, that the application class package defines the base search package, and that scanning can be customized with @AutoConfigurationPackage or @EntityScan. The recommendation to place the main class in a root package above the other classes is also stated.",
+          "cost_usd": 0.00023886,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains why sibling-package entities are missed and provides both core fixes: moving the application class or configuring @EntityScan. Its mention of @AutoConfigurationPackage is an additional valid configuration option and does not contradict the reference.",
+          "cost_usd": 0.0005163,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Repository locations can also be customized with @EnableJpaRepositories."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains the default scan boundary and why sibling-package entities are missed, and it provides the main documented fixes. The repository-location customization is an additional option rather than necessary to answer the entity discovery problem.",
+          "cost_usd": 0.0003264,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "@EnableJpaRepositories can customize repository locations",
+            "@AutoConfigurationPackage is another way to configure auto-configuration packages"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K30",
+      "case_id": "G41",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline: @ImportRuntimeHints is not mentioned for the RuntimeHintsRegistrar route, but the main fix, @RegisterReflectionForBinding, is there.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are supported by sources [1] and [2]. The answer accurately explains the need for native-image hints and identifies the documented options for JSON binding and custom hints.",
+          "cost_usd": 0.0007913,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are supported by the sources: native images require explicit handling of dynamic reflection and serialization, hints are generally inferred for `@RestController` data but may require `@RegisterReflectionForBinding` for direct client use, and custom hints can be supplied through `RuntimeHintsRegistrar` or binding registration.",
+          "cost_usd": 0.00023392,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer gives the primary fix and correctly explains why the issue commonly occurs with direct HTTP clients. It also mentions the custom RuntimeHintsRegistrar alternative, though it omits the activation annotation.",
+          "cost_usd": 0.0007898,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The RuntimeHintsRegistrar must be activated with @ImportRuntimeHints"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer explains the cause and provides the documented annotation-based fix, as well as the custom registrar alternative. It omits the activation mechanism for a registrar, but the annotation route is sufficient to solve the stated problem.",
+          "cost_usd": 0.0005902,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "A RuntimeHintsRegistrar must be activated with @ImportRuntimeHints",
+            "The annotation should reference the specific DTO class, such as MyDto.class"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K31",
+      "case_id": "G16",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims in the answer are directly supported by source [1], including the HTTPS URI, the three property names, and the corresponding properties and YAML examples.",
+          "cost_usd": 0.00088315,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims in the answer are directly supported by source [1]: it lists the three properties, shows the HTTPS URI, and provides matching properties and YAML examples with the same values.",
+          "cost_usd": 0.00012578,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required HTTPS URI and basic-auth properties with valid properties and YAML examples. It contains all core facts; only supporting documentation context is omitted.",
+          "cost_usd": 0.00039705,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The spring.elasticsearch.* properties configure the auto-configured REST clients.",
+            "The default Elasticsearch target is localhost:9200.",
+            "The reference documentation does not cover custom TLS trust or SSL settings."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes all required properties with an HTTPS URI and provides valid properties and YAML examples. It omits only supporting context and the documentation caveat about custom TLS settings.",
+          "cost_usd": 0.00016398,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "These spring.elasticsearch.* properties configure the auto-configured REST clients",
+            "The default Elasticsearch target is localhost:9200",
+            "The reference docs do not cover custom TLS trust/SSL settings"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K32",
+      "case_id": "C08",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline faithfulness: the link to the partner iframe is the answer's own inference, though the source does tie SameSite to cross-site requests in modern browsers; CookieSameSiteSupplier is a supporting fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are supported by source [2]: it states that SameSite controls cookie submission in cross-site requests, that the session-cookie property is server.servlet.session.cookie.same-site, and gives both the none properties and YAML examples. The statement about relevance to a partner's iframe follows directly from the source's discussion of cross-site requests and modern browsers.",
+          "cost_usd": 0.000955,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer states that the `server.servlet.session.cookie.same-site` property changes the session cookie’s SameSite attribute and provides the value `none` in both properties and YAML formats, all of which are explicitly supported by source [2]. Its iframe and modern-browser relevance is also supported by the source’s discussion of cross-site requests and modern browsers.",
+          "cost_usd": 0.00016748,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required configuration, including both properties and YAML forms, to allow the session cookie in a partner's iframe. The omitted `CookieSameSiteSupplier` alternative applies only to other cookies and is supporting information.",
+          "cost_usd": 0.0003266,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "For cookies other than the session cookie, register a `CookieSameSiteSupplier` bean."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required property and value, including an equivalent YAML form, which resolves the iframe session-cookie issue. The omitted server support details and CookieSameSiteSupplier alternative are supporting facts.",
+          "cost_usd": 0.000341,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The setting is supported by Tomcat, Jetty, and Undertow, and is used by Spring Session.",
+            "For cookies other than the session cookie, register a CookieSameSiteSupplier bean."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K33",
+      "case_id": "G19",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer claims that when `spring.rabbitmq.addresses` is specified, the `spring.rabbitmq.host` and port properties are ignored. Source [1] states this directly.",
+          "cost_usd": 0.0007669,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer claims that when spring.rabbitmq.addresses is specified, the host and port properties are ignored. Source [1] states this explicitly, so the claim is supported.",
+          "cost_usd": 0.0001148,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains why the host and port settings are ignored. It omits only the supporting amqps SSL behavior, which is not necessary to answer the question.",
+          "cost_usd": 0.0003108,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "If the address uses amqps, SSL is enabled automatically."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains why the host and port settings are ignored and identifies addresses as the source of the connection configuration. The amqps SSL behavior is supporting information and was not required to answer why.",
+          "cost_usd": 0.0003168,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "If the address uses amqps, SSL is enabled automatically."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K34",
+      "case_id": "C12",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer states that the property takes only the trigger file’s name and excludes any path, which is explicitly stated in source [1].",
+          "cost_usd": 0.0008998,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer states that the property takes only the trigger file’s name and excludes any path, which is explicitly stated in source [1].",
+          "cost_usd": 0.0001178,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer directly addresses whether the property requires a full path or only a file name and gives the correct instruction. The classpath requirement and example are supporting details omitted from the answer.",
+          "cost_usd": 0.0003036,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The trigger file must be somewhere on the classpath",
+            "Example value such as .reloadtrigger"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer directly addresses whether the property expects a full path or just a file name and gives the correct setting. The classpath requirement and example are supporting details, not necessary to answer the question.",
+          "cost_usd": 0.0003036,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The trigger file must be somewhere on the classpath",
+            "Example value such as .reloadtrigger"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K35",
+      "case_id": "G35",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "The pointer to the Spring Framework checkpoint/restore docs is missing, but that is a supporting fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All factual claims are supported by source [1]: the named CRaC-enabled JDKs, warming workloads and checkpoint mechanisms, serialization to disk for fast restoration, and Spring Boot’s resource lifecycle management scope are explicitly stated.",
+          "cost_usd": 0.00065995,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims are directly supported by source [1]: the CRaC-enabled JDK examples, warming the JVM with workloads, checkpoint triggers, serialization to disk and fast restoration, and Spring Boot’s limited-scope resource lifecycle management.",
+          "cost_usd": 0.00011978,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes all core steps, the supported CRaC-enabled JDK examples, checkpoint mechanisms, persistence and restoration behavior, and Spring Boot resource lifecycle handling. It omits only the documentation pointer and detailed checkpoint-mode instructions, which are supporting details.",
+          "cost_usd": 0.0005233,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The detailed on-demand versus automatic checkpoint-at-startup procedures and enablement instructions are documented in the Spring Framework JVM Checkpoint Restore documentation."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer covers all core steps and lifecycle behavior from the reference answer. It omits only the supporting pointer to the Spring Framework documentation and its detailed on-demand/automatic checkpoint guidance.",
+          "cost_usd": 0.00024992,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The detailed enablement and checkpoint procedure is documented in the Spring Framework JVM Checkpoint Restore documentation, including on-demand versus automatic checkpointing at startup."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K36",
+      "case_id": "G15",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline correctness: the answer is terse and only implies that the classpath must be updated by recompiling, but it gives the IntelliJ fix (Build -> Build Project).",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claim that in IntelliJ IDEA using Build -> Build Project updates the classpath and triggers a restart is explicitly stated in source [1].",
+          "cost_usd": 0.0008154,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer’s claim is explicitly supported by source [1], which states that in IntelliJ IDEA, building the project via Build -> Build Project updates the classpath and has the same effect of triggering a restart.",
+          "cost_usd": 0.00012756,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required IntelliJ build action and correctly explains that it updates the classpath to trigger the restart. The Gradle alternative is supporting information, not required to solve the IntelliJ issue.",
+          "cost_usd": 0.000314,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Running Gradle build also triggers the restart."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the primary IntelliJ fix and explains that it updates the classpath, matching the core guidance. The Gradle alternative is supporting information and its omission does not affect correctness.",
+          "cost_usd": 0.000308,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Running gradle build also triggers the restart."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K37",
+      "case_id": "G13",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "Borderline: the spec values match the reference, but the answer never says to add Caffeine to the classpath, which is what actually switches the cache provider to a CaffeineCacheManager.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s Caffeine spec uses the documented spring.cache.caffeine.spec property and the documented Caffeine spec syntax, with maximumSize=5000 and expireAfterAccess=600s. Both the properties and YAML forms are supported by source [1].",
+          "cost_usd": 0.0008724,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All configuration claims are supported by source [1]: it documents `spring.cache.caffeine.spec` with `maximumSize` and `expireAfterAccess`, including the `600s` duration format and YAML structure. Changing the documented example’s maximum size from 500 to 5000 is directly consistent with the shown cache-spec syntax.",
+          "cost_usd": 0.000345,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The cache specification has the requested maximum size and 10-minute expiration, but the answer omits the required core step of adding Caffeine to the classpath for Boot to use Caffeine instead of the default cache.",
+          "cost_usd": 0.0003548,
+          "provider": "OpenAI",
+          "missing_core": [
+            "Add Caffeine to the classpath so Spring Boot auto-configures the Caffeine cache manager."
+          ],
+          "missing_supporting": [
+            "Caches can be pre-created with spring.cache.cache-names.",
+            "Alternatively define a CaffeineSpec or Caffeine bean."
+          ]
+        },
+        {
+          "passed": false,
+          "reasoning": "The property correctly configures a 10-minute expiration and a maximum of 5000 entries, but the answer omits the required core step of adding the Caffeine dependency to the classpath.",
+          "cost_usd": 0.0003644,
+          "provider": "OpenAI",
+          "missing_core": [
+            "Add Caffeine to the classpath"
+          ],
+          "missing_supporting": [
+            "Caches can be pre-created with spring.cache.cache-names",
+            "Alternatively define a CaffeineSpec or Caffeine bean"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K38",
+      "case_id": "C02",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are directly supported by source [1], including the default test behavior, the property and value to enable support, and the Gradle dependency configuration and code.",
+          "cost_usd": 0.0007778,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are directly supported by source [1], including the default test behavior, the property value needed to enable support, the Gradle configuration change, and the dependency declaration.",
+          "cost_usd": 0.00011596,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes all core facts from the reference and provides the correct Gradle dependency configuration.",
+          "cost_usd": 0.0003062,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes all required configuration changes and the Gradle dependency declaration matches the reference.",
+          "cost_usd": 0.0003146,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K39",
+      "case_id": "G10",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline faithfulness: 'instead of spring.profiles' implies the old key is replaced, which the sources never mention; it reads as a direct answer to the user's question.",
+      "faithfulness": [
+        {
+          "passed": null,
+          "reasoning": "unreadable judge reply (Invalid JSON: expected `,` or `}` at line 1 column 247): '{\"reasoning\":\"The answer’s recommendation to use `spring.config.activate.on-profile` for conditionally activating a document is directly supported by source [5], which identifies it as the activation property for profile-based documents. The `\"prod\"` value and YAML property notation are also support'",
+          "cost_usd": 0.0008977,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The recommended `spring.config.activate.on-profile: \"prod\"` is explicitly documented for conditionally activating a properties document, including YAML documents. The answer’s contrast with `spring.profiles` is consistent with the sources’ document-activation guidance.",
+          "cost_usd": 0.00048416,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer gives the documented property and value, explicitly replacing spring.profiles, and correctly states its profile-activation behavior.",
+          "cost_usd": 0.0002836,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the documented property and value for profile-conditional activation and correctly contrasts it with spring.profiles.",
+          "cost_usd": 0.0002788,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K40",
+      "case_id": "G21",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "The example of a dev profile for debug loggers is missing, but the answer gives logback-spring.xml, <springProfile> and the !production expression.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are supported by source [1]: it states that `<springProfile>` can conditionally include or exclude configuration in `logback-spring.xml`, and explicitly gives `<springProfile name=\"!production\">` as enabled when production is not active.",
+          "cost_usd": 0.0007459,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are directly supported by source [1]: Logback extensions are used in logback-spring.xml, springProfile conditionally includes or excludes configuration based on active profiles, and the !production example applies when production is not active.",
+          "cost_usd": 0.00012608,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer identifies the required file, the springProfile mechanism, and the !production condition needed to keep debug logging out of production. It does not explicitly mention the dev example or explain that the name attribute accepts expressions, but those are supporting details.",
+          "cost_usd": 0.000377,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The name attribute can take either a profile name or a profile expression"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer identifies the required Spring-aware Logback file and the profile expression that excludes production. It does not explicitly show a dev-only debug logger section, but that is an example rather than a required core fact.",
+          "cost_usd": 0.0003518,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "An explicit <springProfile name=\"dev\"> example for local debug loggers."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K41",
+      "case_id": "C06",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer states that the property my.service[0].other maps to the environment variable MY_SERVICE_0_OTHER, which is explicitly given in source [1].",
+          "cost_usd": 0.00099205,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer states that `my.service[0].other` maps to the environment variable `MY_SERVICE_0_OTHER`, which is explicitly given in source [1].",
+          "cost_usd": 0.0001319,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer gives the exact required environment variable name and directly answers how to set the first list element. The transformation details are implicit in the resulting name and are not needed to solve this specific case.",
+          "cost_usd": 0.0003128,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer gives the exact environment variable name needed to bind the first list element, which directly solves the question. The broader naming rule is supporting information and is not required here.",
+          "cost_usd": 0.0003104,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The general rule of replacing dots with underscores, removing dashes, uppercasing, and surrounding list indices with underscores."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K42",
+      "case_id": "G22",
+      "human_faithfulness": "fail",
+      "human_correctness": "pass",
+      "human_note": "Borderline faithfulness: the code uses PostgreSQLContainer and the image tag postgres:15, and neither appears in the sources (they show only Neo4j and MongoDB containers). Correctness passes because all three core facts are present: @TestConfiguration @Bean @ServiceConnection, SpringApplication.from(...).with(...), and @Import.",
+      "faithfulness": [
+        {
+          "passed": false,
+          "reasoning": "The overall reuse pattern is supported: a `@TestConfiguration` with container `@Bean` methods can be attached with `.with(...)` for development and imported with `@Import` in `@SpringBootTest`. However, the sources do not mention `PostgreSQLContainer`, the `postgres:15` image, or PostgreSQL-specific configuration, so the concrete code contains unsupported claims.",
+          "cost_usd": 0.0011311,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": false,
+          "reasoning": "The overall reuse pattern is supported: a `@TestConfiguration` with container `@Bean`s can be attached with `.with(...)` for the test application and imported with `@Import` for `@SpringBootTest`. However, the specific `PostgreSQLContainer<?>` type and `postgres:15` image value do not appear in the provided sources, so those configuration claims are unsupported by the sources.",
+          "cost_usd": 0.00035096,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes all required setup and reuse mechanisms, including the required dependency, local TestApplication launcher, and @SpringBootTest import.",
+          "cost_usd": 0.0005129,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The alternative spring-boot:test-run or bootTestRun mechanism is not mentioned."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required shared configuration and both reuse mechanisms, including the necessary @ServiceConnection annotation in its code. It does not explicitly mention the required spring-boot-testcontainers dependency or the alternative test-run commands, which are supporting details.",
+          "cost_usd": 0.0006736,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The spring-boot-testcontainers dependency is required as a test dependency.",
+            "The configuration can also be used with spring-boot:test-run or bootTestRun.",
+            "Calling @ServiceConnection optional could be misleading when automatic service connection configuration is needed, although the provided code includes the annotation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K43",
+      "case_id": "G29",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "The core fact, spring.quartz.job-store-type=jdbc with a DataSource bean, is present. initialize-schema, the custom schema and @QuartzDataSource are supporting facts.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are directly supported by source [1]: a DataSource bean is required, the property is `spring.quartz.job-store-type`, its value is `jdbc`, and both configuration formats are shown.",
+          "cost_usd": 0.00083715,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims are directly supported by source [1], including the requirement for a DataSource bean, the property name and value, and both properties and YAML examples.",
+          "cost_usd": 0.00011754,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes both core requirements: the correct property and value, and the required DataSource bean. It omits only optional schema and dedicated-DataSource details.",
+          "cost_usd": 0.0003906,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Configure schema initialization with `spring.quartz.jdbc.initialize-schema=always` if the schema should be created on startup.",
+            "The standard initialization scripts drop existing Quartz tables on restart; use `spring.quartz.jdbc.schema` for a custom script.",
+            "A dedicated Quartz DataSource can be marked with `@QuartzDataSource`."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required property and the required DataSource, directly answering how to persist Quartz jobs in a relational database. It omits schema initialization and dedicated-DataSource details, but those are supporting options and caveats.",
+          "cost_usd": 0.0004338,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "`spring.quartz.jdbc.initialize-schema=always` can create the schema on startup",
+            "The standard initialization scripts drop existing tables on restart; use `spring.quartz.jdbc.schema` for a custom script",
+            "A dedicated Quartz `DataSource` can be marked with `@QuartzDataSource`"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K44",
+      "case_id": "G64",
+      "human_faithfulness": "pass",
+      "human_correctness": "fail",
+      "human_note": "The embedded server part never gives the core property server.ssl.bundle=<name>. The answer only says bundles can be referred to by name for web servers.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All factual claims are supported by sources [1] and [2]. The statement about referring to bundles by name for embedded web servers and using RestClientSsl with the builder’s apply method is explicitly stated, and the Java example matches the source.",
+          "cost_usd": 0.0009055,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims are supported: source [1] states that named SSL bundles can be referenced in configuration properties for embedded web servers, and source [2] explicitly supports injecting RestClientSsl and applying ssl.fromBundle(\"mybundle\") to a RestClient builder. The Java example matches the documented example.",
+          "cost_usd": 0.00029576,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The RestClient usage is correctly described and demonstrated. However, the question explicitly asks how to apply the bundle to the embedded server, and the answer only gives a vague statement about configuration properties without naming the required `server.ssl.bundle` property.",
+          "cost_usd": 0.00055815,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The answer does not explicitly provide the `server.ssl.bundle` property and its bundle-name value for the embedded Netty server"
+          ],
+          "missing_supporting": [
+            "The reference documentation specifically demonstrates `server.ssl.bundle` in a Let's Encrypt reloading example and does not call out Netty specifically"
+          ]
+        },
+        {
+          "passed": false,
+          "reasoning": "The RestClient portion is correct, including injecting `RestClientSsl` and applying the named bundle. However, the answer only vaguely says that bundles can be referred to in server configuration and omits the required `server.ssl.bundle` property, which is a core part of applying the bundle to both targets.",
+          "cost_usd": 0.0003165,
+          "provider": "OpenAI",
+          "missing_core": [
+            "The answer does not explicitly provide `server.ssl.bundle=<bundle-name>` for applying the bundle to the embedded server."
+          ],
+          "missing_supporting": [
+            "The reference notes that `server.ssl.bundle` is shown specifically in the Let's Encrypt reloading example and does not discuss Netty in detail."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K45",
+      "case_id": "G56",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All factual claims are supported by source [1]: the two properties control exposed information, their default is `never`, `always` exposes details to all users, and `when-authorized` limits them to authorized users. The security requirement for `always` is also stated there.",
+          "cost_usd": 0.0010061,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims are supported by source [1], including the two properties, the default value `never`, the `always` and `when-authorized` options, and the security requirement for using `always`.",
+          "cost_usd": 0.0002284,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes the relevant properties, default, and both required configuration options. The roles property is an additional supporting detail for configuring which authorized users can see the details.",
+          "cost_usd": 0.0004478,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Authorized roles can be configured with management.endpoint.health.roles"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes the relevant properties, default, and both settings needed to expose health details. It omits the optional role configuration for when-authorized, but that is a supporting detail rather than the core fix.",
+          "cost_usd": 0.0004562,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Configure authorized roles with management.endpoint.health.roles"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K46",
+      "case_id": "G66",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline correctness: the fix (@MockitoBean for collaborators) is stated generally, not explicitly as mocking the repository, but it is enough.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All factual claims are supported by source [1]: it states the MVC infrastructure is auto-configured, lists the scanned component types, excludes regular @Component and @ConfigurationProperties beans, and recommends using @MockitoBean for required collaborators. The statement that repositories are not included follows directly from the listed scanned types and exclusions.",
+          "cost_usd": 0.00099405,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are supported by source [1]. The listed scanned component types and exclusion of regular components are stated directly, and the conclusion that Spring Data repositories are not among those scanned types follows from the exhaustive list; the statement about using @MockitoBean for required collaborators is also explicit.",
+          "cost_usd": 0.00023118,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains why the repository is missing and identifies @MockitoBean as the solution for supplying required collaborators. It provides enough information to fix the test.",
+          "cost_usd": 0.00046065,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The slice scans MVC components such as @Controller, @ControllerAdvice, Converter, Filter, and WebMvcConfigurer"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer correctly explains why the repository bean is missing and identifies @MockitoBean as the required solution for providing the controller's collaborator.",
+          "cost_usd": 0.00019206,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The answer lists the specific MVC component types scanned by @WebMvcTest",
+            "The answer notes that regular @Component and @ConfigurationProperties beans are not scanned",
+            "The answer mentions that the test is often limited to a single controller"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K47",
+      "case_id": "C01",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claims are directly supported by source [1], which states that beans or bean methods annotated with @RestartScope are not recreated during DevTools restarts and that this is useful for container beans because they keep their state.",
+          "cost_usd": 0.00075115,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer’s claims are directly supported by source [1]: @RestartScope can annotate beans or bean methods, such beans are not recreated during DevTools restarts, and this is useful for container beans because they retain their state. Applying this to a PostgreSQL container is a direct instance of the source’s container-bean guidance.",
+          "cost_usd": 0.00014978,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes the prescribed annotation and correctly explains that it preserves the container across DevTools restarts.",
+          "cost_usd": 0.0002874,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes the required annotation and correctly explains that it preserves the container across DevTools restarts.",
+          "cost_usd": 0.0002898,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ]
+    },
+    {
+      "id": "K48",
+      "case_id": "G55",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "The open-source-dialects-only caveat is missing, but it is a supporting fact.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are directly supported by sources [1] and [2]: Spring Boot auto-configures a DSLContext bean connected to the application DataSource, determines the dialect unless the property is configured, and falls back to DEFAULT when detection fails.",
+          "cost_usd": 0.00059505,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All factual claims are directly supported by sources [1] and [2]: Boot auto-configures a DSLContext bean connected to the application DataSource, determines the dialect unless the property is configured, and falls back to DEFAULT when detection fails.",
+          "cost_usd": 0.0001155,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer includes all core configuration and dialect-detection behavior from the reference. It omits only the injection usage and open-source-edition limitation, which are supporting details.",
+          "cost_usd": 0.0004258,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "The DSLContext can be injected into application beans.",
+            "Only SQL dialects supported by the open source jOOQ edition can be auto-configured."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer includes all core facts: the auto-configured DSLContext is connected to the application DataSource, and dialect detection is overridden by spring.jooq.sql-dialect or falls back to DEFAULT when detection fails. The omitted edition limitation and injection note are supporting details.",
+          "cost_usd": 0.0003802,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "Only dialects supported by the open source jOOQ edition can be auto-configured.",
+            "The DSLContext can be injected into application beans."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K49",
+      "case_id": "C03",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "All claims are directly supported by source [1], including the annotation, the `Replace.NONE` value, and the Java example with the listed imports and annotations.",
+          "cost_usd": 0.0006566,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "All claims are directly supported by source [1], including using @AutoConfigureTestDatabase with replace = Replace.NONE and the Java example imports and annotations.",
+          "cost_usd": 0.00010036,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": true,
+          "reasoning": "The answer provides the exact annotation and replacement setting required to keep the real PostgreSQL datasource. The omitted default behavior is supporting context, not necessary to apply the fix.",
+          "cost_usd": 0.0003378,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "@DataJpaTest replaces the database by default when an embedded database is available on the classpath."
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the exact annotation and Replace.NONE setting required to prevent the test datasource from being replaced, and includes valid usage on the test class.",
+          "cost_usd": 0.0003294,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "@DataJpaTest uses an embedded database by default when one is available on the classpath."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K50",
+      "case_id": "G12",
+      "human_faithfulness": "pass",
+      "human_correctness": "pass",
+      "human_note": "Borderline correctness: the answer ignores the '@MockBean gone?' part, but the reference only says the docs do not mention it (a supporting fact). The core fix, @MockitoBean, is present.",
+      "faithfulness": [
+        {
+          "passed": true,
+          "reasoning": "The answer’s claim that @MockitoBean is included in Spring Framework and defines a Mockito mock for a bean inside the ApplicationContext is explicitly stated in source [1]. Its recommendation to use @MockitoBean is also supported by the source.",
+          "cost_usd": 0.00092285,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer's claim that @MockitoBean is included in Spring Framework and defines a Mockito mock for a bean inside the ApplicationContext is explicitly stated in source [1]. Its recommendation to use @MockitoBean is also supported by that source.",
+          "cost_usd": 0.00014062,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": []
+        }
+      ],
+      "correctness": [
+        {
+          "passed": false,
+          "reasoning": "The answer correctly provides the replacement annotation for mocking a bean. However, it does not answer the first part of the question about whether `@MockBean` is gone, which the reference addresses by noting that the docs do not mention its removal or deprecation.",
+          "cost_usd": 0.0007126,
+          "provider": "OpenAI",
+          "missing_core": [
+            "It does not explicitly address whether `@MockBean` is gone, removed, or deprecated; the reference notes that the docs do not mention its removal or deprecation"
+          ],
+          "missing_supporting": [
+            "`@MockitoSpyBean` can be used to define a Mockito spy"
+          ]
+        },
+        {
+          "passed": true,
+          "reasoning": "The answer provides the required replacement annotation and correctly describes its purpose. The spy alternative and documentation note are supporting details rather than necessary to use a mock.",
+          "cost_usd": 0.000529,
+          "provider": "OpenAI",
+          "missing_core": [],
+          "missing_supporting": [
+            "@MockitoSpyBean can be used to define a spy.",
+            "The reference documentation does not mention @MockBean or its removal/deprecation."
+          ]
+        }
+      ]
+    }
+  ]
+}

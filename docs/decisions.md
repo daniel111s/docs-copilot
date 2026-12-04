@@ -676,3 +676,59 @@ draft. Judge: Claude Haiku 5.5, effort low.
 
 Next: other judge models on the same labels. A rubric change tuned on these disagreements would
 fit this set; it needs new labelled answers to be measured fairly.
+
+## Judge model chosen by calibration: Qwen4 35B A3B (DC-18)
+
+**What:** five judge models graded the same 50 labelled calibration answers (DC-17) with rubric
+`answer_v2`, twice each (`evals.calibrate --repeats 2 --judge-model ... --judge-routing-provider
+...`), pinned to the model's own provider where OpenRouter has one. `evals.compare_judges` puts
+the reports in one table. The answer model is Gemini, so no Gemini judge was tried.
+
+**Rule, fixed before the runs:** a judge qualifies with correctness kappa at least 0.60 (Haiku
+5.5, the judge it would replace), at most 2 unreadable replies and at least 90% of its
+correctness verdicts repeated on the second run. The cheapest qualifying judge is chosen.
+Faithfulness is shown but does not decide: with 2 failing answers in the labels its kappa says
+little.
+
+| Judge (provider) | correctness kappa [95% CI] | agreement | faithfulness kappa | judge errors | same verdict twice | cost per pass | qualifies |
+|---|---|---|---|---|---|---|---|
+| qwen/qwen4-35b-a3b (Alibaba) | 0.778 [0.379, 1.000] | 0.96 | 0.485 | 2 | 0.979 | $0.014 | yes |
+| deepseek/deepseek-v4-flash (DeepInfra fp8) | 0.455 [0.053, 0.765] | 0.86 | 0.291 | 0 | 0.917 | $0.017 | no |
+| anthropic/claude-haiku-5.5 (Anthropic) | 0.603 [0.286, 0.865] | 0.88 | 0.647 | 1 | 0.940 | $0.047 | yes |
+| openai/gpt-5.6-luna (OpenAI) | 0.513 [0.171, 0.805] | 0.86 | 0.729 | 1 | 0.940 | $0.047 | no |
+| anthropic/claude-sonnet-5.5 (Anthropic) | 0.898 [0.627, 1.000] | 0.98 | 0.645 | 0 | 1.000 | $0.833 | yes |
+
+**Result:** Qwen4 35B A3B is the default judge now (`JUDGE_MODEL`, pinned to `alibaba`). It
+qualifies at the limit of 2 unreadable replies, and costs a third of Haiku.
+
+**What the numbers do not say:**
+- With 50 answers the intervals overlap for every pair except DeepSeek and Sonnet, so the
+  ranking of Qwen, Haiku and Luna is not settled by this set; the rule picks among the
+  qualifiers by cost for that reason.
+- Sonnet agrees best and never changes its correctness verdict, but costs 60 times Qwen. The
+  labels were drafted by a Claude model before review, which may favour Claude judges; Qwen,
+  from another family, agreeing better than Haiku argues against that being the whole story.
+- DeepSeek V4 Flash, at effort low, once spent its whole 2,048-token budget on reasoning and
+  returned no text. Such a reply now counts as a judge error (`EmptyCompletionError`) instead of
+  stopping the run. GPT-5.6 Luna is limited to 20 requests a minute for a new OpenRouter account;
+  `--requests-per-minute` paces the calls.
+- Two of Qwen's 100 replies were not valid JSON. If that grows, OpenRouter's structured outputs,
+  which Qwen supports, can force the reply format.
+
+Cost of the comparison: about $1.95, most of it Sonnet ($1.67).
+
+**Answer evals with the new judge** (golden v2, rubric `answer_v2`; each run also generates the
+answers again, so a change mixes judge and answer noise):
+
+| Variant | Judge | faithfulness | correctness | on answered | "not found" on answerable | refusal | judge cost |
+|---|---|---|---|---|---|---|---|
+| vector | Haiku 5.5 (DC-16) | 0.957 | 0.667 | 0.809 | 10 | 1.000 | $0.042 |
+| vector | Qwen4 35B A3B | 0.979 | 0.696 | 0.848 | 10 | 1.000 | $0.015 |
+| vector_rerank | Haiku 5.5 (DC-17) | 0.960 | 0.737 | 0.824 | 6 | 1.000 | $0.047 |
+| vector_rerank | Qwen4 35B A3B | 0.980 | 0.821 | 0.920 | 6 | 1.000 | $0.016 |
+
+Qwen passes more answers than Haiku (5 and 7 better, 2 and 1 worse per question), which is
+what the calibration showed: Haiku failed answers the labels pass. These reports are the new
+baselines. The gap between vector and vector_rerank (0.70 and 0.82 correctness) is wider than
+with Haiku; it is one run each, and the default variant stays vector until the paired
+comparison with repeated runs.

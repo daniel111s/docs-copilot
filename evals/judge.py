@@ -143,11 +143,17 @@ class Judge:
         try:
             reply = parse_reply(completion.text)
         except JudgeReplyError as error:
-            return Verdict(passed=None, reasoning=str(error), cost_usd=completion.cost_usd)
+            return Verdict(
+                passed=None,
+                reasoning=str(error),
+                cost_usd=completion.cost_usd,
+                provider=completion.provider,
+            )
         return Verdict(
             passed=reply.verdict == "pass",
             reasoning=reply.reasoning,
             cost_usd=completion.cost_usd,
+            provider=completion.provider,
             missing_core=reply.missing_core,
             missing_supporting=reply.missing_supporting,
         )

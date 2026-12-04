@@ -15,7 +15,7 @@ import argparse
 import asyncio
 import logging
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 from functools import partial
@@ -109,6 +109,7 @@ async def evaluate_case(case: GoldenCase, answer: AnswerService, judge: Judge) -
         faithfulness=faithfulness,
         correctness=correctness,
         answer_cost_usd=asked.completion.cost_usd if asked.completion is not None else 0.0,
+        answer_provider=asked.completion.provider if asked.completion is not None else None,
     )
 
 
@@ -169,6 +170,8 @@ def write_report(path: Path, report: AnswerReport) -> None:
 def format_summary(report: AnswerReport, changes: list[Change] | None) -> str:
     lines = [
         f"Variant {report.metadata.variant}: {format_scores(report.overall)}",
+        f"Ran on: answers {providers_of([r.answer_provider for r in report.questions])}, "
+        f"judge {providers_of(judge_providers(report.questions))}",
         f"Cost at list price: answers ${report.answer_cost_usd:.4f}, "
         f"judge ${report.judge_cost_usd:.4f}",
     ]
@@ -193,6 +196,17 @@ def format_summary(report: AnswerReport, changes: list[Change] | None) -> str:
         lines.append(f"Better than the baseline ({len(better)}):")
         lines.extend(format_change(change) for change in better)
     return "\n".join(lines)
+
+
+def judge_providers(results: list[AnswerResult]) -> list[str | None]:
+    verdicts = [verdict for r in results for verdict in (r.faithfulness, r.correctness)]
+    return [verdict.provider for verdict in verdicts if verdict is not None]
+
+
+def providers_of(names: list[str | None]) -> str:
+    """How many calls each provider ran, e.g. "Anthropic x112"; "direct" when none is known."""
+    counts = Counter(name or "direct" for name in names)
+    return ", ".join(f"{name} x{count}" for name, count in counts.most_common()) or "none"
 
 
 def format_scores(scores: AnswerScores) -> str:
@@ -300,6 +314,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         answer_prompt_version=settings.answer_prompt_version,
         judge_model=settings.judge_model,
         judge_effort=settings.judge_effort,
+        llm_provider=settings.llm_provider,
+        judge_provider=settings.judge_provider,
         rubric_version=rubric.version,
         rubric_sha256=sha256_of_file(args.rubric),
         golden_sha256=sha256_of_file(args.golden),

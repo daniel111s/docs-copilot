@@ -484,3 +484,46 @@ The "not found" answers to answerable questions (9 of 57 in vector, mostly with 
 the context) are a prompt problem of `answer_v1`, not of the judge: questions that name a tool
 the docs do not mention, and questions with several parts of which only one is in the context.
 They are left for a separate task (an `answer_v2` prompt), measured with the judge fixed.
+
+## LLM calls through OpenRouter, with a pinned provider per model (DC-15)
+
+**What:** the answers (Gemini Flash-Lite) and the eval judge (Claude Haiku 5.5) are called
+through OpenRouter's chat completions API by `OpenRouterClient` in `generation/llm_client.py`,
+over plain httpx, behind the same `LLMClient` protocol. It is the default for both
+(`LLM_PROVIDER` and `JUDGE_PROVIDER` = `openrouter`). The direct `GeminiClient` and
+`AnthropicClient` stay as a fallback. Voyage embeddings and the reranker stay direct: OpenRouter
+does not offer them, and changing the embedding model would mean a new ingest.
+
+**Why:** one key, one bill and one usage page instead of a console per LLM vendor, and any
+model is one setting away. That matters for the next tasks: comparing judge models during
+calibration and choosing the answer model by evals. It also drops a client: one HTTP stack
+(httpx, mocked with respx) instead of httpx plus the SDK's httpx2.
+
+**Pinned provider:** OpenRouter can run one model at several companies (Haiku 5.5: Anthropic,
+Vertex, Bedrock, Azure, AWS) and falls back between them by default. The client sends
+`provider: {only: [<slug>], allow_fallbacks: false, require_parameters: true}`, so a request
+runs at the chosen provider, with every parameter it sent, or fails. Defaults: `anthropic` for
+the judge, `google-ai-studio` for the answers (not its cheaper `flex` tier). The provider that
+answered is logged with every call and stored in the eval reports. An empty
+`*_ROUTING_PROVIDER` lets OpenRouter choose, for models with one provider only.
+
+**Settings mapping:** `reasoning.effort` replaces the vendor settings: `minimal` for the answers
+(was Gemini `thinkingLevel=MINIMAL`), `low` for the judge (was Anthropic `effort=low`).
+`exclude: true` keeps the reasoning text out of the response. No temperature, as before.
+
+**Cost:** OpenRouter passes the providers' token prices through and returns the billed cost in
+`usage.cost` with every response, which the client logs instead of computing it from a price
+table. It charges 5.5% (at least $0.80) on buying credits. Gemini answers are no longer on
+Google's free tier: about $0.07 per answer eval run on golden v2.
+
+**Errors:** OpenRouter can return an error with HTTP 200, as a top-level `error` or on the
+choice; both raise `LLMError`. 429 and 5xx are retried with the shared `post_with_retries`
+(also used by `GeminiClient`); 402 (no credits) is not.
+
+**Alternatives considered:**
+- Keep the direct APIs: no fee and the Gemini free tier, but two consoles, two keys and two
+  client stacks, and every new model family needs a new client.
+- Our own llm-gateway now: planned as a separate project. Its value is control (budgets,
+  cache, tracing, fallback rules), not adapters to every vendor; it will use OpenRouter as an
+  upstream.
+- LiteLLM as a library: one interface in code, but still a key and an account per vendor.

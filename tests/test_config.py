@@ -21,6 +21,15 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "EMBEDDING_REQUESTS_PER_MINUTE",
         "EMBEDDING_TOKENS_PER_MINUTE",
         "EMBEDDING_MAX_BATCH_TEXTS",
+        "LLM_PROVIDER",
+        "LLM_MODEL",
+        "LLM_ROUTING_PROVIDER",
+        "LLM_REASONING_EFFORT",
+        "JUDGE_PROVIDER",
+        "JUDGE_MODEL",
+        "JUDGE_ROUTING_PROVIDER",
+        "JUDGE_EFFORT",
+        "OPENROUTER_API_KEY",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -86,15 +95,33 @@ def test_embedding_defaults_match_voyage_4_lite(monkeypatch: pytest.MonkeyPatch)
     assert settings.voyage_api_key is None  # only needed when embeddings are computed
 
 
-def test_judge_defaults_to_claude_haiku_with_low_effort(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_llm_calls_go_through_openrouter_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", DB_URL)
 
     settings = make_settings()
 
-    assert settings.judge_provider == "anthropic"
-    assert settings.judge_model == "claude-haiku-5-5"
+    assert (settings.llm_provider, settings.judge_provider) == ("openrouter", "openrouter")
+    assert settings.llm_model == "google/gemini-3.5-flash-lite"
+    assert settings.llm_routing_provider == "google-ai-studio"
+    assert settings.judge_model == "anthropic/claude-haiku-5.5"
+    assert settings.judge_routing_provider == "anthropic"
     assert settings.judge_effort == "low"
-    assert settings.anthropic_api_key is None  # only needed when answers are judged
+    assert settings.openrouter_api_key is None  # only needed when a model is called
+
+
+def test_routing_provider_can_be_turned_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("LLM_ROUTING_PROVIDER", "")  # e.g. for a free model with any provider
+
+    assert make_settings().llm_routing_provider is None
+
+
+def test_unknown_reasoning_effort_fails_at_startup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "tiny")
+
+    with pytest.raises(ValidationError, match="llm_reasoning_effort"):
+        make_settings()
 
 
 def test_unknown_judge_effort_fails_at_startup(monkeypatch: pytest.MonkeyPatch) -> None:

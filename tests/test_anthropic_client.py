@@ -195,7 +195,9 @@ async def test_api_errors_become_llm_errors_with_the_status(
 
 
 def settings(**values: object) -> Settings:
-    return Settings(_env_file=None, database_url="postgresql://x/y", **values)  # type: ignore[arg-type]
+    """Settings for the direct Anthropic judge, which OpenRouter replaced as the default."""
+    direct = {"judge_provider": "anthropic", "judge_model": "claude-haiku-5-5"}
+    return Settings(_env_file=None, database_url="postgresql://x/y", **(direct | values))  # type: ignore[arg-type]
 
 
 @pytest.mark.anyio
@@ -206,7 +208,7 @@ async def test_judge_needs_the_anthropic_key() -> None:
 
 
 @pytest.mark.anyio
-async def test_judge_is_claude_haiku_with_low_effort_by_default() -> None:
+async def test_direct_judge_is_claude_haiku_with_low_effort() -> None:
     async with open_judge_client(settings(anthropic_api_key=SecretStr("k"))) as judge:
         assert isinstance(judge, AnthropicClient)
         assert judge.model == "claude-haiku-5-5"

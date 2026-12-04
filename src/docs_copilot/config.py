@@ -4,15 +4,18 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The retrieval variants that exist. Defined here, not in retrieval/, because retrieval imports
 # the embedding client, which imports this module.
 RetrievalVariant = Literal["vector", "hybrid", "vector_rerank", "hybrid_rerank"]
 
-# Effort levels of the Anthropic API (output_config.effort).
+# Effort levels of the Anthropic API (output_config.effort). OpenRouter accepts all of them too.
 JudgeEffort = Literal["low", "medium", "high", "xhigh", "max"]
+
+# OpenRouter's reasoning.effort values. It maps them to each model's own setting.
+ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 
 
 class Settings(BaseSettings):
@@ -41,28 +44,36 @@ class Settings(BaseSettings):
     tokenizer_sha256: str = "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
     tokenizer_path: Path = Path("data/tokenizer/voyage-4-lite.json")
 
-    # Answer generation. LLM_PROVIDER picks the client in generation/llm_client.py.
-    # Prices are list prices used only to log a cost; the Gemini free tier itself costs nothing.
-    llm_provider: Literal["gemini", "anthropic"] = "gemini"
+    # OpenRouter: one key and one bill for every LLM call (answers and judge). Model ids are
+    # OpenRouter's ("google/...", "anthropic/..."). A routing provider pins the company that runs
+    # the model, so eval runs stay comparable; set it empty to let OpenRouter choose.
+    openrouter_api_key: SecretStr | None = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+
+    # Answer generation. LLM_PROVIDER picks the client in generation/llm_client.py; "gemini"
+    # calls Google directly (then LLM_MODEL=gemini-3.5-flash-lite) and is kept as a fallback.
+    llm_provider: Literal["openrouter", "gemini", "anthropic"] = "openrouter"
+    llm_model: str = "google/gemini-3.5-flash-lite"
+    llm_routing_provider: str | None = "google-ai-studio"
+    llm_reasoning_effort: ReasoningEffort = "minimal"  # little thinking: answers come from context
+    llm_max_output_tokens: int = Field(default=1024, gt=0)
+    # Direct Gemini only. OpenRouter returns the billed cost itself, so it needs no prices.
     gemini_api_key: SecretStr | None = None
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
-    llm_model: str = "gemini-3.5-flash-lite"
-    llm_thinking_level: str = (
-        "MINIMAL"  # Gemini 3+: little to no thinking, answers come from context
-    )
-    llm_max_output_tokens: int = Field(default=1024, gt=0)
+    llm_thinking_level: str = "MINIMAL"
     llm_price_input_per_million: float = 0.30
     llm_price_output_per_million: float = 2.50
     anthropic_api_key: SecretStr | None = None
 
     # The LLM judge in the answer evals. A different model family from the answer model, so the
     # judge does not grade its own answers. Haiku 5.5 rejects temperature, so the judge is not
-    # deterministic: its consistency is measured instead. Prices hold for prompts up to 100K
-    # tokens. JUDGE_PROVIDER=gemini uses the Gemini key and LLM_THINKING_LEVEL; set JUDGE_MODEL
-    # and the prices with it.
-    judge_provider: Literal["anthropic", "gemini"] = "anthropic"
-    judge_model: str = "claude-haiku-5-5"
-    judge_effort: JudgeEffort = "low"  # how much the model thinks; Anthropic only
+    # deterministic: its consistency is measured instead. JUDGE_PROVIDER=anthropic (then
+    # JUDGE_MODEL=claude-haiku-5-5) or gemini call the provider directly, kept as a fallback;
+    # the prices below are used only there and hold for prompts up to 100K tokens.
+    judge_provider: Literal["openrouter", "anthropic", "gemini"] = "openrouter"
+    judge_model: str = "anthropic/claude-haiku-5.5"
+    judge_routing_provider: str | None = "anthropic"
+    judge_effort: JudgeEffort = "low"  # how much the model thinks
     judge_max_output_tokens: int = Field(default=2048, gt=0)  # thinking counts toward it
     judge_price_input_per_million: float = 0.10
     judge_price_output_per_million: float = 0.50
@@ -98,6 +109,12 @@ class Settings(BaseSettings):
     embedding_max_batch_tokens: int = Field(default=100_000, gt=0, le=1_000_000)
     embedding_requests_per_minute: int = Field(default=2000, gt=0)
     embedding_tokens_per_minute: int = Field(default=16_000_000, gt=0)
+
+    @field_validator("llm_routing_provider", "judge_routing_provider", mode="before")
+    @classmethod
+    def empty_routing_provider_means_none(cls, value: object) -> object:
+        """LLM_ROUTING_PROVIDER= (empty) in .env means: do not pin a provider."""
+        return None if value == "" else value
 
     @model_validator(mode="after")
     def check_embedding_batch_fits_the_minute(self) -> Self:

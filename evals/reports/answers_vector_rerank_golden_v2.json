@@ -1,0 +1,2228 @@
+{
+  "metadata": {
+    "variant": "vector_rerank",
+    "corpus_version": "v3.5.16",
+    "embedding_model": "voyage-4-lite",
+    "reranker_model": "rerank-3",
+    "retrieval_top_k": 5,
+    "answer_model": "gemini-3.5-flash-lite",
+    "answer_prompt_version": "answer_v1",
+    "judge_model": "claude-haiku-5-5",
+    "judge_effort": "low",
+    "rubric_version": "answer_v1",
+    "rubric_sha256": "97d962f448b1663f22c2fcc284000e0711a2d50a4d4f8c60af2f05f2a8560f6a",
+    "golden_sha256": "7d4af8da5141fa3607ca5585e3aa7eb2c76157fa58553c7c99c9c27311ed4d61",
+    "git_commit": "aab980f4d2c436cf12784327eafb2046111246ce",
+    "created_at": "2026-12-04T13:03:47+00:00"
+  },
+  "overall": {
+    "questions": 68,
+    "faithfulness": 0.96,
+    "faithfulness_questions": 50,
+    "correctness": 0.3508771929824561,
+    "correctness_questions": 57,
+    "refusal": 1.0,
+    "refusal_questions": 11,
+    "judge_errors": 0
+  },
+  "by_category": {
+    "annotation": {
+      "questions": 9,
+      "faithfulness": 1.0,
+      "faithfulness_questions": 8,
+      "correctness": 0.6666666666666666,
+      "correctness_questions": 9,
+      "refusal": null,
+      "refusal_questions": 0,
+      "judge_errors": 0
+    },
+    "concept": {
+      "questions": 14,
+      "faithfulness": 0.9166666666666666,
+      "faithfulness_questions": 12,
+      "correctness": 0.21428571428571427,
+      "correctness_questions": 14,
+      "refusal": null,
+      "refusal_questions": 0,
+      "judge_errors": 0
+    },
+    "howto": {
+      "questions": 13,
+      "faithfulness": 0.9,
+      "faithfulness_questions": 10,
+      "correctness": 0.23076923076923078,
+      "correctness_questions": 13,
+      "refusal": null,
+      "refusal_questions": 0,
+      "judge_errors": 0
+    },
+    "not_in_docs": {
+      "questions": 11,
+      "faithfulness": null,
+      "faithfulness_questions": 0,
+      "correctness": null,
+      "correctness_questions": 0,
+      "refusal": 1.0,
+      "refusal_questions": 11,
+      "judge_errors": 0
+    },
+    "property": {
+      "questions": 21,
+      "faithfulness": 1.0,
+      "faithfulness_questions": 20,
+      "correctness": 0.38095238095238093,
+      "correctness_questions": 21,
+      "refusal": null,
+      "refusal_questions": 0,
+      "judge_errors": 0
+    }
+  },
+  "by_style": {
+    "concept": {
+      "questions": 10,
+      "faithfulness": 0.8888888888888888,
+      "faithfulness_questions": 9,
+      "correctness": 0.2,
+      "correctness_questions": 10,
+      "refusal": null,
+      "refusal_questions": 0,
+      "judge_errors": 0
+    },
+    "identifier": {
+      "questions": 10,
+      "faithfulness": 0.8333333333333334,
+      "faithfulness_questions": 6,
+      "correctness": 0.14285714285714285,
+      "correctness_questions": 7,
+      "refusal": 1.0,
+      "refusal_questions": 3,
+      "judge_errors": 0
+    },
+    "multi": {
+      "questions": 6,
+      "faithfulness": 1.0,
+      "faithfulness_questions": 2,
+      "correctness": 0.0,
+      "correctness_questions": 5,
+      "refusal": 1.0,
+      "refusal_questions": 1,
+      "judge_errors": 0
+    },
+    "near_miss": {
+      "questions": 7,
+      "faithfulness": 1.0,
+      "faithfulness_questions": 1,
+      "correctness": 1.0,
+      "correctness_questions": 1,
+      "refusal": 1.0,
+      "refusal_questions": 6,
+      "judge_errors": 0
+    },
+    "symptom": {
+      "questions": 20,
+      "faithfulness": 1.0,
+      "faithfulness_questions": 20,
+      "correctness": 0.45,
+      "correctness_questions": 20,
+      "refusal": null,
+      "refusal_questions": 0,
+      "judge_errors": 0
+    },
+    "task": {
+      "questions": 12,
+      "faithfulness": 1.0,
+      "faithfulness_questions": 9,
+      "correctness": 0.45454545454545453,
+      "correctness_questions": 11,
+      "refusal": 1.0,
+      "refusal_questions": 1,
+      "judge_errors": 0
+    },
+    "vague": {
+      "questions": 3,
+      "faithfulness": 1.0,
+      "faithfulness_questions": 3,
+      "correctness": 0.6666666666666666,
+      "correctness_questions": 3,
+      "refusal": null,
+      "refusal_questions": 0,
+      "judge_errors": 0
+    }
+  },
+  "by_messy": {
+    "clean": {
+      "questions": 38,
+      "faithfulness": 0.9642857142857143,
+      "faithfulness_questions": 28,
+      "correctness": 0.29411764705882354,
+      "correctness_questions": 34,
+      "refusal": 1.0,
+      "refusal_questions": 4,
+      "judge_errors": 0
+    },
+    "messy": {
+      "questions": 30,
+      "faithfulness": 0.9545454545454546,
+      "faithfulness_questions": 22,
+      "correctness": 0.43478260869565216,
+      "correctness_questions": 23,
+      "refusal": 1.0,
+      "refusal_questions": 7,
+      "judge_errors": 0
+    }
+  },
+  "by_author": {
+    "claude": {
+      "questions": 15,
+      "faithfulness": 0.9166666666666666,
+      "faithfulness_questions": 12,
+      "correctness": 0.46153846153846156,
+      "correctness_questions": 13,
+      "refusal": 1.0,
+      "refusal_questions": 2,
+      "judge_errors": 0
+    },
+    "gemini": {
+      "questions": 47,
+      "faithfulness": 0.9696969696969697,
+      "faithfulness_questions": 33,
+      "correctness": 0.3157894736842105,
+      "correctness_questions": 38,
+      "refusal": 1.0,
+      "refusal_questions": 9,
+      "judge_errors": 0
+    },
+    "gemini_edited": {
+      "questions": 6,
+      "faithfulness": 1.0,
+      "faithfulness_questions": 5,
+      "correctness": 0.3333333333333333,
+      "correctness_questions": 6,
+      "refusal": null,
+      "refusal_questions": 0,
+      "judge_errors": 0
+    }
+  },
+  "answer_cost_usd": 0.077398,
+  "judge_cost_usd": 0.0400009,
+  "questions": [
+    {
+      "id": "G01",
+      "category": "concept",
+      "question": "Locally my Spring MVC error responses include the message and the stack trace, but in production those fields are missing. Why the difference?",
+      "answerable": true,
+      "answer": "The `spring-boot-devtools` module automatically applies development-time configuration defaults, which includes setting `server.error.include-message` and `server.error.include-stacktrace` to `always` [1]. In a production environment without devtools, these fields are not included by default.",
+      "answered": true,
+      "cited": [
+        "using/devtools.html > Property Defaults"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The claim that devtools sets server.error.include-message and server.error.include-stacktrace to always is directly stated in the property-defaults table in [1]. The claim that these fields are not included in production without devtools is not stated explicitly, but it follows from devtools applying these as development-time overrides, so the default is not 'always'. The answer is supported.",
+        "cost_usd": 0.0008435
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer covers devtools applying development defaults including include-message and include-stacktrace set to always, and that production lacks these. It omits that devtools is disabled in fully packaged java -jar runs, and omits the spring.devtools.add-properties=false option and include-binding-errors. Missing key facts about when devtools is disabled and how to turn off defaults.",
+        "cost_usd": 0.0001421
+      },
+      "answer_cost_usd": 0.0011355,
+      "style": "symptom",
+      "messy": false,
+      "author": "gemini_edited",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0009855999999999999
+    },
+    {
+      "id": "G02",
+      "category": "howto",
+      "question": "How do I create a CDS archive for my Spring Boot jar so it starts up faster in our containers?",
+      "answerable": true,
+      "answer": "To create a CDS archive for your Spring Boot jar in extracted form, you should perform a training run by executing the following commands [2]:\n\n```shell\n$ java -Djarmode=tools -jar my-app.jar extract --destination application\n$ cd application\n$ java -XX:ArchiveClassesAtExit=application.jsa -Dspring.context.exit=onRefresh -jar my-app.jar\n```\n\nAlternatively, if you are using a Dockerfile, you can execute a training run within your container build steps like this [1]:\n\n```dockerfile\nRUN java -XX:ArchiveClassesAtExit=application.jsa -Dspring.context.exit=onRefresh -jar application.jar\n```",
+      "answered": true,
+      "cited": [
+        "packaging/class-data-sharing.html > CDS",
+        "packaging/container-images/dockerfiles.html > CDS"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The shell commands and the Dockerfile RUN line both appear verbatim in sources [2] and [1], and the description of a training run in extracted form is supported. The answer's claims are all traceable to the sources, with no invented properties or behaviours. The answer does not mention that Java 25+ should use an AOT cache instead, but that omission is not a faithfulness failure.",
+        "cost_usd": 0.0005014
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer includes the extract command and the training run with ArchiveClassesAtExit and spring.context.exit=onRefresh. It omits the runtime step, starting the app with -XX:SharedArchiveFile=application.jsa, which is needed to use the archive. It also omits the Java 25+ recommendation to use the AOT cache instead of CDS.",
+        "cost_usd": 0.0002346
+      },
+      "answer_cost_usd": 0.001151,
+      "style": "task",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007360000000000001
+    },
+    {
+      "id": "G03",
+      "category": "not_in_docs",
+      "question": "what is that spring.data.mongodb auto index creation setting set to by default in boot 3, and should I turn it on?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0010315,
+      "style": "identifier",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G04",
+      "category": "howto",
+      "question": "actuator change log level runtime",
+      "answerable": true,
+      "answer": "Spring Boot Actuator includes the ability to configure the log levels of your application at runtime [1]. To configure a given logger, you can POST a partial entity containing the `configuredLevel` to the resource's URI [4]:\n\n```json\n{\n\t\"configuredLevel\": \"DEBUG\"\n}\n```\n\nTo reset the specific level of the logger and use the default configuration instead, you can pass a value of `null` as the `configuredLevel` [4].",
+      "answered": true,
+      "cited": [
+        "actuator/loggers.html",
+        "actuator/loggers.html > Configure a Logger"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are all supported: the runtime log level configuration capability is in [1], the POST of a partial entity with configuredLevel and the JSON example are in [4], and resetting via null is in [4]. The answer does not state the endpoint path explicitly, only 'the resource's URI', which matches the source wording. No unsupported claims.",
+        "cost_usd": 0.0003394
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer states the key facts: POST a partial entity with configuredLevel (e.g., DEBUG) to the logger's resource URI, and passing null resets the logger to its default configuration. It does not name the /actuator/loggers endpoint explicitly, but it refers to the resource URI and Actuator context, and nothing contradicts the reference.",
+        "cost_usd": 0.0001384
+      },
+      "answer_cost_usd": 0.0007386,
+      "style": "vague",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0004778
+    },
+    {
+      "id": "G05",
+      "category": "concept",
+      "question": "In what order does Spring Boot resolve externalized configuration properties when the same key is defined in an environment variable, a command-line argument, and a profile-specific YAML file?",
+      "answerable": true,
+      "answer": "Spring Boot resolves properties such that later property sources override earlier ones [1]. The sources are considered in the following order (from lowest to highest priority):\n\n1. Profile-specific application property files (such as YAML variants) packaged inside your jar or located outside your packaged jar [1][2][4].\n2. OS environment variables [1].\n3. Command-line arguments [1].\n\nTherefore, when the same key is defined in all three, the resolution order from lowest to highest priority is: profile-specific YAML file, environment variable, and command-line argument [1][2][4].",
+      "answered": true,
+      "cited": [
+        "features/external-config.html",
+        "features/external-config.html > External Application Properties",
+        "features/external-config.html > External Application Properties"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The claimed order (config data including profile-specific YAML, then OS environment variables, then command-line arguments, with later sources overriding earlier ones) follows from source [1]'s numbered list (items 3, 5, and 11) and from [2] and [4] on profile-specific files and locations. The answer omits that the profile-specific files have their own internal ranking within config data, but it does not state anything the sources contradict.",
+        "cost_usd": 0.0010122
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference states the order: profile-specific YAML (config data files) lowest, then OS environment variables, then command-line arguments highest. The answer gives the same ordering, with command-line args winning over env vars, which win over the profile-specific YAML. Extra detail about jar-internal versus external files does not contradict the reference.",
+        "cost_usd": 0.0001422
+      },
+      "answer_cost_usd": 0.0015733999999999998,
+      "style": "concept",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0011543999999999999
+    },
+    {
+      "id": "G09",
+      "category": "howto",
+      "question": "How do I secure Actuator endpoints with Spring Security so /actuator/health stays public while /actuator/env and /actuator/beans require an ADMIN role?",
+      "answerable": true,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0008518,
+      "style": "multi",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G10",
+      "category": "property",
+      "question": "split my application.yml into multiple documents with --- and want the second one to apply only for prod, is spring.profiles: prod still the way to do it?",
+      "answerable": true,
+      "answer": "No, you should use `spring.config.activate.on-profile` instead [2][4]. \n\nFor example, you can split your YAML file like this:\n\n```yaml\nspring:\n  application:\n    name: \"MyApp\"\n---\nspring:\n  config:\n    activate:\n      on-profile: \"prod\"\n  application:\n    name: \"MyProdApp\"\n```",
+      "answered": true,
+      "cited": [
+        "features/external-config.html > External Application Properties > Activation Properties",
+        "features/external-config.html > External Application Properties"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's core claims are supported: source [2] defines spring.config.activate.on-profile as the document activation property, and source [4] shows the multi-document YAML syntax with --- and later documents overriding earlier ones. The sample YAML follows that pattern. The sources never mention a bare spring.profiles key in a document, so the opening 'No' is an inference rather than a stated fact, but it follows closely enough from the sources.",
+        "cost_usd": 0.0009042000000000001
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference key facts are: use spring.config.activate.on-profile in the second document after ---, and the document applies only when that profile is active. The answer states that spring.config.activate.on-profile should be used instead of spring.profiles, gives a correct YAML example with the second document after ---, and shows on-profile: prod. It does not mention the old key's status explicitly beyond saying to use the new one, which is consistent with the reference; nothing contradicts it.",
+        "cost_usd": 0.0001545
+      },
+      "answer_cost_usd": 0.001158,
+      "style": "symptom",
+      "messy": true,
+      "author": "gemini_edited",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0010587
+    },
+    {
+      "id": "G11",
+      "category": "concept",
+      "question": "When should I choose RestClient over WebClient or RestTemplate in a new Spring Boot 3.5 servlet application?",
+      "answerable": true,
+      "answer": "You should choose `RestClient` because you are not using Spring WebFlux or Project Reactor in your application [2].",
+      "answered": true,
+      "cited": [
+        "io/rest-client.html > RestClient"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claim that RestClient is recommended when not using Spring WebFlux or Project Reactor is directly stated in source [2]. The answer is brief and makes no unsupported claims, though it omits the RestTemplate and WebClient guidance that would be relevant to the question. Faithfulness only is assessed, so the answer passes.",
+        "cost_usd": 0.0005333
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference has several key facts: use RestClient when not using WebFlux/Reactor, it is the recommended blocking client with a functional API, WebClient is for reactive WebFlux, and RestTemplate is for existing code. The answer only states the first condition (not using WebFlux or Reactor) and omits that RestClient is the recommended blocking client, WebClient's reactive role, and RestTemplate's legacy/migration role.",
+        "cost_usd": 0.0001473
+      },
+      "answer_cost_usd": 0.0009107,
+      "style": "concept",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0006806
+    },
+    {
+      "id": "G12",
+      "category": "annotation",
+      "question": "Is @MockBean gone in Boot 3.5? what do I use now to replace a bean with a mock in a test?",
+      "answerable": true,
+      "answer": "To replace a bean with a mock in a test, you can use the `@MockitoBean` annotation provided by Spring Framework [1].",
+      "answered": true,
+      "cited": [
+        "testing/spring-boot-applications.html > Mocking and Spying Beans"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer claims @MockitoBean is provided by Spring Framework, which source [1] states explicitly ('Spring Framework includes a @MockitoBean annotation'). It does not directly answer whether @MockitoBean is gone, but it does not claim it is gone either. The claim made is supported by the sources.",
+        "cost_usd": 0.0006881
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer correctly names @MockitoBean for replacing a bean with a mock. It omits the reference's key fact that @MockitoSpyBean is the annotation for spies. It also does not address whether @MockBean is gone, which the user explicitly asked.",
+        "cost_usd": 0.00019280000000000002
+      },
+      "answer_cost_usd": 0.0011715,
+      "style": "identifier",
+      "messy": true,
+      "author": "gemini_edited",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008809
+    },
+    {
+      "id": "G13",
+      "category": "property",
+      "question": "want to switch default in-memory cache to caffiene with a 10 minute ttl and max 5000 entries",
+      "answerable": true,
+      "answer": "Properties:\n```properties\nspring.cache.caffeine.spec=maximumSize=5000,expireAfterAccess=600s\n``` [1]\n\nYAML:\n```yaml\nspring:\n  cache:\n    caffeine:\n      spec: \"maximumSize=5000,expireAfterAccess=600s\"\n``` [1]",
+      "answered": true,
+      "cited": [
+        "io/caching.html > Supported Cache Providers"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's properties and YAML use spring.cache.caffeine.spec with maximumSize=5000,expireAfterAccess=600s. Source [1] documents spring.cache.caffeine.spec, the maximumSize=500,expireAfterAccess=600s format, and the YAML structure; substituting 5000 for the size follows directly from the user's requirement and the documented format. All claims are supported by the sources.",
+        "cost_usd": 0.0006646
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer gives the correct spring.cache.caffeine.spec property with the right value (maximumSize=5000,expireAfterAccess=600s) in both properties and YAML formats. It omits the requirement to add the Caffeine dependency to the classpath, the mention of spring.cache.cache-names, and the alternative of defining a CaffeineSpec or Caffeine bean. Since the reference lists the classpath addition as a key step for auto-configuration, its absence is a missing key fact.",
+        "cost_usd": 0.00016680000000000002
+      },
+      "answer_cost_usd": 0.0012234000000000001,
+      "style": "task",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008314
+    },
+    {
+      "id": "G15",
+      "category": "howto",
+      "question": "DevTools is not triggering an automatic restart when I edit Java classes in IntelliJ, even though spring-boot-devtools is listed in my Gradle dependencies.",
+      "answerable": true,
+      "answer": "Building the project (Build -> Build Project) in IntelliJ IDEA has the effect of updating the classpath and triggering a restart [1].",
+      "answered": true,
+      "cited": [
+        "using/devtools.html > Automatic Restart"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer claims that building the project via Build -> Build Project in IntelliJ IDEA updates the classpath and triggers a restart. Source [1] states exactly this: 'In IntelliJ IDEA, building the project (Build -> Build Project) has the same effect.' The claim is directly supported and correctly cited.",
+        "cost_usd": 0.0006157000000000001
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference has three key facts: DevTools restarts only when the classpath is updated (classes must be recompiled), building in IntelliJ via Build -> Build Project triggers the restart, and running gradle build also triggers it. The answer covers the IntelliJ build step and the classpath-update idea, but omits the explicit point that changed classes must be recompiled and the Gradle build alternative. Since the Gradle fact is a key fact missing, the answer is incomplete.",
+        "cost_usd": 0.00015340000000000002
+      },
+      "answer_cost_usd": 0.0011168,
+      "style": "symptom",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007691000000000001
+    },
+    {
+      "id": "G16",
+      "category": "property",
+      "question": "How do I connect a Spring Boot application to an Elasticsearch cluster over HTTPS with basic authentication?",
+      "answerable": true,
+      "answer": "To connect a Spring Boot application to an Elasticsearch cluster over HTTPS with basic authentication, you can use the following `spring.elasticsearch.*` properties in your configuration [1]:\n\nProperties:\n```properties\nspring.elasticsearch.uris=https://search.example.com:9200\nspring.elasticsearch.socket-timeout=10s\nspring.elasticsearch.username=user\nspring.elasticsearch.password=secret\n```\n\nYAML:\n```yaml\nspring:\n  elasticsearch:\n    uris: \"https://search.example.com:9200\"\n    socket-timeout: \"10s\"\n    username: \"user\"\n    password: \"secret\"\n```",
+      "answered": true,
+      "cited": [
+        "data/nosql.html > Elasticsearch"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's properties and YAML (uris with https scheme, socket-timeout, username, password) are copied directly from source [1], which shows these exact settings for connecting Elasticsearch clients. The claims that these properties configure the client and that the scheme in the URI selects HTTPS are supported by the example in [1]; the answer makes no unsupported claims beyond that.",
+        "cost_usd": 0.0006489
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer includes the key facts: spring.elasticsearch.uris set to an https URL, spring.elasticsearch.username and spring.elasticsearch.password, shown in both properties and YAML formats. It adds socket-timeout, which is extra but not contradictory. It does not mention the default localhost:9200 or the reference's note about TLS trust settings, but those are background rather than steps the user needs.",
+        "cost_usd": 0.0001629
+      },
+      "answer_cost_usd": 0.0013835999999999998,
+      "style": "task",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008118
+    },
+    {
+      "id": "G17",
+      "category": "property",
+      "question": "spring graphql subscriptions websocket",
+      "answerable": true,
+      "answer": "The GraphQL WebSocket endpoint is off by default [1]. To enable it:\n\n- For a Servlet application, add the `spring-boot-starter-websocket` starter [1].\n- For a WebFlux application, no additional dependency is required [1].\n- For both, the `spring.graphql.websocket.path` application property must be set [1].",
+      "answered": true,
+      "cited": [
+        "web/spring-graphql.html > Transports"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims all match source [1]: the WebSocket endpoint is off by default, Servlet apps need spring-boot-starter-websocket, WebFlux apps need no additional dependency, and spring.graphql.websocket.path must be set. Every factual claim is directly stated in the sources with matching property names.",
+        "cost_usd": 0.0006458000000000001
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer covers the WebSocket endpoint being off by default, setting spring.graphql.websocket.path, needing spring-boot-starter-websocket for Servlet, and no extra dependency for WebFlux. It omits the reference's fact that subscriptions are also supported over HTTP with Server-Sent Events (text/event-stream), which is a key fact in the reference.",
+        "cost_usd": 0.000143
+      },
+      "answer_cost_usd": 0.001144,
+      "style": "vague",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007888000000000001
+    },
+    {
+      "id": "G18",
+      "category": "concept",
+      "question": "Why does Spring Boot recommend placing the main @SpringBootApplication class in a root package above your controllers and services?",
+      "answerable": true,
+      "answer": "The @SpringBootApplication annotation implicitly defines a base \"search package\" for certain items [1]. For instance, in a JPA application, the package of the class annotated with @SpringBootApplication is used to search for @Entity items [1]. Additionally, using a root package allows component scan to apply only on your project [1].",
+      "answered": true,
+      "cited": [
+        "using/structuring-your-code.html > Locating the Main Application Class"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's three claims are all directly stated in source [1]: @SpringBootApplication implicitly defines a base search package, the package is used to search for @Entity items in JPA applications, and a root package lets component scan apply only to the project. Each claim is supported with correct citation, and no unsupported property names, values, or behaviours are introduced.",
+        "cost_usd": 0.00046120000000000004
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference's key facts are: @SpringBootApplication implicitly defines a base search package; placing it in a root package lets component scanning and JPA @Entity scanning cover the whole project; and this covers only your project. The answer states the implicit base search package, the @Entity search, component scan covering only the project, and the root package advantage. All key facts are present with no contradictions.",
+        "cost_usd": 0.000138
+      },
+      "answer_cost_usd": 0.0008468999999999999,
+      "style": "concept",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0005992
+    },
+    {
+      "id": "G19",
+      "category": "property",
+      "question": "We're running RabbitMQ in Docker locally on Apple Silicon for a small internal service, and I set both spring.rabbitmq.addresses and spring.rabbitmq.host in my cfg, why is Boot ignoring the host and port values?",
+      "answerable": true,
+      "answer": "When specifying `spring.rabbitmq.addresses`, the host and port properties are ignored [1].",
+      "answered": true,
+      "cited": [
+        "messaging/amqp.html > RabbitMQ Support"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's single claim that when spring.rabbitmq.addresses is specified, the host and port properties are ignored is directly stated in Source [1]'s NOTE. The answer does not add any other factual claims such as defaults, SSL behavior, or Docker-specific details, so it is fully supported.",
+        "cost_usd": 0.00046760000000000004
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference has two key facts: when addresses is set, host and port are ignored (the connection comes from addresses), and amqps in the address enables SSL automatically. The answer includes the first fact correctly but omits the SSL/amqps fact entirely.",
+        "cost_usd": 0.0001184
+      },
+      "answer_cost_usd": 0.0008029,
+      "style": "symptom",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.000586
+    },
+    {
+      "id": "G20",
+      "category": "not_in_docs",
+      "question": "What does setting server.forward-headers-strategy=framework do compared to native?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0013456,
+      "style": "identifier",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G21",
+      "category": "howto",
+      "question": "How do I configure profile-specific logging rules in Logback so debug logs only appear locally and not in production?",
+      "answerable": true,
+      "answer": "You can use the `<springProfile>` tag in your `logback-spring.xml` configuration file to optionally include or exclude sections of configuration based on active Spring profiles [1]. For example, you can use `<springProfile name=\"!production\">` to enable specific logging rules when the production profile is not active [1].",
+      "answered": true,
+      "cited": [
+        "features/logging.html > Logback Extensions"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are that the `<springProfile>` tag in `logback-spring.xml` includes or excludes configuration based on active profiles, and that `<springProfile name=\"!production\">` enables configuration when production is not active. Source [1] states both, using the same wording and example. Nothing is claimed beyond the sources.",
+        "cost_usd": 0.0005679000000000001
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference's key facts are: use logback-spring.xml rather than logback.xml, wrap config in <springProfile> sections, and the name attribute accepts profile names or expressions (e.g., dev for debug, !production to exclude production). The answer covers logback-spring.xml, <springProfile>, and the !production expression. It does not explicitly say logback.xml is the wrong file, and it does not show a dev-profile example for debug loggers, but the core mechanism is present and not contradicted.",
+        "cost_usd": 0.0001612
+      },
+      "answer_cost_usd": 0.0009756,
+      "style": "task",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007291000000000001
+    },
+    {
+      "id": "G22",
+      "category": "howto",
+      "question": "How can I reuse the same PostgreSQL Testcontainers setup both for local development with a TestApplication and for my @SpringBootTest integration tests?",
+      "answerable": true,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.001084,
+      "style": "multi",
+      "messy": false,
+      "author": "gemini_edited",
+      "faithfulness_score": null,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G23",
+      "category": "property",
+      "question": "Our app server already defines a JNDI DataSource. How do I make Spring Boot use it instead of creating its own connection pool?",
+      "answerable": true,
+      "answer": "You can use the `spring.datasource.jndi-name` property as an alternative to the `spring.datasource.url`, `spring.datasource.username`, and `spring.datasource.password` properties to access the DataSource from a specific JNDI location [1]. \n\nFor example, configure it in `application.properties`:\n```properties\nspring.datasource.jndi-name=java:jboss/datasources/customers\n```\n\nOr in YAML:\n```yaml\nspring:\n  datasource:\n    jndi-name: \"java:jboss/datasources/customers\"\n```",
+      "answered": true,
+      "cited": [
+        "data/sql.html > Configure a DataSource"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are the spring.datasource.jndi-name property as an alternative to url/username/password, its properties and YAML examples with the java:jboss/datasources/customers value. All of these appear verbatim in source [1]. No unsupported claims are made.",
+        "cost_usd": 0.00035319999999999997
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer identifies spring.datasource.jndi-name as the property to set, states it is an alternative to url, username and password, and gives the example java:jboss/datasources/customers in properties and YAML. These match every key fact in the reference answer with no contradictions.",
+        "cost_usd": 0.0001284
+      },
+      "answer_cost_usd": 0.0008104,
+      "style": "near_miss",
+      "messy": false,
+      "author": "gemini_edited",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0004816
+    },
+    {
+      "id": "G24",
+      "category": "property",
+      "question": "hit /actuator/metrics in prod and got a 404 even though /actuator/health works fine and actuator is definitely in the pom",
+      "answerable": true,
+      "answer": "The metrics endpoint is not available by default and must be exposed over HTTP, as only the health endpoint is exposed by default [1][2][3]. You can expose it using the `management.endpoints.web.exposure.include` property, for example:\n\nProperties:\n```properties\nmanagement.endpoints.web.exposure.include=*\n```\n\nYAML:\n```yaml\nmanagement:\n  endpoints:\n    web:\n      exposure:\n        include: \"*\"\n```",
+      "answered": true,
+      "cited": [
+        "actuator/endpoints.html > Security",
+        "actuator/metrics.html > Metrics Endpoint",
+        "actuator/endpoints.html > Exposing Endpoints"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are that metrics is not exposed by default, only health is exposed over HTTP by default, and metrics can be exposed via management.endpoints.web.exposure.include. Sources [1], [2], and [3] state all of these, and the properties and YAML examples match the sources exactly. The answer does not claim anything unsupported.",
+        "cost_usd": 0.0005769
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer correctly states that only health is exposed over HTTP by default and that management.endpoints.web.exposure.include must be used. It omits the reference's advice to secure exposed endpoints when the app is public, and it recommends exposing everything with '*' in a production context without that caveat.",
+        "cost_usd": 0.000299
+      },
+      "answer_cost_usd": 0.0011623,
+      "style": "symptom",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008759
+    },
+    {
+      "id": "G27",
+      "category": "concept",
+      "question": "When should I use a test slice like @DataJpaTest instead of @SpringBootTest, and what does @DataJpaTest auto-configure by default?",
+      "answerable": true,
+      "answer": "You should use a test slice like `@DataJpaTest` instead of `@SpringBootTest` when you want to load only the parts of the configuration that are required to test a specific \"slice\" of your application (such as testing JPA entities without involving the web layer), rather than loading Spring Boot's full auto-configuration system [2]. \n\nBy default, `@DataJpaTest`:\n- Scans for `@Entity` classes [1].\n- Configures Spring Data JPA repositories [1].\n- Configures an embedded database if one is available on the classpath [1].\n- Logs SQL queries by setting the `spring.jpa.show-sql` property to true [1].\n- Makes tests transactional so that they roll back at the end of each test [1].",
+      "answered": true,
+      "cited": [
+        "testing/spring-boot-applications.html > Auto-configured Tests",
+        "testing/spring-boot-applications.html > Auto-configured Data JPA Tests"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims about @DataJpaTest (scanning @Entity classes, configuring Spring Data JPA repositories, embedded database if on classpath, show-sql logging, transactional rollback) all appear in source [1]. The claim about when to use slices versus @SpringBootTest is supported by source [2]'s description of slicing and loading only required configuration. No unsupported claims found.",
+        "cost_usd": 0.0005254000000000001
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer covers the use case, @Entity scanning, repository configuration, embedded database, SQL logging, and transactional rollback. It omits that @DataJpaTest provides a TestEntityManager, which is a key default the reference lists. It also omits that regular @Component and @ConfigurationProperties beans are not scanned.",
+        "cost_usd": 0.0002089
+      },
+      "answer_cost_usd": 0.0011506999999999997,
+      "style": "concept",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007343000000000001
+    },
+    {
+      "id": "G29",
+      "category": "property",
+      "question": "What is the right way to persist Quartz scheduled jobs in a relational database instead of keeping them in memory?",
+      "answerable": true,
+      "answer": "A JDBC-based job store can be configured by ensuring a DataSource bean is available and setting the `spring.quartz.job-store-type` property to `jdbc` [1]. \n\nProperties:\n```properties\nspring.quartz.job-store-type=jdbc\n```\n\nYAML:\n```yaml\nspring:\n  quartz:\n    job-store-type: \"jdbc\"\n```",
+      "answered": true,
+      "cited": [
+        "io/quartz.html"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's only claims are that a JDBC job store requires a DataSource bean and the spring.quartz.job-store-type property set to jdbc. Source [1] states both, and the properties and YAML snippets match the source exactly.",
+        "cost_usd": 0.0006137
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer covers setting spring.quartz.job-store-type=jdbc and the DataSource requirement, but omits the schema initialization property spring.quartz.jdbc.initialize-schema=always (and the warning about standard scripts dropping tables), and omits @QuartzDataSource for dedicated DataSources. These are key facts in the reference, so the answer is incomplete.",
+        "cost_usd": 0.0001518
+      },
+      "answer_cost_usd": 0.0011571999999999997,
+      "style": "task",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007655
+    },
+    {
+      "id": "G32",
+      "category": "howto",
+      "question": "My @SpringBootTest fails with a port-already-in-use error on 8080 whenever I run tests while the app is open in IntelliJ, because I configured WebEnvironment.DEFINED_PORT after running into MockMvc limitations.",
+      "answerable": true,
+      "answer": "If you need to start a full running server, we recommend that you use random ports by using `@SpringBootTest(webEnvironment=WebEnvironment.RANDOM_PORT)` [2]. An available port is picked at random each time your test runs [2].",
+      "answered": true,
+      "cited": [
+        "testing/spring-boot-applications.html > Testing With a Running Server"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are that random ports are recommended for a full running server with @SpringBootTest(webEnvironment=WebEnvironment.RANDOM_PORT) and that an available port is picked at random each time the test runs. Both appear verbatim in source [2]. The answer makes no unsupported claims.",
+        "cost_usd": 0.000579
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference has key facts: DEFINED_PORT causes the clash, switch to WebEnvironment.RANDOM_PORT, and inject the actual port with @LocalServerPort (or autowire WebTestClient). The answer gives the RANDOM_PORT annotation and that a random available port is picked each run, but omits @LocalServerPort/WebTestClient guidance and does not explain why DEFINED_PORT causes the error. Missing the port-injection fact means it is incomplete.",
+        "cost_usd": 0.0001685
+      },
+      "answer_cost_usd": 0.0010425999999999999,
+      "style": "symptom",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007475
+    },
+    {
+      "id": "G33",
+      "category": "concept",
+      "question": "How do management.endpoint.health.probes.enabled and the liveness and readiness health groups work together?",
+      "answerable": true,
+      "answer": "The liveness and readiness health groups are automatically enabled only if the application runs in a Kubernetes environment, but you can enable them in any environment by using the `management.endpoint.health.probes.enabled` configuration property [1].",
+      "answered": true,
+      "cited": [
+        "actuator/endpoints.html > Kubernetes Probes"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claim that the liveness and readiness health groups are automatically enabled only in a Kubernetes environment, and can be enabled in any environment via management.endpoint.health.probes.enabled, is stated directly in source [1]. The property name and citation are correct. No unsupported claims.",
+        "cost_usd": 0.0006063
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer covers the key fact that the groups are auto-enabled on Kubernetes and that management.endpoint.health.probes.enabled=true enables them in any environment. It omits that the groups are backed by LivenessStateHealthIndicator and ReadinessStateHealthIndicator and the endpoint paths, and omits the ability to add indicators via management.endpoint.health.group.readiness.include. The last item is arguably a key fact for how they work together, but the core of the question about probes.enabled is answered correctly.",
+        "cost_usd": 0.0001707
+      },
+      "answer_cost_usd": 0.0011415,
+      "style": "identifier",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.000777
+    },
+    {
+      "id": "G34",
+      "category": "howto",
+      "question": "Our ops team just moved us onto Alpine Linux containers with Java 21, anyway how do I load an extra YAML cfg file from a mounted volume outside the jar at startup?",
+      "answerable": true,
+      "answer": "To load an extra YAML configuration file from a mounted volume outside the jar at startup, you can use `spring.config.import` in your `application.properties` or `application.yaml` file [1]. \n\nFor example, if the file is located at `/etc/config/myconfig.yaml`, you can import it like this:\n\nProperties:\n```properties\nspring.config.import=file:/etc/config/myconfig.yaml\n```\n\nYAML:\n```yaml\nspring:\n  config:\n    import: \"file:/etc/config/myconfig.yaml\"\n```\n\nIf the mounted file is extensionless, you can provide an extension hint in square brackets [1]:\n\nProperties:\n```properties\nspring.config.import=file:/etc/config/myconfig[.yaml]\n```\n\nYAML:\n```yaml\nspring:\n  config:\n    import: \"file:/etc/config/myconfig[.yaml]\"\n```",
+      "answered": true,
+      "cited": [
+        "features/external-config.html > External Application Properties"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's core claims are supported: spring.config.import with file: prefix and the extensionless [.yaml] hint appear in source [1], with matching Properties and YAML forms. The example path /etc/config/myconfig.yaml is a straightforward variant of the sourced example and the import syntax is the same. Nothing unsupported is asserted. The answer does not mention optional: prefix, but that is an omission, not a false claim.",
+        "cost_usd": 0.0006636
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference's key facts are: use spring.config.import with the optional: prefix so startup succeeds when the file is missing, and spring.config.additional-location as an alternative that adds locations without replacing defaults. The answer gives spring.config.import but omits the optional: prefix entirely, so a missing mounted file would fail startup, and it never mentions spring.config.additional-location. These omissions are key facts, so the answer fails.",
+        "cost_usd": 0.0001745
+      },
+      "answer_cost_usd": 0.0016514,
+      "style": "task",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008381
+    },
+    {
+      "id": "G35",
+      "category": "concept",
+      "question": "How do I use CRaC checkpoint/restore with a Spring Boot app to cut startup time?",
+      "answerable": true,
+      "answer": "To use Coordinated Restore at Checkpoint (CRaC), start your application almost as usual using a CRaC-enabled version of the JDK (such as BellSoft Liberica JDK with CRaC or Azul Zulu JDK with CRaC) [1]. At some point—potentially after workloads warm up your JVM—trigger a checkpoint using an API call, a jcmd command, an HTTP endpoint, or a different mechanism to serialize a memory representation of the running JVM to disk for fast restoration [1].",
+      "answered": true,
+      "cited": [
+        "packaging/checkpoint-restore.html"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims about CRaC-enabled JDKs (Liberica, Zulu), triggering checkpoints via API call, jcmd, HTTP endpoint, or other mechanism, warming up the JVM first, and serializing the memory representation to disk are all stated in source [1]. It makes no unsupported claims about specific properties, commands, or config, and the claim about fast restoration is directly supported.",
+        "cost_usd": 0.000364
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer covers the CRaC-enabled JDK, warm-up, triggering a checkpoint via API/jcmd/HTTP, and saving JVM state to disk for restore. It omits the reference's point that Spring Boot manages resources such as sockets, files and thread pools while other resources may need extra handling. It also does not mention where the detailed steps are documented.",
+        "cost_usd": 0.0002931
+      },
+      "answer_cost_usd": 0.0007358,
+      "style": "concept",
+      "messy": false,
+      "author": "gemini_edited",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0006571000000000001
+    },
+    {
+      "id": "G36",
+      "category": "annotation",
+      "question": "I added @Cacheable to my service methods and included spring-boot-starter-cache, yet every single call still hits the database instead of returning cached results.",
+      "answerable": true,
+      "answer": "Spring Boot auto-configures the cache infrastructure as long as caching support is enabled by using the @EnableCaching annotation [1].",
+      "answered": true,
+      "cited": [
+        "io/caching.html"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's single claim, that Spring Boot auto-configures the cache infrastructure as long as caching support is enabled via @EnableCaching, is stated nearly verbatim in source [1]. No other claims are made, so every factual claim is supported.",
+        "cost_usd": 0.0006281
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference's key fact is that @EnableCaching must be added for caching to be enabled, and that spring-boot-starter-cache alone is insufficient. The answer states that auto-configuration happens when @EnableCaching is used, which conveys the core requirement implicitly but does not explicitly say the starter alone is not enough. It also omits the advice against placing @EnableCaching on the main application class, which is a key fact in the reference.",
+        "cost_usd": 0.00014769999999999999
+      },
+      "answer_cost_usd": 0.001124,
+      "style": "symptom",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007758
+    },
+    {
+      "id": "G37",
+      "category": "howto",
+      "question": "We're migrating a legacy service from Jersey to WebFlux and need distributed tracing propagated across outgoing WebClient calls and exported to OpenTelemetry for our observabilty stack, what starters and properties do we need?",
+      "answerable": true,
+      "answer": "To propagate traces automatically over outgoing WebClient calls and export them to OpenTelemetry, you need the following starters, properties, and usage requirements:\n\n### Required Starters / Dependencies\n* `org.springframework.boot:spring-boot-starter-actuator` [2]\n* `io.micrometer:micrometer-tracing-bridge-otel` (bridges the Micrometer Observation API to OpenTelemetry) [2]\n* An OpenTelemetry exporter depending on your backend destination, such as:\n  * `io.opentelemetry:opentelemetry-exporter-otlp` (for OTLP collectors) [2]\n  * `io.opentelemetry:opentelemetry-exporter-zipkin` (for Zipkin) [2]\n  * `io.micrometer:micrometer-tracing-reporter-wavefront` (for Wavefront) [2]\n\n### Required Configuration Properties\n* Use `management.otlp.tracing.*` configuration properties if reporting using OTLP [2].\n* Use `management.zipkin.tracing.*` configuration properties if reporting to Zipkin [2].\n* Use `management.wavefront.*` configuration properties if reporting to Wavefront [2].\n* Use `management.opentelemetry.resource-attributes` to configure auto-configured Resource attributes [3].\n* Set `spring.reactor.context-propagation=auto` to enable automatic context propagation across reactive pipelines [5].\n\n### Implementation Requirement for WebClient\nYou must construct the client using the auto-configured `WebClient.Builder` to ensure automatic trace propagation works; creating a `WebClient` without using the auto-configured builder will prevent trace propagation [1].",
+      "answered": true,
+      "cited": [
+        "actuator/tracing.html > Tracer Implementations",
+        "actuator/observability.html > OpenTelemetry Support",
+        "actuator/observability.html > Context Propagation",
+        "actuator/tracing.html > Propagating Traces"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "Every dependency, property prefix, and builder requirement in the answer appears in sources [1], [2], [3], and [5]. The spring.reactor.context-propagation=auto setting, the management.opentelemetry.resource-attributes property, and the WebClient.Builder warning are all stated in those sources. The answer omits the sampling property from [4], but that is a completeness gap, not an unsupported claim.",
+        "cost_usd": 0.0008141
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer covers the actuator, micrometer-tracing-bridge-otel and opentelemetry-exporter-otlp starters, the management.otlp.tracing.* properties, and the requirement to build WebClient from the auto-configured builder. It omits the sampling property management.tracing.sampling.probability, which the reference lists as a key configuration fact.",
+        "cost_usd": 0.0003535
+      },
+      "answer_cost_usd": 0.0016494,
+      "style": "multi",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0011676
+    },
+    {
+      "id": "G38",
+      "category": "concept",
+      "question": "How do I encrypt database passwords inside application.yml using Jasypt so they are not stored in plain text?",
+      "answerable": true,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0009985,
+      "style": "task",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G40",
+      "category": "property",
+      "question": "I set spring.redis.host and spring.redis.port in my YAML file and IntelliJ flags them as unrecognized; what properties replaced them?",
+      "answerable": true,
+      "answer": "Custom connection details can be specified using `spring.data.redis.*` properties, meaning `spring.redis.host` and `spring.redis.port` are replaced by `spring.data.redis.host` and `spring.data.redis.port` [1].",
+      "answered": true,
+      "cited": [
+        "data/nosql.html > Redis"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer claims custom connection details use spring.data.redis.* properties, and that spring.redis.host and spring.redis.port are replaced by spring.data.redis.host and spring.data.redis.port. Source [1] explicitly states that custom connection details are specified using spring.data.redis.* properties, with examples for host and port. The claim that these replace the old spring.redis.* names is a direct inference from the sources' use of spring.data.redis.*, though the sources don't explicitly say 'replaced' or mention the old prefix. This is a reasonable direct inference, so the answer is supported.",
+        "cost_usd": 0.0006326
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference's key fact is that spring.data.redis.* replaces spring.redis.*, with host and port given as examples. The answer states exactly that: spring.redis.host and spring.redis.port are replaced by spring.data.redis.host and spring.data.redis.port. It does not mention the other spring.data.redis properties or the url option, but those are extras rather than the core fact the user needs, and nothing contradicts the reference.",
+        "cost_usd": 0.0001505
+      },
+      "answer_cost_usd": 0.001141,
+      "style": "identifier",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007831
+    },
+    {
+      "id": "G41",
+      "category": "annotation",
+      "question": "built a graalvm native executable and it compiles fine, why does jackson throw a refelction error at runtime whenever it tries to serialize one of my dto classes?",
+      "answerable": true,
+      "answer": "GraalVM is not directly aware of dynamic elements of your code and must be told about reflection, resources, serialization, and dynamic proxies [1]. \n\nMost hints are automatically inferred when accepting or returning data from a `@RestController` method, but when working with `WebClient`, `RestClient`, or `RestTemplate` directly, you might need to use `@RegisterReflectionForBinding` on any bean to provide the necessary reflection hints for classes that need binding during serialization or deserialization [2]. Alternatively, you can provide your own hints using the `RuntimeHintsRegistrar` API [2].",
+      "answered": true,
+      "cited": [
+        "packaging/native-image/introducing-graalvm-native-images.html > Key Differences with JVM Deployments",
+        "packaging/native-image/advanced-topics.html > Custom Hints"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "Every claim is supported by the sources: GraalVM must be told about reflection, resources, serialization, and proxies (source 1); hints are mostly inferred for @RestController data, while WebClient, RestClient, or RestTemplate may need @RegisterReflectionForBinding on any bean (source 2); and custom hints can be provided via RuntimeHintsRegistrar (source 2). No outside knowledge is needed.",
+        "cost_usd": 0.0005987000000000001
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer covers all key facts: hints are inferred for @RestController arguments/return values but not for WebClient, RestClient, or RestTemplate direct use; @RegisterReflectionForBinding on a bean is the fix; and RuntimeHintsRegistrar is an alternative. It omits the explicit @ImportRuntimeHints activation mechanism and the example class argument, but names the key mechanisms and does not contradict the reference.",
+        "cost_usd": 0.00016869999999999998
+      },
+      "answer_cost_usd": 0.0010591999999999997,
+      "style": "symptom",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007674000000000001
+    },
+    {
+      "id": "G42",
+      "category": "concept",
+      "question": "How does Spring Boot decide whether to start a servlet web application with Spring MVC or a reactive one with WebFlux when both starters end up on the classpath?",
+      "answerable": true,
+      "answer": "When both Spring MVC and Spring WebFlux are present on the classpath, Spring Boot gives precedence to Spring MVC and auto-configures Spring MVC rather than WebFlux [1][2][3].",
+      "answered": true,
+      "cited": [
+        "features/spring-application.html > Web Environment",
+        "testing/spring-boot-applications.html > Detecting Web Application Type",
+        "web/reactive.html > The “Spring WebFlux Framework”"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer claims that when both MVC and WebFlux are present, Spring Boot gives precedence to Spring MVC and auto-configures it rather than WebFlux. Source [1] states that if Spring MVC is present, a servlet context is used, and that using both means MVC is used by default. Source [2] says that if both are present, Spring MVC takes precedence. Source [3] confirms adding both starters results in Spring MVC being auto-configured. All claims are supported.",
+        "cost_usd": 0.000662
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer correctly says Spring MVC takes precedence when both are present, but it omits the mechanism the reference gives: SpringApplication picks the WebApplicationType, and reactive is chosen only when MVC is absent and WebFlux is present. It also leaves out the override, SpringApplication.setWebApplicationType(WebApplicationType.REACTIVE), which the reference includes as a key fact.",
+        "cost_usd": 0.000273
+      },
+      "answer_cost_usd": 0.0010766999999999999,
+      "style": "concept",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0009350000000000001
+    },
+    {
+      "id": "G44",
+      "category": "not_in_docs",
+      "question": "We're finally upgrading an old monolith that still imports javax.persistence everywhere, can I use OpenRewrite to migrate the codebase to jakarta automatically?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0012496,
+      "style": "near_miss",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G45",
+      "category": "howto",
+      "question": "spring boot rsocket server setup",
+      "answerable": true,
+      "answer": "Spring Boot provides RSocket server auto-configuration via the `spring-boot-starter-rsocket` dependency [1]. \n\nYou can set up an RSocket server in the following ways:\n\n- **Exposed over WebSocket from a WebFlux server** (supported only with Reactor Netty) [1]:\n  Properties:\n  ```properties\n  spring.rsocket.server.mapping-path=/rsocket\n  spring.rsocket.server.transport=websocket\n  ```\n  YAML:\n  ```yaml\n  spring:\n    rsocket:\n      server:\n        mapping-path: \"/rsocket\"\n        transport: \"websocket\"\n  ```\n\n- **As an independent, embedded TCP or websocket server** by defining a port [1]:\n  Properties:\n  ```properties\n  spring.rsocket.server.port=9898\n  ```\n  YAML:\n  ```yaml\n  spring:\n    rsocket:\n      server:\n        port: 9898\n  ```\n\n- **Using Spring Integration** (if `spring-integration-rsocket` is available on the classpath), by configuring `spring.rsocket.server.*` properties to let it use `IntegrationRSocketEndpoint` or `RSocketOutboundGateway` components [2].",
+      "answered": true,
+      "cited": [
+        "messaging/rsocket.html > RSocket Server Auto-configuration",
+        "messaging/spring-integration.html"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "Every claim matches the sources: the spring-boot-starter-rsocket dependency, the WebFlux WebSocket properties and the Reactor Netty restriction, the embedded TCP/WebSocket server on port 9898, and the Spring Integration route via spring-integration-rsocket with IntegrationRSocketEndpoint or RSocketOutboundGateway in [2]. No unsupported claims appear.",
+        "cost_usd": 0.0005981000000000001
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer includes the starter dependency, the port 9898 setting for standalone TCP/websocket server, and the mapping-path=/rsocket plus transport=websocket setup for WebFlux with the Reactor Netty caveat. All key facts from the reference are present and not contradicted. The Spring Integration extra bullet is additional detail and not a contradiction, though its claim is loosely worded.",
+        "cost_usd": 0.00017790000000000001
+      },
+      "answer_cost_usd": 0.00141,
+      "style": "vague",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007760000000000001
+    },
+    {
+      "id": "G46",
+      "category": "annotation",
+      "question": "why aren't my jpa entities getting picked up by spring data when they live in a sibling package and the interface has @Repositroy?",
+      "answerable": true,
+      "answer": "Auto-configured features and Spring Data repositories look by default in auto-configuration packages, which are determined by the `@EnableAutoConfiguration` annotation (either directly or through `@SpringBootApplication`) [1]. If entities and repositories are in sibling packages outside of the default search package defined by the main application class, they may not be picked up automatically unless additional packages are configured using `@AutoConfigurationPackage` [1], entity scanning locations are customized using `@EntityScan` [3], or repository locations are customized using `@EnableJpaRepositories` [4].",
+      "answered": true,
+      "cited": [
+        "using/auto-configuration.html > Auto-configuration Packages",
+        "data/sql.html > JPA and Spring Data JPA",
+        "data/sql.html > JPA and Spring Data JPA > Spring Data JPA Repositories"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "Every factual claim is supported: auto-configuration packages are determined by @EnableAutoConfiguration/@SpringBootApplication and can be extended with @AutoConfigurationPackage [1], the main class's package is the default search package for @Entity classes [2], and @EntityScan and @EnableJpaRepositories customize entity and repository locations [3][4]. The answer's hedged 'may not be picked up' is a reasonable reading of those sources. It does not address the @Repositroy typo, but it makes no claim about that annotation.",
+        "cost_usd": 0.000654
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer explains that scanning is limited to the auto-configuration packages, which are tied to the main application class, so sibling-package entities are missed. It offers @EntityScan and @EnableJpaRepositories as fixes, matching the reference's alternatives. It omits the suggestion to move the main class to a higher root package, but that is one of two options and not required.",
+        "cost_usd": 0.0004425
+      },
+      "answer_cost_usd": 0.000958,
+      "style": "symptom",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0010965
+    },
+    {
+      "id": "G49",
+      "category": "concept",
+      "question": "What is the difference between enabling an Actuator endpoint and exposing it over HTTP or JMX?",
+      "answerable": true,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0009634,
+      "style": "concept",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G50",
+      "category": "not_in_docs",
+      "question": "If I build a container image with Cloud Native Buildpacks via Maven, how do I enable CDS inside that image and also pass custom JVM memory options for prod?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0006655,
+      "style": "multi",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G51",
+      "category": "not_in_docs",
+      "question": "How do I configure Spring Cloud Gateway route predicates and rate limiting backed by Redis?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0012277,
+      "style": "near_miss",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G52",
+      "category": "property",
+      "question": "When I run my Spring Boot app with spring-boot-docker-compose on the classpath, my Compose containers shut down as soon as the app exits, which slows down my restart loop.",
+      "answerable": true,
+      "answer": "You can change the lifecycle management by setting the `spring.docker.compose.lifecycle-management` property to `start-only` so that it starts Docker Compose when the application starts and leaves it running [1]. \n\nProperties configuration:\n```properties\nspring.docker.compose.lifecycle-management=start-only\n```\n\nYAML configuration:\n```yaml\nspring:\n  docker:\n    compose:\n      lifecycle-management: start-only\n```",
+      "answered": true,
+      "cited": [
+        "features/dev-services.html > Docker Compose Support > Controlling the Docker Compose Lifecycle"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are the property name spring.docker.compose.lifecycle-management, the value start-only, and its meaning (start Compose on startup and leave it running). All appear in source [1], including the properties and YAML examples. No unsupported claims.",
+        "cost_usd": 0.00037140000000000003
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference has two key facts: the default behavior (compose up at startup, compose stop at shutdown) and the start-only value that starts Compose and leaves containers running. The answer gives the correct property and value and explains start-only leaves containers running, with correct YAML and properties examples. It omits the default behavior explanation and the note that none disables both start and stop, which are key facts in the reference.",
+        "cost_usd": 0.00014869999999999998
+      },
+      "answer_cost_usd": 0.000811,
+      "style": "symptom",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0005201
+    },
+    {
+      "id": "G53",
+      "category": "annotation",
+      "question": "How do I assert in a JUnit 5 test that my Spring Boot service logged a specific warning message?",
+      "answerable": true,
+      "answer": "To assert that your service logged a specific message, use the `OutputCaptureExtension` JUnit extension by adding `@ExtendWith(OutputCaptureExtension.class)` to your test class and injecting `CapturedOutput` as an argument to your test method, then use AssertJ to check the output [1]. For example:\n\n```java\nimport org.junit.jupiter.api.Test;\nimport org.junit.jupiter.api.extension.ExtendWith;\n\nimport org.springframework.boot.test.system.CapturedOutput;\nimport org.springframework.boot.test.system.OutputCaptureExtension;\n\nimport static org.assertj.core.api.Assertions.assertThat;\n\n@ExtendWith(OutputCaptureExtension.class)\nclass MyOutputCaptureTests {\n\n\t@Test\n\tvoid testName(CapturedOutput output) {\n\t\t// invoke your service here\n\t\tassertThat(output).contains(\"your specific warning message\");\n\t}\n\n}\n```",
+      "answered": true,
+      "cited": [
+        "testing/test-utilities.html > OutputCaptureExtension"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The OutputCaptureExtension usage, the CapturedOutput injection, and the AssertJ code are all taken from source [1]. The claim that logged messages appear in captured output rests on source [5], which says default logging echoes messages to the console, but no source explicitly says console output is System.out. That link is a reasonable inference rather than a stated fact, so the grade is a pass with some doubt.",
+        "cost_usd": 0.0007146
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer covers the key facts: @ExtendWith(OutputCaptureExtension.class), injecting CapturedOutput into the test method, and asserting with assertThat(output).contains(...). It omits the note that the capture covers System.out and System.err, where log output goes, but that is background explaining why it works rather than an action the user must take. Nothing contradicts the reference.",
+        "cost_usd": 0.0001649
+      },
+      "answer_cost_usd": 0.0011948,
+      "style": "task",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008795000000000001
+    },
+    {
+      "id": "G54",
+      "category": "not_in_docs",
+      "question": "What values are valid for spring.kafka.consumer.auto-offset and does Boot override the default Kafka client value",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0009538,
+      "style": "identifier",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G55",
+      "category": "concept",
+      "question": "How does Spring Boot auto-configure jOOQ's DSLContext, and how does it determine the SQL dialect automatically?",
+      "answerable": true,
+      "answer": "Spring Boot auto-configures a DSLContext as a Spring Bean and connects it to your application DataSource [2]. \n\nTo determine the SQL dialect automatically, Spring Boot determines the SQL dialect to use for your datasource unless the `spring.jooq.sql-dialect` property has been configured [1]. If Spring Boot cannot detect the dialect, it uses `DEFAULT` [1].",
+      "answered": true,
+      "cited": [
+        "data/sql.html > Using jOOQ",
+        "data/sql.html > Using jOOQ"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are that Spring Boot auto-configures a DSLContext bean connected to the DataSource (source [2] states this), that dialect is determined automatically unless spring.jooq.sql-dialect is set (source [1]), and that it falls back to DEFAULT if detection fails (source [1]). All property names and values match the sources; no unsupported claims appear.",
+        "cost_usd": 0.00042070000000000003
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer covers the DSLContext bean connected to the DataSource, the spring.jooq.sql-dialect override, and the DEFAULT fallback when detection fails. It omits the fact that only open source jOOQ edition dialects can be auto-configured, which is a key fact in the reference answer. That omission makes it incomplete.",
+        "cost_usd": 0.000142
+      },
+      "answer_cost_usd": 0.0008019,
+      "style": "concept",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0005627000000000001
+    },
+    {
+      "id": "G56",
+      "category": "property",
+      "question": "My /actuator/health endpoint only returns status UP and hides the database and disk space details when I call it from another machine.",
+      "answerable": true,
+      "answer": "The information exposed by the health endpoint depends on the `management.endpoint.health.show-details` and `management.endpoint.health.show-components` properties, whose default value is `never` (meaning details are never shown) [1]. \n\nTo show details to all users, you can set the property to `always`:\n\nProperties:\n```properties\nmanagement.endpoint.health.show-details=always\n```\n\nYAML:\n```yaml\nmanagement:\n  endpoint:\n    health:\n      show-details: \"always\"\n```\n\nIf you set it to `when-authorized`, details are shown only to authorized users based on roles configured via `management.endpoint.health.roles` [1]. Note that if your application is secured and you wish to use `always`, your security configuration must permit access to the health endpoint for both authenticated and unauthenticated users [1].",
+      "answered": true,
+      "cited": [
+        "actuator/endpoints.html > Health Information"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims about `show-details` and `show-components`, the default of `never`, the meaning of `when-authorized` with `management.endpoint.health.roles`, and the security note for `always` all appear in source [1]. The `always` property and YAML examples use property names and values that the sources state, so they follow directly from the sources.",
+        "cost_usd": 0.0006957
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer names management.endpoint.health.show-details and show-components with default never, gives always for all users, when-authorized for authorized users, and roles via management.endpoint.health.roles. These match every key fact in the reference. The extra security note does not contradict the reference.",
+        "cost_usd": 0.0001372
+      },
+      "answer_cost_usd": 0.0014645,
+      "style": "symptom",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008329
+    },
+    {
+      "id": "G57",
+      "category": "not_in_docs",
+      "question": "How do I point Flyway at a custom migrations folder in application.properties (well we use YAML actually) and make sure it runs before Hibernate validates the schema?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0010741,
+      "style": "task",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G60",
+      "category": "annotation",
+      "question": "Does spring-boot-starter-validation automatically register a MethodValidationPostProcessor for @Validated beans?",
+      "answerable": true,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0009115,
+      "style": "identifier",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G61",
+      "category": "property",
+      "question": "My Kafka Streams topology refuses to start in Spring Boot complaining that application.id is required, even though I already configured spring.kafka.consumer.group-id.",
+      "answerable": true,
+      "answer": "Enabling Kafka Streams means that the application id and bootstrap servers must be set, and the application id can be configured using `spring.kafka.streams.application-id`, which defaults to `spring.application.name` if not set [1].",
+      "answered": true,
+      "cited": [
+        "messaging/kafka.html > Kafka Streams"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are that application id and bootstrap servers must be set for Kafka Streams, that the application id is configured via spring.kafka.streams.application-id, and that it defaults to spring.application.name. Source [1] states all of these explicitly, and the citation [1] is correct. The answer does not address spring.kafka.consumer.group-id, but it makes no unsupported factual claim about it.",
+        "cost_usd": 0.0006083000000000001
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer correctly gives spring.kafka.streams.application-id, its default from spring.application.name, and the need for bootstrap servers. It omits two key facts from the reference: that the consumer group-id is not used for Kafka Streams, and that streams must be enabled with @EnableKafkaStreams.",
+        "cost_usd": 0.00020590000000000002
+      },
+      "answer_cost_usd": 0.0010908,
+      "style": "symptom",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008142000000000002
+    },
+    {
+      "id": "G64",
+      "category": "howto",
+      "question": "If I define an SSL bundle in application.yaml, how do I apply that same bundle to both my embedded Netty server and an outbound RestClient?",
+      "answerable": true,
+      "answer": "Once configured using properties, SSL bundles can be referred to by name in configuration properties for connections auto-configured by Spring Boot, and the RestClient Ssl Support can be used to apply the bundle to an outbound RestClient [1][2]. \n\nTo apply the SSL bundle to your `RestClient`, you can inject a `RestClientSsl` instance and use the builder’s `apply` method with `ssl.fromBundle(\"mybundle\")` [1]:\n\n```java\nimport org.springframework.boot.autoconfigure.web.client.RestClientSsl;\nimport org.springframework.stereotype.Service;\nimport org.springframework.web.client.RestClient;\n\n@Service\npublic class MyService {\n\n\tprivate final RestClient restClient;\n\n\tpublic MyService(RestClient.Builder restClientBuilder, RestClientSsl ssl) {\n\t\tthis.restClient = restClientBuilder.baseUrl(\"https://example.org\").apply(ssl.fromBundle(\"mybundle\")).build();\n\t}\n\n\tpublic Details someRestCall(String name) {\n\t\treturn this.restClient.get().uri(\"/{name}/details\", name).retrieve().body(Details.class);\n\t}\n\n}\n```[1]\n\nAlternatively, you can use `ClientHttpRequestFactorySettings` with `ClientHttpRequestFactoryBuilder` by injecting `SslBundles` [1]:\n\n```java\nimport java.time.Duration;\n\nimport org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;\nimport org.springframework.boot.http.client.ClientHttpRequestFactorySettings;\nimport org.springframework.boot.ssl.SslBundles;\nimport org.springframework.http.client.ClientHttpRequestFactory;\nimport org.springframework.stereotype.Service;\nimport org.springframework.web.client.RestClient;\n\n@Service\npublic class MyService {\n\n\tprivate final RestClient restClient;\n\n\tpublic MyService(RestClient.Builder restClientBuilder, SslBundles sslBundles) {\n\t\tClientHttpRequestFactorySettings settings = ClientHttpRequestFactorySettings\n\t\t\t.ofSslBundle(sslBundles.getBundle(\"mybundle\"))\n\t\t\t.withReadTimeout(Duration.ofMinutes(2));\n\t\tClientHttpRequestFactory requestFactory = ClientHttpRequestFactoryBuilder.detect().build(settings);\n\t\tthis.restClient = restClientBuilder.baseUrl(\"https://example.org\").requestFactory(requestFactory).build();\n\t}\n\n\tpublic Details someRestCall(String name) {\n\t\treturn this.restClient.get().uri(\"/{name}/details\", name).retrieve().body(Details.class);\n\t}\n\n}\n```[1]\n\nThe sources do not contain specific configuration instructions for applying the same bundle to an embedded Netty server.",
+      "answered": true,
+      "cited": [
+        "io/rest-client.html > RestClient > RestClient SSL Support",
+        "features/ssl.html > Applying SSL Bundles"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are all supported: source [2] says SSL bundles can be referenced by name for auto-configured connections, and source [1] describes injecting RestClientSsl with apply(ssl.fromBundle(...)) and the SslBundles/ClientHttpRequestFactorySettings alternative. The code blocks match source [1] (with the Details import omitted, not altered). The closing statement that the sources lack Netty-specific instructions is accurate, since none of the sources mention Netty.",
+        "cost_usd": 0.0007827
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer correctly covers the RestClient part, using RestClientSsl with apply(ssl.fromBundle(...)) before build(). It omits the key fact that the embedded server is configured with server.ssl.bundle=<bundle-name>, and instead says the sources give no instructions for the embedded server.",
+        "cost_usd": 0.0002719
+      },
+      "answer_cost_usd": 0.0024304,
+      "style": "multi",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0010546
+    },
+    {
+      "id": "G65",
+      "category": "not_in_docs",
+      "question": "How do I prevent duplicate @Scheduled job runs across multiple Kubernetes replicas using ShedLock?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0010788999999999998,
+      "style": "near_miss",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G66",
+      "category": "annotation",
+      "question": "I wrote a @WebMvcTest for a controller that injects a Spring Data repository, and the test fails on startup complaining that no qualifying bean exists for the repository.",
+      "answerable": true,
+      "answer": "@WebMvcTest auto-configures the Spring MVC infrastructure and limits scanned beans to @Controller, @ControllerAdvice, @JsonComponent, Converter, GenericConverter, Filter, HandlerInterceptor, WebMvcConfigurer, WebMvcRegistrations, and HandlerMethodArgumentResolver, while regular @Component and @ConfigurationProperties beans are not scanned [1]. Spring Data repositories are not included in these scanned beans. Often, @WebMvcTest is used in combination with @MockitoBean to provide mock implementations for required collaborators [1].",
+      "answered": true,
+      "cited": [
+        "testing/spring-boot-applications.html > Auto-configured Spring MVC Tests"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims about @WebMvcTest limiting scanned beans to the listed types, excluding regular @Component and @ConfigurationProperties beans, and the common use of @MockitoBean are all stated in source [1]. The claim that Spring Data repositories are not included follows directly from that closed list of scanned types. The answer gives no property names, values, or code that are unsupported.",
+        "cost_usd": 0.0008698000000000001
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference's key facts are that @WebMvcTest is a slice that scans only MVC components, so the repository is not created, and that the fix is to supply the collaborator as a @MockitoBean. The answer states the slice scanning limits, says Spring Data repositories are not included, and recommends @MockitoBean for required collaborators. It does not give the repository-field example explicitly, but the guidance covers it without contradicting the reference.",
+        "cost_usd": 0.0002744
+      },
+      "answer_cost_usd": 0.0013846,
+      "style": "symptom",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0011442000000000002
+    },
+    {
+      "id": "G67",
+      "category": "howto",
+      "question": "Is -Djarmode=layertools still the right way to extract layers for a Dockerfile in Boot 3.5, or did something replace it?",
+      "answerable": true,
+      "answer": "`-Djarmode=tools` has replaced `-Djarmode=layertools` [1][5].",
+      "answered": true,
+      "cited": [
+        "packaging/container-images/dockerfiles.html",
+        "packaging/efficient.html > Unpacking the Executable jar"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": false,
+        "reasoning": "The sources show `-Djarmode=tools` with `extract` and `list-layers` commands, but none mention `-Djarmode=layertools` or state that `tools` replaced it. The claim that `tools` has replaced `layertools` is a historical fact not found in the cited sources [1][5], so it is unsupported.",
+        "cost_usd": 0.0005676
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference gives several key facts: use -Djarmode=tools with the extract --layers --destination command, copy the dependencies, spring-boot-loader, snapshot-dependencies and application directories into the runtime image, and the jar needs spring-boot-jarmode-tools added. The answer only states that -Djarmode=tools replaced layertools. It omits the command, the destination, the directory list, and the tools-jar requirement, so it leaves out key facts.",
+        "cost_usd": 0.0001564
+      },
+      "answer_cost_usd": 0.0008995,
+      "style": "identifier",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 0.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.000724
+    },
+    {
+      "id": "G68",
+      "category": "property",
+      "question": "How do I set connect and read timeouts globally for RestClient, and can I still override them for one specific downstream service?",
+      "answerable": true,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0014056,
+      "style": "task",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "G69",
+      "category": "concept",
+      "question": "tbh I'm confused about custom starters, how does Boot decide auto-configuration ordering now that META-INF/spring.factories no longer registers them?",
+      "answerable": true,
+      "answer": "If your configuration needs to be applied in a specific order, you can use the `before`, `beforeName`, `after`, and `afterName` attributes on the `@AutoConfiguration` annotation, or use the dedicated `@AutoConfigureBefore` and `@AutoConfigureAfter` annotations [1]. Additionally, you can use `@AutoConfigureOrder` to order certain auto-configurations that should not have any direct knowledge of each other [1].",
+      "answered": true,
+      "cited": [
+        "features/developing-auto-configuration.html > Locating Auto-configuration Candidates"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims about before/beforeName/after/afterName on @AutoConfiguration, @AutoConfigureBefore/@AutoConfigureAfter, and @AutoConfigureOrder are all stated in source [1]. The answer does not address the spring.factories premise or discover candidates via the imports file, but it makes no unsupported factual claims. Everything stated is directly supported.",
+        "cost_usd": 0.0005456
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer covers the ordering attributes on @AutoConfiguration, @AutoConfigureBefore/@AutoConfigureAfter, and @AutoConfigureOrder. It omits the key fact that classes are registered by listing them in META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports, which directly answers the user's question about the replaced spring.factories mechanism. It also omits that ordering affects only bean definition order, not bean creation.",
+        "cost_usd": 0.0002529
+      },
+      "answer_cost_usd": 0.0010656999999999997,
+      "style": "concept",
+      "messy": true,
+      "author": "gemini",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007985000000000001
+    },
+    {
+      "id": "G70",
+      "category": "not_in_docs",
+      "question": "How do I configure Resilience4j circuit breakers and retry fallbacks with @CircuitBreaker in a Spring Boot service?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0011287,
+      "style": "near_miss",
+      "messy": false,
+      "author": "gemini",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "C01",
+      "category": "annotation",
+      "question": "every time devtools restarts the app my postgres testcontainer gets recreated and i lose my local data",
+      "answerable": true,
+      "answer": "Annotate your PostgreSQL container bean or bean method with `@RestartScope` [1]. Beans annotated with `@RestartScope` are not recreated when devtools restarts the application, allowing them to keep their state despite the restart [1].",
+      "answered": true,
+      "cited": [
+        "features/dev-services.html > Testcontainers Support > Using Testcontainers at Development Time > Using DevTools with Testcontainers at Development Time"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are that annotating the container bean or bean method with @RestartScope prevents recreation on devtools restart, and that such beans keep their state. Source [1] states exactly that: @RestartScope beans won't be recreated on devtools restart, and container beans keep state despite restart. The answer does not claim anything beyond this, and the PostgreSQL mention is only an application of the general container guidance, not an unsupported fact.",
+        "cost_usd": 0.0005288
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference's key facts are: annotate the container @Bean method with @RestartScope, and such beans are not recreated on DevTools restart so the container keeps state. The answer states both facts clearly and correctly, with no contradictions.",
+        "cost_usd": 0.0001139
+      },
+      "answer_cost_usd": 0.0009216999999999999,
+      "style": "symptom",
+      "messy": true,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0006427
+    },
+    {
+      "id": "C02",
+      "category": "property",
+      "question": "my compose services start fine with bootRun but never come up when I run my integration tests",
+      "answerable": true,
+      "answer": "To enable Docker Compose support in tests, set `spring.docker.compose.skip.in-tests` to `false` [1]. \n\nIf you are using Gradle, you also need to change the configuration of the `spring-boot-docker-compose` dependency from `developmentOnly` to `testAndDevelopmentOnly`:\n\n```gradle\ndependencies {\n\ttestAndDevelopmentOnly(\"org.springframework.boot:spring-boot-docker-compose\")\n}\n```",
+      "answered": true,
+      "cited": [
+        "features/dev-services.html > Docker Compose Support"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are the property spring.docker.compose.skip.in-tests set to false and the Gradle change from developmentOnly to testAndDevelopmentOnly with the matching dependency snippet; both appear verbatim in source [1]. The citation [1] is correct and no unsupported claims are made.",
+        "cost_usd": 0.0005285
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer states both key facts from the reference: set spring.docker.compose.skip.in-tests to false, and for Gradle change the spring-boot-docker-compose dependency from developmentOnly to testAndDevelopmentOnly. It does not explicitly say Docker Compose is disabled in tests by default, which is background rather than an action item, and nothing contradicts the reference.",
+        "cost_usd": 0.0001476
+      },
+      "answer_cost_usd": 0.0011358,
+      "style": "symptom",
+      "messy": true,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0006761
+    },
+    {
+      "id": "C03",
+      "category": "annotation",
+      "question": "@DataJpaTest keeps swapping my postgres datasource for an in-memory db, i want it to hit the real one",
+      "answerable": true,
+      "answer": "You can run tests against a real database instead of an in-memory embedded one by using the `@AutoConfigureTestDatabase` annotation with `replace = Replace.NONE` (or `AutoConfigureTestDatabase.Replace.NONE` in Kotlin) [1]. \n\nExample in Java:\n```java\nimport org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;\nimport org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase.Replace;\nimport org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;\n\n@DataJpaTest\n@AutoConfigureTestDatabase(replace = Replace.NONE)\nclass MyRepositoryTests {\n\n\t// ...\n\n}\n``` [1]\n\nExample in Kotlin:\n```kotlin\nimport org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase\nimport org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest\n\n@DataJpaTest\n@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)\nclass MyRepositoryTests {\n\n\t// ...\n\n}\n``` [1]",
+      "answered": true,
+      "cited": [
+        "testing/spring-boot-applications.html > Auto-configured Data JPA Tests"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are the annotation @AutoConfigureTestDatabase with replace = Replace.NONE, the Kotlin form AutoConfigureTestDatabase.Replace.NONE, and the Java and Kotlin examples. All of these appear verbatim in source [1]. The answer does not claim anything beyond what the sources state, and the citations match the content.",
+        "cost_usd": 0.0005359000000000001
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference's key facts are: @DataJpaTest defaults to replacing the datasource with an embedded in-memory DB, and adding @AutoConfigureTestDatabase(replace = Replace.NONE) to the test class makes it use the real database. The answer states the annotation and the Replace.NONE value, with correct imports and examples. It does not explicitly restate that the default is an embedded in-memory database, but it implies it by framing the fix as switching away from an in-memory embedded DB, and nothing contradicts the reference.",
+        "cost_usd": 0.0002001
+      },
+      "answer_cost_usd": 0.0013206999999999997,
+      "style": "symptom",
+      "messy": true,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007360000000000001
+    },
+    {
+      "id": "C04",
+      "category": "concept",
+      "question": "I added @ComponentScan on my main class to pick up a shared lib package and now my @DataJpaTest loads controllers and services too",
+      "answerable": true,
+      "answer": "Using an explicit @ComponentScan directive on your @SpringBootApplication-annotated class disables the exclude filters defined by the underlying component scan configuration, which are normally used to make sure slicing works as expected [4]. Doing so effectively overrides the default component scan directive with the side effect of scanning those packages regardless of the slice you chose, causing a @DataJpaTest to suddenly scan components and user configurations of your application [1]. \n\nTo fix this issue, you can move the custom directive to a separate class [1]. Alternatively, if this is not an option, you can create a `@SpringBootConfiguration` somewhere in the hierarchy of your test so that it is used instead, or you can specify a source for your test to disable the behavior of finding a default one [1]. If you are using slicing, you should define the exclude filters again [4].",
+      "answered": true,
+      "cited": [
+        "testing/spring-boot-applications.html > Detecting Test Configuration",
+        "testing/spring-boot-applications.html > User Configuration and Slicing"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims about the explicit @ComponentScan disabling exclude filters, the side effect of scanning regardless of slice, moving the directive to a separate class, creating a @SpringBootConfiguration, specifying a source, and redefining exclude filters are all stated in sources [1] and [4]. Every factual claim is supported by the provided sources, with no outside knowledge needed.",
+        "cost_usd": 0.0005612000000000001
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The answer covers all key facts: explicit @ComponentScan on the @SpringBootApplication class replaces the default scan with its exclude filters, causing slices to load extra components; the fix is moving the @ComponentScan to a separate class; and the alternative of creating a @SpringBootConfiguration in the test hierarchy. It adds extra suggestions (specify a source, redefine exclude filters) that do not contradict the reference.",
+        "cost_usd": 0.00017380000000000002
+      },
+      "answer_cost_usd": 0.0012574,
+      "style": "symptom",
+      "messy": false,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007350000000000001
+    },
+    {
+      "id": "C05",
+      "category": "property",
+      "question": "/actuator/env shows ****** for every value even on my laptop, how do I see real values?",
+      "answerable": true,
+      "answer": "Values can be viewed in an unsanitized form when no custom `SanitizingFunction` beans apply and the `show-values` property has been set to something other than `never` (such as `always` or `when-authorized`) [1]. \n\nFor example, you can configure the `env` endpoint using properties or YAML like this [1]:\n\nProperties:\n```properties\nmanagement.endpoint.env.show-values=always\n```\n\nYAML:\n```yaml\nmanagement:\n  endpoint:\n    env:\n      show-values: \"always\"\n```",
+      "answered": true,
+      "cited": [
+        "actuator/endpoints.html > Sanitize Sensitive Values"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are that values show unsanitized when no custom SanitizingFunction applies and show-values is set to something other than never (such as always or when-authorized), which matches source [1]. The example property management.endpoint.env.show-values=always and its YAML equivalent also appear in source [1]'s described configuration options. All claims are supported by the sources.",
+        "cost_usd": 0.0005385
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference lists key facts: show-values defaults to never (sanitized by default), set management.endpoint.env.show-values to always or when-authorized (with optional roles), and ensure no custom SanitizingFunction bean applies. The answer covers show-values with always/when-authorized, the SanitizingFunction condition, and gives correct property/YAML examples. It omits explicitly stating that never is the default cause and omits the roles option for when-authorized, which are key details missing from the reference.",
+        "cost_usd": 0.0001662
+      },
+      "answer_cost_usd": 0.0011587,
+      "style": "symptom",
+      "messy": true,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007047
+    },
+    {
+      "id": "C06",
+      "category": "property",
+      "question": "in docker-compose how do I set the first element of my.service list (my.service[0].other) through an env var?",
+      "answerable": true,
+      "answer": "To set the first element of the list (`my.service[0].other`), you should use the environment variable name `MY_SERVICE_0_OTHER` [1].",
+      "answered": true,
+      "cited": [
+        "features/external-config.html > Type-safe Configuration Properties > Relaxed Binding"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer claims the environment variable name for my.service[0].other is MY_SERVICE_0_OTHER, which source [1] explicitly states. The answer's claim is fully supported and cites the correct source. It does not provide a docker-compose example, but the grading only checks faithfulness of stated claims.",
+        "cost_usd": 0.0006443000000000001
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer gives the correct environment variable name MY_SERVICE_0_OTHER, matching the reference. It omits the general rule explaining how the name is derived (underscores around index, replace dots, remove dashes, uppercase), which is a key fact in the reference. Since the rule is part of what the reference states as key information, its absence is a missing fact.",
+        "cost_usd": 0.0001304
+      },
+      "answer_cost_usd": 0.0012756,
+      "style": "identifier",
+      "messy": true,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007747000000000001
+    },
+    {
+      "id": "C07",
+      "category": "property",
+      "question": "devtools prints a huge condition evaluation delta on each restart, can I turn that off?",
+      "answerable": true,
+      "answer": "Yes, you can turn off the condition evaluation delta report by setting the `spring.devtools.restart.log-condition-evaluation-delta` property to `false` [1]. \n\nProperties:\n```properties\nspring.devtools.restart.log-condition-evaluation-delta=false\n```\n\nYAML:\n```yaml\nspring:\n  devtools:\n    restart:\n      log-condition-evaluation-delta: false\n```",
+      "answered": true,
+      "cited": [
+        "using/devtools.html > Automatic Restart"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer states that the condition evaluation delta report can be disabled by setting spring.devtools.restart.log-condition-evaluation-delta to false, with matching properties and YAML examples. Source [1] states exactly this property, its value, and both config formats, and cites [1] correctly. All claims are supported.",
+        "cost_usd": 0.0006029
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference's key facts are: yes, it can be turned off, and the property is spring.devtools.restart.log-condition-evaluation-delta set to false. The answer states both, with the correct property name and value, plus equivalent properties and YAML examples. Nothing contradicts the reference.",
+        "cost_usd": 0.0001268
+      },
+      "answer_cost_usd": 0.0012361999999999998,
+      "style": "task",
+      "messy": true,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0007297
+    },
+    {
+      "id": "C08",
+      "category": "property",
+      "question": "Chrome drops our session cookie when the app runs inside a partner's iframe",
+      "answerable": true,
+      "answer": "You can change the SameSite attribute of your session cookie by using the `server.servlet.session.cookie.same-site` property [1]. For example, to set the SameSite attribute to None, add the following configuration [1]:\n\nProperties:\n```properties\nserver.servlet.session.cookie.same-site=none\n```\n\nYAML:\n```yaml\nserver:\n  servlet:\n    session:\n      cookie:\n        same-site: \"none\"\n```",
+      "answered": true,
+      "cited": [
+        "web/servlet.html > Embedded Servlet Container Support > Customizing Embedded Servlet Containers"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are the property name server.servlet.session.cookie.same-site, its value none, and the properties/YAML examples. All of these appear verbatim in source [1], which states that the property sets the session cookie's SameSite attribute and gives the same examples. The answer does not claim the property fixes the iframe issue, so nothing unsupported is asserted.",
+        "cost_usd": 0.0006292
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer correctly gives the property server.servlet.session.cookie.same-site=none for the session cookie. It omits the reference's second key fact, that other cookies need a CookieSameSiteSupplier bean. It also omits the note that this is supported by Tomcat, Jetty and Undertow.",
+        "cost_usd": 0.0002445
+      },
+      "answer_cost_usd": 0.0012632,
+      "style": "symptom",
+      "messy": false,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008737
+    },
+    {
+      "id": "C09",
+      "category": "property",
+      "question": "I want MVC errors as application/problem+json instead of Boot's default error JSON",
+      "answerable": true,
+      "answer": "Set `spring.mvc.problemdetails.enabled` to `true` [1][3].",
+      "answered": true,
+      "cited": [
+        "web/servlet.html > The “Spring Web MVC Framework”",
+        "web/servlet.html > The “Spring Web MVC Framework” > Error Handling"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer claims setting spring.mvc.problemdetails.enabled to true enables application/problem+json for MVC errors. Sources [1] and [3] both state that this property, set to true, enables the support for Spring MVC problem details. The claim is fully supported and the citations match.",
+        "cost_usd": 0.0007403
+      },
+      "correctness": {
+        "passed": true,
+        "reasoning": "The reference's key facts are the property spring.mvc.problemdetails.enabled set to true, and that responses then use RFC 9457 Problem Details with application/problem+json. The answer gives the property and value correctly, which covers the essential fact. It omits the explicit mention of RFC 9457 and the application/problem+json media type, but these describe the outcome of the setting rather than an action the user must take, so the user still gets what they need to solve the problem.",
+        "cost_usd": 0.0001426
+      },
+      "answer_cost_usd": 0.001236,
+      "style": "task",
+      "messy": false,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 1.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008829
+    },
+    {
+      "id": "C10",
+      "category": "property",
+      "question": "some library drags Apache HttpClient onto the classpath and RestClient started using it, I want a different client",
+      "answerable": true,
+      "answer": "You can use the `spring.http.client.factory` property to pick a specific factory [1]. For example, to use Jetty's HttpClient instead, add the following configuration:\n\nProperties:\n```properties\nspring.http.client.factory=jetty\n```\n\nYAML:\n```yaml\nspring:\n  http:\n    client:\n      factory: jetty\n```",
+      "answered": true,
+      "cited": [
+        "io/rest-client.html > HTTP Client Detection for RestClient and RestTemplate"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer's claims are the property name spring.http.client.factory, its value jetty, and the Properties/YAML forms, all of which appear verbatim in source [1]. The example matches the source's own example of preferring Jetty over Apache HttpClient. No unsupported claims are made.",
+        "cost_usd": 0.0006624
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer gives the spring.http.client.factory property with the jetty value, matching the reference's example. It omits the fact that Boot auto-detects and prefers Apache HttpClient when on the classpath, and the alternative of declaring a custom ClientHttpRequestFactoryBuilder bean. Those are key facts in the reference, so the answer is incomplete.",
+        "cost_usd": 0.0001435
+      },
+      "answer_cost_usd": 0.0012839,
+      "style": "symptom",
+      "messy": true,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0008058999999999999
+    },
+    {
+      "id": "C11",
+      "category": "howto",
+      "question": "how do I connect to Redis over TLS with PEM certs from cert-manager?",
+      "answerable": true,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0011782000000000001,
+      "style": "multi",
+      "messy": false,
+      "author": "claude",
+      "faithfulness_score": null,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "C12",
+      "category": "property",
+      "question": "does spring.devtools.restart.trigger-file want a full path or just a file name?",
+      "answerable": true,
+      "answer": "The `spring.devtools.restart.trigger-file` property wants just the name of your trigger file, excluding any path [1].",
+      "answered": true,
+      "cited": [
+        "using/devtools.html > Automatic Restart"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": true,
+        "reasoning": "The answer states the property takes just the file name excluding any path, which matches source [1] verbatim ('set to the name (excluding any path) of your trigger file'). The citation [1] is correct. All claims are supported.",
+        "cost_usd": 0.0005761000000000001
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The answer correctly states that only the file name without a path is wanted, matching the reference's key fact. It omits the requirement that the file must be somewhere on the classpath, which is a key fact in the reference answer.",
+        "cost_usd": 0.00010480000000000001
+      },
+      "answer_cost_usd": 0.001096,
+      "style": "identifier",
+      "messy": false,
+      "author": "claude",
+      "faithfulness_score": 1.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0006809000000000001
+    },
+    {
+      "id": "C13",
+      "category": "concept",
+      "question": "I defined a Jackson MessageConverter bean, will RabbitTemplate and my @RabbitListener pick it up automatically?",
+      "answerable": true,
+      "answer": "Yes, if a MessageConverter bean is defined, it is automatically associated with the default `SimpleRabbitListenerContainerFactory` used by `@RabbitListener` [1]. However, the provided sources do not state whether `RabbitTemplate` picks up a defined `MessageConverter` bean automatically.",
+      "answered": true,
+      "cited": [
+        "messaging/amqp.html > Receiving a Message"
+      ],
+      "context_has_source": true,
+      "error": null,
+      "faithfulness": {
+        "passed": false,
+        "reasoning": "The @RabbitListener claim is supported by [1]. However, the answer says the sources do not state whether RabbitTemplate picks up a MessageConverter bean. Source [2] says that if a MessageConverter bean is defined, it is associated automatically with the auto-configured AmqpTemplate, which is the interface RabbitTemplate implements. That is a directly relevant sourced statement, so the answer's claim about the sources is inaccurate.",
+        "cost_usd": 0.0010273
+      },
+      "correctness": {
+        "passed": false,
+        "reasoning": "The reference states two key facts: the MessageConverter bean is associated with both the auto-configured RabbitTemplate and the default listener container factory for @RabbitListener. The answer correctly covers the listener factory but explicitly says it cannot confirm RabbitTemplate picks up the converter, omitting a key fact.",
+        "cost_usd": 0.0001328
+      },
+      "answer_cost_usd": 0.0012984,
+      "style": "concept",
+      "messy": false,
+      "author": "claude",
+      "faithfulness_score": 0.0,
+      "correctness_score": 0.0,
+      "refusal_score": null,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0011601
+    },
+    {
+      "id": "C14",
+      "category": "not_in_docs",
+      "question": "how do I get boot to run schema.sql and data.sql against postgres at startup?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0009600999999999999,
+      "style": "near_miss",
+      "messy": true,
+      "author": "claude",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "C15",
+      "category": "not_in_docs",
+      "question": "how do I turn on tomcat access logs and send them to stdout in our container?",
+      "answerable": false,
+      "answer": "I could not find the answer in the Spring Boot reference documentation.",
+      "answered": false,
+      "cited": [],
+      "context_has_source": null,
+      "error": null,
+      "faithfulness": null,
+      "correctness": null,
+      "answer_cost_usd": 0.0010605999999999999,
+      "style": "near_miss",
+      "messy": true,
+      "author": "claude",
+      "faithfulness_score": null,
+      "correctness_score": null,
+      "refusal_score": 1.0,
+      "judge_errors": 0,
+      "judge_cost_usd": 0.0
+    }
+  ]
+}

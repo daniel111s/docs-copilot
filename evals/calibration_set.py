@@ -72,6 +72,8 @@ class HumanLabel(BaseModel):
     note: str = ""
     labelled_at: str
     labeller: str = "human"  # who wrote the label: "human", or the model that did
+    # In a review (evals.label --review), the draft verdicts the person kept or changed.
+    reviewed_draft: dict[str, Verdict] | None = None
 
 
 def load_jsonl[T: BaseModel](path: Path, model: type[T]) -> list[T]:

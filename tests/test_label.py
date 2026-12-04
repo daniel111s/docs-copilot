@@ -141,3 +141,80 @@ def test_labelled_cases_are_skipped_so_a_session_can_resume() -> None:
     )
 
     assert [label.id for label in saved] == ["K02"]
+
+
+def draft(case_id: str, faithfulness: str, correctness: str, note: str) -> HumanLabel:
+    return HumanLabel.model_validate(
+        {
+            "id": case_id,
+            "faithfulness": faithfulness,
+            "correctness": correctness,
+            "note": note,
+            "labelled_at": "t0",
+            "labeller": "claude-opus-5-5",
+        }
+    )
+
+
+def test_in_review_the_draft_is_shown_and_enter_keeps_it() -> None:
+    saved: list[HumanLabel] = []
+    prompts: list[str] = []
+
+    def ask(prompt: str) -> str:
+        prompts.append(prompt)
+        return ""  # Enter on every question
+
+    label_session(
+        [case("K01")],
+        already_labelled=set(),
+        ask=ask,
+        show=lambda text: None,
+        save=saved.append,
+        now=lambda: "t1",
+        drafts={"K01": draft("K01", "pass", "fail", "misses the default")},
+    )
+
+    assert "[draft: pass, Enter keeps it]" in prompts[0]
+    assert "[draft: fail, Enter keeps it]" in prompts[1]
+    [label] = saved
+    assert (label.faithfulness, label.correctness, label.note) == (
+        "pass",
+        "fail",
+        "misses the default",
+    )
+    assert label.labeller == "human"  # the person decided, keeping the draft or not
+    assert label.reviewed_draft == {"faithfulness": "pass", "correctness": "fail"}
+
+
+def test_in_review_a_typed_verdict_and_note_replace_the_draft() -> None:
+    saved: list[HumanLabel] = []
+
+    label_session(
+        [case("K01")],
+        already_labelled=set(),
+        ask=scripted("", "p", "the missing part is only background"),
+        show=lambda text: None,
+        save=saved.append,
+        now=lambda: "t1",
+        drafts={"K01": draft("K01", "pass", "fail", "misses the default")},
+    )
+
+    [label] = saved
+    assert (label.faithfulness, label.correctness) == ("pass", "pass")
+    assert label.note == "the missing part is only background"
+
+
+def test_without_a_draft_enter_is_not_a_verdict() -> None:
+    saved: list[HumanLabel] = []
+
+    label_session(
+        [case("K01")],
+        already_labelled=set(),
+        ask=scripted("", "f", "p", ""),
+        show=lambda text: None,
+        save=saved.append,
+        now=lambda: "t",
+    )
+
+    assert saved[0].faithfulness == "fail"
+    assert saved[0].reviewed_draft is None

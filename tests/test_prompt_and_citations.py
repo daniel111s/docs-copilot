@@ -102,3 +102,16 @@ def test_answer_without_citations_is_kept_and_marked() -> None:
 
     assert answer.answered
     assert answer.citations == []
+
+
+@pytest.mark.parametrize("path", sorted(PROMPTS.glob("answer_v*.txt")), ids=lambda p: p.stem)
+def test_every_answer_prompt_asks_for_the_exact_not_found_sentence(path: Path) -> None:
+    # parse_answer recognises a refusal only by this exact sentence, so every version needs it.
+    assert NOT_FOUND_ANSWER in load_prompt(PROMPTS, path.stem)
+
+
+def test_answer_prompt_v2_allows_a_partial_answer_from_the_sources_only() -> None:
+    prompt = load_prompt(PROMPTS, "answer_v2").lower()
+
+    assert "part" in prompt  # answer the covered part, say what is not covered
+    assert "own knowledge" in prompt  # still nothing from outside the sources

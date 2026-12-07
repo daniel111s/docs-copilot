@@ -395,3 +395,22 @@ def test_answer_model_flags_override_only_what_is_given() -> None:
     assert (changed.llm_model, changed.llm_routing_provider) == ("z-ai/glm-5.3-flash", "z-ai/fp8")
     assert changed.llm_reasoning_effort == base.llm_reasoning_effort
     assert llm_settings(base, model=None, routing_provider=None, effort=None) == base
+
+
+def test_a_report_of_another_answer_prompt_does_not_replace_the_baseline() -> None:
+    golden = Path("evals/golden/golden_v2.jsonl")
+
+    assert report_path("vector", golden, answer_prompt="answer_v1") == Path(
+        "evals/reports/answers_vector_golden_v2.json"
+    )
+    assert report_path("vector", golden, answer_prompt="answer_v2") == Path(
+        "evals/reports/answers_vector_golden_v2_answer_v2.json"
+    )
+
+
+def test_the_answer_prompt_flag_overrides_the_prompt_version() -> None:
+    base = Settings(_env_file=None, database_url="postgresql://x/y")  # type: ignore[call-arg]
+
+    changed = llm_settings(base, model=None, routing_provider=None, effort=None, prompt="answer_v2")
+
+    assert changed.answer_prompt_version == "answer_v2"

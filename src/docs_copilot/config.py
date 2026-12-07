@@ -17,6 +17,8 @@ JudgeEffort = Literal["low", "medium", "high", "xhigh", "max"]
 # OpenRouter's reasoning.effort values. It maps them to each model's own setting.
 ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 
+LANGFUSE_EU_HOST = "https://cloud.langfuse.com"
+
 
 class Settings(BaseSettings):
     """Typed settings. Field `database_url` is read from the variable DATABASE_URL, and so on."""
@@ -84,6 +86,12 @@ class Settings(BaseSettings):
     runs_dir: Path = Path("runs")
     log_questions: bool = False
 
+    # Tracing (telemetry.py): spans go to Langfuse over OTLP/HTTP when both keys are set; without
+    # them tracing is off. The secret key stays a SecretStr; only the host is logged.
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_host: str = LANGFUSE_EU_HOST
+
     prompts_dir: Path = Path("prompts")
     answer_prompt_version: str = "answer_v1"  # a new prompt is a new file, never an edit
 
@@ -121,6 +129,17 @@ class Settings(BaseSettings):
     def empty_routing_provider_means_none(cls, value: object) -> object:
         """LLM_ROUTING_PROVIDER= (empty) in .env means: do not pin a provider."""
         return None if value == "" else value
+
+    @field_validator("langfuse_public_key", "langfuse_secret_key", mode="before")
+    @classmethod
+    def empty_key_means_none(cls, value: object) -> object:
+        """LANGFUSE_PUBLIC_KEY= (empty, as in .env.example) means: no key, tracing off."""
+        return None if value == "" else value
+
+    @field_validator("langfuse_host", mode="before")
+    @classmethod
+    def empty_host_means_eu_cloud(cls, value: object) -> object:
+        return LANGFUSE_EU_HOST if value == "" else value
 
     @model_validator(mode="after")
     def check_embedding_batch_fits_the_minute(self) -> Self:

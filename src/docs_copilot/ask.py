@@ -1,8 +1,8 @@
 """Ask one question from the command line: uv run python -m docs_copilot.ask "How do I ...?"
 
 Calls the Voyage API (question embedding, and reranking in the *_rerank variants) and the
-configured LLM, so it uses the free tiers
-and should be run on purpose, not in a loop.
+configured LLM, so it costs a fraction of a cent and should be run on purpose, not in a loop.
+With Langfuse keys set, the question is also sent to Langfuse as a trace.
 """
 
 import argparse
@@ -21,6 +21,7 @@ from docs_copilot.generation.prompt import load_prompt
 from docs_copilot.logging_setup import configure_logging
 from docs_copilot.retrieval.rerank import create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant
+from docs_copilot.telemetry import configure_tracing, shutdown_tracing
 
 HTTP_TIMEOUT_SECONDS = 60.0
 
@@ -75,7 +76,11 @@ def main() -> None:
     parser.add_argument("question")
     args = parser.parse_args()
     configure_logging(console="text", level=logging.WARNING)  # stdout is the answer
-    print(format_result(asyncio.run(run(args.question))))
+    tracer_provider = configure_tracing(get_settings())
+    try:
+        print(format_result(asyncio.run(run(args.question))))
+    finally:
+        shutdown_tracing(tracer_provider)  # a short command: send the trace before exiting
 
 
 if __name__ == "__main__":

@@ -30,6 +30,9 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "JUDGE_ROUTING_PROVIDER",
         "JUDGE_EFFORT",
         "OPENROUTER_API_KEY",
+        "LANGFUSE_PUBLIC_KEY",
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_HOST",
     ):
         monkeypatch.delenv(name, raising=False)
 

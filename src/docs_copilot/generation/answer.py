@@ -8,10 +8,12 @@ import hashlib
 import json
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from opentelemetry import trace
+from opentelemetry.trace import Span, Status, StatusCode
 from opentelemetry.util.types import AttributeValue
 
 from docs_copilot.generation.citations import ParsedAnswer, parse_answer
@@ -53,10 +55,10 @@ async def answer_question(
     started = time.perf_counter()
     # One trace per question. A span records its start and end time; an exception leaving the
     # `with` block marks the span as failed and is re-raised.
-    with tracer.start_as_current_span("ask") as ask_span:
+    with traced_step("ask") as ask_span:
         ask_span.set_attributes(ask_attributes(question, log_question=log_question))
 
-        with tracer.start_as_current_span("retrieve") as retrieve_span:
+        with traced_step("retrieve") as retrieve_span:
             retrieve_span.set_attribute("langfuse.observation.type", "retriever")
             chunks = await retrieve(question)
             retrieve_span.set_attribute("retrieval.chunks", len(chunks))
@@ -67,7 +69,7 @@ async def answer_question(
             not_found = ParsedAnswer(text=NOT_FOUND_ANSWER, citations=[], answered=False)
             result = AskResult(question, not_found, [], None, retrieval_ms)
         else:
-            with tracer.start_as_current_span("generation") as generation_span:
+            with traced_step("generation") as generation_span:
                 generation_span.set_attribute("langfuse.observation.type", "generation")
                 completion = await llm.complete(
                     system=system_prompt,
@@ -90,6 +92,21 @@ async def answer_question(
             result, total_ms=(time.perf_counter() - started) * 1000, log_question=log_question
         )
     return result
+
+
+@contextmanager
+def traced_step(name: str) -> Iterator[Span]:
+    """A span for one step. On an exception the span is marked as failed with only the
+    exception's type: by default OpenTelemetry would also attach its message and traceback, and
+    a provider's error message can quote the request. The details stay in our own logs."""
+    with tracer.start_as_current_span(
+        name, record_exception=False, set_status_on_exception=False
+    ) as span:
+        try:
+            yield span
+        except Exception as error:
+            span.set_status(Status(StatusCode.ERROR, type(error).__name__))
+            raise
 
 
 def question_fields(question: str, *, log_question: bool) -> dict[str, str | int]:

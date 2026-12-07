@@ -211,6 +211,11 @@ async def test_a_failed_model_call_is_an_error_span() -> None:
     spans = spans_by_name()
     assert spans["generation"].status.status_code == StatusCode.ERROR
     assert spans["ask"].status.status_code == StatusCode.ERROR
+    # Only the error type leaves the service: a provider's message can quote the request.
+    assert spans["generation"].status.description == "LLMError"
+    for span in spans.values():
+        assert span.events == ()
+        assert "provider is down" not in str(span.status.description)
 
 
 @pytest.mark.anyio

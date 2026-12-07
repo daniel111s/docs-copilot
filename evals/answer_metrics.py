@@ -18,6 +18,7 @@ not be read. Such questions are left out of that average; unreadable replies are
 judge errors, so they do not pass silently.
 """
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -57,6 +58,8 @@ class AnswerResult(BaseModel):
     correctness: Verdict | None = None
     answer_cost_usd: float
     answer_provider: str | None = None  # who ran the answer model, when a router reports it
+    # Time of the whole service for this question (retrieval and answer model), in ms.
+    answer_latency_ms: float | None = None  # None in older reports
     # Copied from the golden case (v2 labels), None for v1 cases.
     style: Style | None = None
     messy: bool | None = None
@@ -121,6 +124,18 @@ class AnswerScores(BaseModel):
     refusal: float | None
     refusal_questions: int
     judge_errors: int
+
+
+def percentile(values: Sequence[float], share: float) -> float | None:
+    """Nearest-rank percentile: the smallest value with at least `share` of values at or below.
+
+    No interpolation, so it is always one of the measured values.
+    """
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = math.ceil(share * len(ordered))
+    return ordered[max(rank, 1) - 1]
 
 
 def mean_of(scores: Sequence[float | None]) -> tuple[float | None, int]:
@@ -188,6 +203,9 @@ class AnswerReport(BaseModel):
     by_author: dict[str, AnswerScores] = {}
     answer_cost_usd: float  # at list price; the Gemini free tier itself costs nothing
     judge_cost_usd: float
+    # Service latency over the questions (nearest-rank percentiles); None in older reports.
+    latency_p50_ms: float | None = None
+    latency_p95_ms: float | None = None
     questions: list[AnswerResult]
 
 

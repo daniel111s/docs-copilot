@@ -28,7 +28,6 @@ from pydantic import BaseModel
 from docs_copilot.config import JudgeEffort, Settings, get_settings
 from docs_copilot.generation.llm_client import (
     Completion,
-    EmptyCompletionError,
     LLMClient,
     open_judge_client,
 )
@@ -113,14 +112,10 @@ async def grade_all(
             correctness = []
             for _ in range(repeats):
                 faithfulness.append(
-                    await verdict_or_error(
-                        judge.grade_faithfulness(case.question, case.chunks(), case.answer)
-                    )
+                    await judge.grade_faithfulness(case.question, case.chunks(), case.answer)
                 )
                 correctness.append(
-                    await verdict_or_error(
-                        judge.grade_correctness(case.question, case.reference_answer, case.answer)
-                    )
+                    await judge.grade_correctness(case.question, case.reference_answer, case.answer)
                 )
         label = labels[case.id]
         results.append(
@@ -136,15 +131,6 @@ async def grade_all(
         )
         log_event(logger, "calibration.case", id=case.id)
     return results
-
-
-async def verdict_or_error(grading: Awaitable[Verdict]) -> Verdict:
-    """A reply without text counts against the judge as an error; other failures (a bad key,
-    retries used up) still stop the run, since they say nothing about the judge."""
-    try:
-        return await grading
-    except EmptyCompletionError as error:
-        return Verdict(passed=None, reasoning=f"judge call failed: {error}", cost_usd=0.0)
 
 
 class PacedClient:

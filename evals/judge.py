@@ -7,8 +7,9 @@ and prompts are never edited once used: a change is a new file, so reports stay 
 The judge replies with JSON: {"reasoning": "...", "verdict": "pass" | "fail"}, and the
 correctness v2 prompt adds the core and supporting facts it found missing. The reasoning
 comes first, so the model goes through the claims before it decides. A reply that is not such
-JSON is a judge error: it is kept in the report and left out of the scores, never counted as a
-fail. A failed call (bad key, retries used up) raises LLMError and stops the run.
+JSON, or no reply text at all, is a judge error: it is kept in the report and left out of the
+scores, never counted as a fail. A failed call (bad key, retries used up) raises LLMError and
+stops the run.
 """
 
 import re
@@ -19,7 +20,7 @@ from typing import Literal, assert_never
 import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from docs_copilot.generation.llm_client import LLMClient
+from docs_copilot.generation.llm_client import EmptyCompletionError, LLMClient
 from docs_copilot.generation.prompt import build_user_prompt, load_prompt
 from docs_copilot.retrieval.vector import RetrievedChunk
 from evals.answer_metrics import Verdict
@@ -135,11 +136,16 @@ class Judge:
         return await self.grade("correctness", correctness_prompt(question, reference, answer))
 
     async def grade(self, metric: Metric, prompt: str) -> Verdict:
-        completion = await self.llm.complete(
-            system=self.system_prompts[metric],
-            prompt=prompt,
-            max_output_tokens=self.max_output_tokens,
-        )
+        try:
+            completion = await self.llm.complete(
+                system=self.system_prompts[metric],
+                prompt=prompt,
+                max_output_tokens=self.max_output_tokens,
+            )
+        except EmptyCompletionError as error:
+            # A reply with no text (reasoning used the budget) is the judge failing one grade:
+            # counted as a judge error. Other failures (a bad key, retries used up) stop the run.
+            return Verdict(passed=None, reasoning=f"judge returned no text: {error}", cost_usd=0.0)
         try:
             reply = parse_reply(completion.text)
         except JudgeReplyError as error:

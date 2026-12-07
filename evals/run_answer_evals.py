@@ -190,13 +190,22 @@ def latencies_of(results: list[AnswerResult]) -> list[float]:
     return [r.answer_latency_ms for r in results if r.answer_latency_ms is not None]
 
 
-def report_path(variant: str, golden: Path, *, answer_model: str | None = None) -> Path:
-    """answers_<variant>_<golden>.json for the default answer model (the baseline); another
-    model's report adds the model's name, so trying a model never replaces the baseline."""
+def report_path(
+    variant: str,
+    golden: Path,
+    *,
+    answer_model: str | None = None,
+    answer_prompt: str | None = None,
+) -> Path:
+    """answers_<variant>_<golden>.json for the default answer model and prompt (the baseline);
+    another model or prompt version adds its name, so trying one never replaces the baseline."""
     name = f"answers_{variant}_{golden.stem}"
     default_model = Settings.model_fields["llm_model"].default
     if answer_model is not None and answer_model != default_model:
         name += f"_{answer_model.replace('/', '_')}"
+    default_prompt = Settings.model_fields["answer_prompt_version"].default
+    if answer_prompt is not None and answer_prompt != default_prompt:
+        name += f"_{answer_prompt}"
     return REPORTS_DIR / f"{name}.json"
 
 
@@ -206,9 +215,12 @@ def llm_settings(
     model: str | None,
     routing_provider: str | None,
     effort: ReasoningEffort | None,
+    prompt: str | None = None,
 ) -> Settings:
     """The settings with the answer model flags applied; empty routing means no pinning."""
     update: dict[str, object] = {}
+    if prompt is not None:
+        update["answer_prompt_version"] = prompt
     if model is not None:
         update["llm_model"] = model
     if routing_provider is not None:
@@ -352,6 +364,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--llm-model", help="OpenRouter model id, instead of LLM_MODEL")
     parser.add_argument("--llm-routing-provider", help="provider slug to pin, empty for none")
     parser.add_argument("--llm-reasoning-effort", choices=get_args(ReasoningEffort))
+    parser.add_argument("--answer-prompt", help="prompt version, e.g. answer_v2")
     args = parser.parse_args(argv)
     variant: RetrievalVariant = args.variant  # argparse has checked it against VARIANTS
 
@@ -360,6 +373,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         model=args.llm_model,
         routing_provider=args.llm_routing_provider,
         effort=args.llm_reasoning_effort,
+        prompt=args.answer_prompt,
     )
     cases = load_golden(args.golden)
     rubric = load_rubric(args.rubric)
@@ -420,7 +434,12 @@ def run_and_report(
         run_id=run_id,
     )
     report = build_report(metadata, results)
-    path = report_path(variant, args.golden, answer_model=settings.llm_model)
+    path = report_path(
+        variant,
+        args.golden,
+        answer_model=settings.llm_model,
+        answer_prompt=settings.answer_prompt_version,
+    )
     write_report(path, report)
     return report, path
 

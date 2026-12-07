@@ -97,6 +97,29 @@ def test_not_found_answer_is_recognised() -> None:
     assert answer.citations == []
 
 
+def test_not_found_sentence_followed_by_an_explanation_without_citations_is_a_refusal() -> None:
+    # Seen with answer_v2 (G51, G70): the model refuses, then says what the sources lack.
+    text = f"{NOT_FOUND_ANSWER} The provided sources do not mention Spring Cloud Gateway."
+
+    answer = parse_answer(text, CHUNKS)
+
+    assert not answer.answered
+    assert answer.text == text  # kept as written, the explanation helps the user
+
+
+def test_not_found_sentence_followed_by_cited_claims_is_an_answer() -> None:
+    answer = parse_answer(f"{NOT_FOUND_ANSWER} But you can set server.port [1].", CHUNKS)
+
+    assert answer.answered  # it still states facts from the sources
+    assert [c.number for c in answer.citations] == [1]
+
+
+def test_the_not_found_sentence_later_in_an_answer_is_not_a_refusal() -> None:
+    answer = parse_answer(f"Set server.port [1]. {NOT_FOUND_ANSWER}", CHUNKS)
+
+    assert answer.answered
+
+
 def test_answer_without_citations_is_kept_and_marked() -> None:
     answer = parse_answer("Set server.port.", CHUNKS)
 
@@ -106,7 +129,7 @@ def test_answer_without_citations_is_kept_and_marked() -> None:
 
 @pytest.mark.parametrize("path", sorted(PROMPTS.glob("answer_v*.txt")), ids=lambda p: p.stem)
 def test_every_answer_prompt_asks_for_the_exact_not_found_sentence(path: Path) -> None:
-    # parse_answer recognises a refusal only by this exact sentence, so every version needs it.
+    # parse_answer recognises a refusal by this exact opening sentence, so every version needs it.
     assert NOT_FOUND_ANSWER in load_prompt(PROMPTS, path.stem)
 
 

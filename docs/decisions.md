@@ -835,3 +835,36 @@ nothing to judge, and a count in the report. The API still returns 503 for it.
 baseline: correctness 0.745 (was 0.737), faithfulness 1.000 (0.978), refusal 1.000, 9 "not
 found" on answerable questions (11), no empty answers, p95 1,660 ms. Three questions better and
 one worse (G37), within run-to-run noise. Cost about $0.08.
+
+## Eval gate in CI: fresh ingest, both evals, thresholds and the questions that got worse (DC-22)
+
+**What:** `.github/workflows/evals.yml` runs on pull requests that touch retrieval, generation,
+ingestion, embeddings, config, prompts or evals, and on demand. It starts Postgres with pgvector,
+downloads the pinned docs (cached by the hash of `config.py`, which pins version and checksums),
+ingests them, runs `run_evals --variant vector` and `run_answer_evals --variant vector` on
+golden v2, then `evals.check_thresholds`. Reports and run logs are uploaded as an artifact.
+
+**Thresholds** (`evals/thresholds.yaml`, agreed with Daniel; changed only with his OK): recall@5
+at least 0.92 and MRR at least 0.75 (baseline 0.947 and 0.786), faithfulness at least 0.93,
+correctness at least 0.68, refusal exactly 1.0, at most 2 empty answers. The answer margins are
+about twice the run-to-run noise measured in DC-16 and DC-20; refusal has no margin because
+answering from general knowledge breaks a project rule.
+
+**Regressions are listed even when the gate passes:** `check_thresholds` reads the same reports
+from the base branch (`git show origin/main:...`) and lists, question by question, retrieval ranks
+that dropped and answer scores that went from pass to fail, in the job summary.
+
+**Why a fresh ingest instead of a stored database:** the corpus is 518 chunks; embedding it costs
+about a cent and takes minutes, and it tests the ingestion code too. A database dump would be one
+more artifact to version and keep in sync with the chunker.
+
+**Cost and limits:** about $0.10 and 20 minutes per run; a newer push cancels a running one. One
+run per pull request, so a result near a threshold can fail on noise: re-run the job before
+changing anything. Without `evals/bootstrap.py` the comparison with main is per question, with no
+confidence interval. For the gate to block merging, `evals` must be a required check on `main`
+(a repository setting).
+
+**Alternatives considered:**
+- A nightly run on main only: cheaper, but a broken prompt would be merged first and found later.
+- Retrieval evals only in CI: free of LLM costs, but blind to prompt and answer model changes,
+  which is where most regressions in this project happened.

@@ -86,8 +86,14 @@ From a laptop, with the **owner** role's URL (writes the schema and the chunks; 
 cache is empty on Neon, so all 518 chunks are embedded by Voyage, about a cent):
 
 ```bash
-cd ~/dev/docs-copilot && DATABASE_URL='<owner URL>' uv run python -m docs_copilot.ingest --source data/raw
+cd ~/dev/docs-copilot && read -rs "NEON_URL?Neon owner URL: " && echo && SSL_CERT_FILE=/etc/ssl/cert.pem DATABASE_URL="$NEON_URL" uv run python -m docs_copilot.ingest --source data/raw; unset NEON_URL
 ```
+
+`read -rs` (zsh) asks for the URL without echoing it, so the password stays out of the shell
+history. `SSL_CERT_FILE` is needed on macOS: psycopg's bundled libpq has its own OpenSSL, which
+does not see the macOS keychain, so `sslrootcert=system` fails with "certificate verify failed"
+without it. `/etc/ssl/cert.pem` is macOS's CA bundle; the container sets its own (`Dockerfile`).
+The first run on 2026-12-07 wrote 518 chunks from 83 pages and cost $0.004 in embeddings.
 
 Then create the read-only role (step 1.3) and put its URL into `docs-copilot-database-url`.
 

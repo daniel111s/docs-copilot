@@ -18,6 +18,7 @@ import httpx
 import psycopg
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from fastapi.telemetry import TelemetryConfig
 from psycopg_pool import AsyncConnectionPool
 
 from docs_copilot.api.models import AskRequest, AskResponse, to_response
@@ -32,6 +33,7 @@ from docs_copilot.retrieval.rerank import Reranker, RerankError, create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant
 from docs_copilot.retrieval.vector import RetrievedChunk
 from docs_copilot.run_context import git_state, settings_snapshot
+from docs_copilot.telemetry import configure_tracing, shutdown_tracing
 
 logger = logging.getLogger(__name__)
 
@@ -91,30 +93,45 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     log_fields(logger, "service.start", git_state() | {"settings": settings_snapshot(settings)})
     system_prompt = load_prompt(settings.prompts_dir, settings.answer_prompt_version)
-    async with (
-        httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as http,
-        AsyncConnectionPool(
-            settings.database_url,
-            min_size=POOL_MIN_SIZE,
-            max_size=POOL_MAX_SIZE,
-            open=False,  # opened by `async with`, inside the running event loop
-            check=AsyncConnectionPool.check_connection,  # skip connections the server dropped
-        ) as pool,
-    ):
-        # Fail at startup, not on the first question, when the database cannot be reached.
-        await pool.wait(timeout=POOL_STARTUP_TIMEOUT_SECONDS)
-        app.state.services = Services(
-            pool=pool,
-            embedder=create_query_embedder(settings, http),
-            reranker=create_reranker(settings, http),
-            llm=create_llm_client(settings, http),
-            system_prompt=system_prompt,
-            settings=settings,
-        )
-        yield
+    tracer_provider = configure_tracing(settings)
+    try:
+        async with (
+            httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as http,
+            AsyncConnectionPool(
+                settings.database_url,
+                min_size=POOL_MIN_SIZE,
+                max_size=POOL_MAX_SIZE,
+                open=False,  # opened by `async with`, inside the running event loop
+                check=AsyncConnectionPool.check_connection,  # skip connections the server dropped
+            ) as pool,
+        ):
+            # Fail at startup, not on the first question, when the database cannot be reached.
+            await pool.wait(timeout=POOL_STARTUP_TIMEOUT_SECONDS)
+            app.state.services = Services(
+                pool=pool,
+                embedder=create_query_embedder(settings, http),
+                reranker=create_reranker(settings, http),
+                llm=create_llm_client(settings, http),
+                system_prompt=system_prompt,
+                settings=settings,
+            )
+            yield
+    finally:
+        shutdown_tracing(tracer_provider)  # send the spans still waiting
 
 
-app = FastAPI(title="docs-copilot", lifespan=lifespan)
+# FastAPI's built-in OpenTelemetry is off: it would trace every request, health checks
+# included, and every dependency call. The trace that matters is the question's own ("ask",
+# generation/answer.py), set up by telemetry.py.
+NO_FASTAPI_TELEMETRY: TelemetryConfig = {
+    "tracing": False,
+    "operation_spans": False,
+    "metrics": False,
+    "logs": False,
+    "auto_configure": False,
+}
+
+app = FastAPI(title="docs-copilot", lifespan=lifespan, telemetry=NO_FASTAPI_TELEMETRY)
 
 
 @app.middleware("http")

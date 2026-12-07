@@ -12,6 +12,8 @@ and the JSON formatter writes it as one line:
 Such lines can be filtered and summed with jq, pandas or DuckDB, and Cloud Logging reads them
 as structured entries. The text console shows the same event as "llm.call model=... ...".
 
+Lines logged inside a traced step also carry its trace_id (telemetry.py).
+
 The run and request ids are not passed through every function. They live in context variables
 (contextvars): set once at the start of a request or run, read by a logging filter for every
 line logged inside it, also in async code, where each task gets its own copy.
@@ -30,12 +32,24 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from opentelemetry import trace
+
 # Libraries that log every request at INFO (httpx logs each URL). Only their warnings are kept.
 QUIET_LOGGERS = ("httpx", "httpcore", "anthropic")
 
 # Keys the formatter writes itself; an event field with one of these names would overwrite it.
 RESERVED_FIELDS = frozenset(
-    {"timestamp", "severity", "logger", "event", "message", "run_id", "request_id", "exception"}
+    {
+        "timestamp",
+        "severity",
+        "logger",
+        "event",
+        "message",
+        "run_id",
+        "request_id",
+        "trace_id",
+        "exception",
+    }
 )
 
 TEXT_FORMAT = "%(asctime)s %(levelname)s %(message)s"
@@ -104,7 +118,8 @@ def request_context(request_id: str) -> Iterator[None]:
 
 
 class ContextFilter(logging.Filter):
-    """Copies the run and request ids from the context onto every record a handler sees.
+    """Copies the run and request ids, and the trace id of the current span, onto every record
+    a handler sees. With the trace id a log line leads to its trace in Langfuse.
 
     A filter on the handler, not on our loggers, so lines from other libraries get them too.
     """
@@ -112,7 +127,15 @@ class ContextFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         record.run_id = run_id_var.get()
         record.request_id = request_id_var.get()
+        record.trace_id = current_trace_id()
         return True  # a filter may also drop records; this one only adds data
+
+
+def current_trace_id() -> str | None:
+    """The trace id as 32 hex digits, the form Langfuse shows. None outside a span, and also
+    when tracing is off: spans that record nothing have no valid id."""
+    context = trace.get_current_span().get_span_context()
+    return format(context.trace_id, "032x") if context.is_valid else None
 
 
 class JsonFormatter(logging.Formatter):
@@ -132,6 +155,7 @@ class JsonFormatter(logging.Formatter):
             "message": event if event is not None else record.getMessage(),
             "run_id": getattr(record, "run_id", None),
             "request_id": getattr(record, "request_id", None),
+            "trace_id": getattr(record, "trace_id", None),
         }
         payload = {key: value for key, value in payload.items() if value is not None}
         fields = getattr(record, "fields", None)

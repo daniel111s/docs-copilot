@@ -890,3 +890,32 @@ and refusal 0.364 (threshold 1.0) and listed 35 questions that got worse than on
 did not change (recall@5 0.947, MRR 0.794). Correctness rose to 0.745: answers from general
 knowledge are often right, so correctness alone would have let this prompt through. Faithfulness
 and refusal are the metrics that catch an answer that does not come from the docs.
+
+## Tracing: OpenTelemetry SDK to Langfuse over OTLP/HTTP (DC-23)
+
+**What:** every question is one trace: a root span `ask` with `retrieve` and `generation` inside
+(`generation/answer.py`). The generation span carries the model, input and output tokens
+(thinking counted as output, as it is billed) and the cost from OpenRouter, under OpenTelemetry's
+`gen_ai.*` names, which Langfuse reads as a generation with usage and cost. Spans are exported by
+`telemetry.py` to `{LANGFUSE_HOST}/api/public/otel/v1/traces` with Basic auth and the
+`x-langfuse-ingestion-version: 4` header (Langfuse's OTel docs). Without the keys tracing is off.
+Log lines written inside a span carry its `trace_id`, so a line in `runs/*.jsonl` or Cloud
+Logging leads to its trace.
+
+**Dependencies:** `opentelemetry-api`, `opentelemetry-sdk`, `opentelemetry-exporter-otlp-proto-http`
+(Langfuse accepts OTLP over HTTP only, not gRPC).
+
+**Privacy:** the question and answer text go to Langfuse only with `LOG_QUESTIONS=true`, the same
+rule as the logs; otherwise the trace has the question's length and a short checksum.
+
+**FastAPI's own tracing is off:** FastAPI 0.165 traces every request and dependency call by itself
+once OpenTelemetry is installed. With Cloud Run health checks that would be a stream of empty
+traces, so `FastAPI(telemetry=...)` turns it off; the `ask` span is the trace.
+
+**Alternatives considered:**
+- Langfuse's Python SDK: less code for the attributes, but ties the code to one vendor; with plain
+  OTel another backend (Cloud Trace, Tempo) is a different endpoint.
+- OpenLLMetry or other auto-instrumentation: it patches known SDKs, and the LLM client here is
+  plain httpx, so it would see only HTTP calls, not tokens or cost.
+- Only the JSON logs (DC-16): they already have tokens, cost and latency per question, but no
+  view of the steps of one request and no dashboard.

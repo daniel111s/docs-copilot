@@ -882,3 +882,11 @@ gate: grading one of the long, unsourced answers, the judge returned no text, an
 questions was never written. DC-18 had made `calibrate` count such a reply as a judge error, but
 not the answer evals. `Judge.grade` now does it for both, and the separate wrapper in `calibrate`
 is gone.
+
+**The broken-prompt demo, after the fix** ([run](https://github.com/daniel111s/docs-copilot/actions/runs/47783252918),
+pull request #22, closed without merging): a prompt that tells the model to answer from its own
+knowledge, cite nothing and always answer. The gate failed on faithfulness 0.353 (threshold 0.93)
+and refusal 0.364 (threshold 1.0) and listed 35 questions that got worse than on main. Retrieval
+did not change (recall@5 0.947, MRR 0.794). Correctness rose to 0.745: answers from general
+knowledge are often right, so correctness alone would have let this prompt through. Faithfulness
+and refusal are the metrics that catch an answer that does not come from the docs.

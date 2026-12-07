@@ -864,6 +864,13 @@ changing anything. Without `evals/bootstrap.py` the comparison with main is per 
 confidence interval. For the gate to block merging, `evals` must be a required check on `main`
 (a repository setting).
 
+**Skipped, not absent, on other pull requests:** the workflow first had a path filter on the
+trigger. With `evals` required, a pull request that changes only docs or tests would then never
+get the check and could not be merged. Now the workflow runs on every pull request: a small
+`changes` job diffs the merge commit against the base branch with the same paths, and the paid
+`evals` job runs only when one of them changed. A skipped job counts as passed for a required
+check. A third-party paths-filter action would do the same with one more dependency to pin.
+
 **Alternatives considered:**
 - A nightly run on main only: cheaper, but a broken prompt would be merged first and found later.
 - Retrieval evals only in CI: free of LLM costs, but blind to prompt and answer model changes,

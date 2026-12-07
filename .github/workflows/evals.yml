@@ -4,18 +4,14 @@ name: Evals
 # ingests the pinned docs into a fresh database, runs the retrieval and answer evals on golden v2
 # and fails when a metric is below evals/thresholds.yaml. The summary lists the questions that
 # got worse against main. Paid: about $0.10 per run (Voyage embeddings, OpenRouter answers and
-# judge), about 20 minutes.
+# judge), about 7 minutes.
+#
+# It runs on every pull request, so `evals` can be a required check: on a pull request that does
+# not touch the paths below, the job is skipped, and GitHub counts a skipped job as passed. With a
+# path filter on the trigger instead, no check would report and such a pull request could never
+# be merged.
 on:
   pull_request:
-    paths:
-      - "src/docs_copilot/retrieval/**"
-      - "src/docs_copilot/generation/**"
-      - "src/docs_copilot/ingest/**"
-      - "src/docs_copilot/embeddings.py"
-      - "src/docs_copilot/config.py"
-      - "prompts/**"
-      - "evals/**"
-      - ".github/workflows/evals.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,7 +24,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides whether the paid job runs: true when the pull request changes a file the evals depend
+  # on. On a pull request, HEAD is the merge commit and HEAD^1 the base branch, so the diff is
+  # exactly what merging would change.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rag: ${{ steps.diff.outputs.rag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - id: diff
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "rag=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only HEAD^1 HEAD | grep -qE \
+            '^(src/docs_copilot/(retrieval|generation|ingest)/|src/docs_copilot/(embeddings|config)\.py$|prompts/|evals/|\.github/workflows/evals\.yml$)'; then
+            echo "rag=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rag=false" >> "$GITHUB_OUTPUT"
+          fi
+
   evals:
+    needs: changes
+    if: needs.changes.outputs.rag == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Same image as docker-compose.yml; the database lives only for this job, so the password

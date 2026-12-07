@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     log_questions: bool = False
 
     prompts_dir: Path = Path("prompts")
-    answer_prompt_version: str = "answer_v1"  # a new prompt is a new file, never an edit
+    answer_prompt_version: str = "answer_broken_demo"  # a new prompt is a new file, never an edit
 
     # Retrieval: how many chunks go to the model as context, and how they are found
     # (retrieval/variants.py).

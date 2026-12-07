@@ -400,7 +400,8 @@ def test_answer_model_flags_override_only_what_is_given() -> None:
 def test_a_report_of_another_answer_prompt_does_not_replace_the_baseline() -> None:
     golden = Path("evals/golden/golden_v2.jsonl")
 
-    assert report_path("vector", golden, answer_prompt="answer_v1") == Path(
+    # Demo branch: the broken prompt is the default here, so it writes the baseline report name.
+    assert report_path("vector", golden, answer_prompt="answer_broken_demo") == Path(
         "evals/reports/answers_vector_golden_v2.json"
     )
     assert report_path("vector", golden, answer_prompt="answer_v2") == Path(

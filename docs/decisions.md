@@ -868,3 +868,10 @@ confidence interval. For the gate to block merging, `evals` must be a required c
 - A nightly run on main only: cheaper, but a broken prompt would be merged first and found later.
 - Retrieval evals only in CI: free of LLM costs, but blind to prompt and answer model changes,
   which is where most regressions in this project happened.
+
+**Found by the broken-prompt demo:** the first demo run (pull request #22) stopped before the
+gate: grading one of the long, unsourced answers, the judge returned no text, and the
+`EmptyCompletionError` stopped the answer evals, so the summary with the thresholds and the worse
+questions was never written. DC-18 had made `calibrate` count such a reply as a judge error, but
+not the answer evals. `Judge.grade` now does it for both, and the separate wrapper in `calibrate`
+is gone.

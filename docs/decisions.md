@@ -774,3 +774,43 @@ questions, which is the `answer_v2` prompt task, not a reason to change the mode
   one run needs 68 answers.
 
 Cost of the comparison: about $0.30.
+
+## Answer prompt v2 rejected by the rule fixed before the runs (DC-20)
+
+**What:** `answer_v2` keeps every rule of `answer_v1` and adds three: answer the part of a
+question the sources cover and say what is not covered; answer from the sources when the
+question names a tool they do not mention; treat a source that explains the cause or fix of a
+described problem as an answer. Measured on golden v2, `vector`, Gemini Flash-Lite, judge Qwen.
+
+**Rule, fixed before the runs:** adopt only if refusal is 1.000 and faithfulness at least 0.95
+in both v2 runs, and mean correctness beats v1 by more than 0.03.
+
+| Run | correctness | on answered | faithfulness | refusal | "not found" on answerable |
+|---|---|---|---|---|---|
+| answer_v1 (DC-19 baseline) | 0.737 | 0.913 | 0.978 | 1.000 | 11 |
+| answer_v2, run 1 | 0.782 | 0.843 | 0.927 | 0.818 | 4 |
+| answer_v2, run 2 | 0.778 | 0.857 | 0.981 | 0.818 | 5 |
+
+**Result: rejected, `answer_v1` stays.** Correctness rose by about 0.04 (G22, G38, G46, G53, G60
+and G66 now answered and correct; "not found" on answerable questions fell from 11 to 4-5), but
+refusal fell to 0.818 in both runs and faithfulness to 0.927 in one.
+
+**Why refusal fell:** for G51 (Spring Cloud Gateway) and G70 (Resilience4j) the model did
+refuse, with the exact sentence, and then added one: "The provided sources do not mention ...".
+`parse_answer` recognises a refusal only when the whole answer is that sentence, so these count
+as answers. The new instruction to say what the sources do not cover leaked into refusals.
+
+**Why faithfulness fell:** partial answers bring new claims: a value format the sources do not
+use (G13 `expireAfterAccess=10m`), "the sources do not mention RestClient" when one does (G68),
+"layertools has been replaced" (G67). Saying what the sources lack is itself a claim the judge
+checks.
+
+**Also seen:** the second v1 baseline run stopped when Gemini returned no text once
+(`finish_reason=length` at 1,024 tokens with effort `minimal`), so only one v1 run exists. In
+the API that is a 503; how often it happens is unmeasured.
+
+**Next:** two separate changes, each measured: (1) recognise a refusal that starts with the
+exact sentence and cites nothing, which is a code decision about what counts as refusing;
+(2) an `answer_v3` that keeps the partial-answer rule but forbids anything after the refusal
+sentence and claims about what the sources lack unless needed. The prompt file `answer_v2.txt`
+stays as a used version.

@@ -54,6 +54,9 @@ class AnswerResult(BaseModel):
     # Tells a wrong answer caused by retrieval apart from one caused by the answer model.
     context_has_source: bool | None
     error: str | None = None  # e.g. a citation to a source that was not given
+    # The answer model returned no text (EmptyCompletionError): the service fails the question,
+    # so it scores as a wrong answer, or as a missed refusal, and has nothing to judge.
+    empty_answer: bool = False
     faithfulness: Verdict | None = None  # None when not judged
     correctness: Verdict | None = None
     answer_cost_usd: float
@@ -68,6 +71,8 @@ class AnswerResult(BaseModel):
     @computed_field  # type: ignore[prop-decorator]  # mypy does not know pydantic's decorator
     @property
     def faithfulness_score(self) -> float | None:
+        if self.empty_answer:
+            return None
         if self.error is not None:
             return 0.0
         return score_of(self.faithfulness)
@@ -94,7 +99,7 @@ class AnswerResult(BaseModel):
     def refusal_score(self) -> float | None:
         if self.answerable:
             return None
-        return 0.0 if self.answered else 1.0
+        return 0.0 if self.answered or self.empty_answer else 1.0
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -121,6 +126,7 @@ class AnswerScores(BaseModel):
     answered_correctness: float | None = None
     answered_correctness_questions: int = 0
     refused_answerable: int = 0
+    empty_answers: int = 0  # questions the answer model returned no text for
     refusal: float | None
     refusal_questions: int
     judge_errors: int
@@ -163,7 +169,10 @@ def answer_scores_of(results: Sequence[AnswerResult]) -> AnswerScores:
         correctness_questions=correctness_questions,
         answered_correctness=answered_correctness,
         answered_correctness_questions=answered_correctness_questions,
-        refused_answerable=sum(1 for r in results if r.answerable and not r.answered),
+        refused_answerable=sum(
+            1 for r in results if r.answerable and not r.answered and not r.empty_answer
+        ),
+        empty_answers=sum(1 for r in results if r.empty_answer),
         refusal=refusal,
         refusal_questions=refusal_questions,
         judge_errors=sum(result.judge_errors for result in results),

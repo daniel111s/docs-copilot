@@ -9,7 +9,7 @@ import pytest
 from docs_copilot.config import Settings
 from docs_copilot.generation.answer import AskResult
 from docs_copilot.generation.citations import Citation, InvalidCitationError, ParsedAnswer
-from docs_copilot.generation.llm_client import Completion
+from docs_copilot.generation.llm_client import Completion, EmptyCompletionError
 from docs_copilot.generation.prompt import NOT_FOUND_ANSWER
 from docs_copilot.logging_setup import request_id_var
 from docs_copilot.retrieval.vector import RetrievedChunk
@@ -414,3 +414,50 @@ def test_the_answer_prompt_flag_overrides_the_prompt_version() -> None:
     changed = llm_settings(base, model=None, routing_provider=None, effort=None, prompt="answer_v2")
 
     assert changed.answer_prompt_version == "answer_v2"
+
+
+@pytest.mark.anyio
+async def test_an_empty_answer_fails_an_answerable_question_without_stopping_the_run() -> None:
+    error = EmptyCompletionError("OpenRouter returned no text (finish_reason=length)")
+
+    result, llm = await evaluate_one(case("t1"), error)
+
+    assert llm.systems == []  # nothing to judge
+    assert result.empty_answer is True
+    assert result.error == "OpenRouter returned no text (finish_reason=length)"
+    assert (result.correctness_score, result.faithfulness_score) == (0.0, None)
+
+
+@pytest.mark.anyio
+async def test_an_empty_answer_is_not_a_refusal() -> None:
+    error = EmptyCompletionError("no text")
+
+    result, _ = await evaluate_one(case("n1", answerable=False), error)
+
+    assert result.refusal_score == 0.0  # the user got an error, not "not found"
+
+
+def test_report_counts_empty_answers_apart_from_refusals() -> None:
+    results = [
+        result("t1"),
+        result(
+            "t2",
+            answer="",
+            answered=False,
+            faithfulness=None,
+            correctness=None,
+            empty_answer=True,
+            error="no text",
+        ),
+        result("t3", answer=NOT_FOUND_ANSWER, answered=False, faithfulness=None, correctness=None),
+    ]
+
+    scores = build_report(metadata(), results).overall
+
+    assert scores.empty_answers == 1
+    assert scores.refused_answerable == 1  # t3 only
+    assert scores.correctness == pytest.approx(1 / 3)
+
+    summary = format_summary(build_report(metadata(), results), None)
+    assert "empty answers 1" in summary
+    assert "t2 empty answer: no text" in summary

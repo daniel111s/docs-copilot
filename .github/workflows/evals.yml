@@ -1,0 +1,90 @@
+name: Evals
+
+# The eval gate. On a pull request that can change what the service retrieves or answers, it
+# ingests the pinned docs into a fresh database, runs the retrieval and answer evals on golden v2
+# and fails when a metric is below evals/thresholds.yaml. The summary lists the questions that
+# got worse against main. Paid: about $0.10 per run (Voyage embeddings, OpenRouter answers and
+# judge), about 20 minutes.
+on:
+  pull_request:
+    paths:
+      - "src/docs_copilot/retrieval/**"
+      - "src/docs_copilot/generation/**"
+      - "src/docs_copilot/ingest/**"
+      - "src/docs_copilot/embeddings.py"
+      - "src/docs_copilot/config.py"
+      - "prompts/**"
+      - "evals/**"
+      - ".github/workflows/evals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces a run that is still going, so it is not paid
+# twice for an outdated commit.
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Same image as docker-compose.yml; the database lives only for this job, so the password
+    # is a throwaway value, not a secret.
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: docs_copilot
+          POSTGRES_PASSWORD: ci-only-throwaway
+          POSTGRES_DB: docs_copilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U docs_copilot -d docs_copilot"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://docs_copilot:ci-only-throwaway@localhost:5432/docs_copilot
+      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      # Actions are pinned to a commit SHA, the comment names the version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - run: uv sync --locked
+      # The base branch's reports, to list the questions that got worse.
+      - run: git fetch --no-tags --depth=1 origin main
+      # The downloaded docs and tokenizer are checked against pinned checksums, so they can be
+      # reused while config.py (which pins the version and checksums) is unchanged.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/raw
+            data/tokenizer
+          key: docs-${{ hashFiles('src/docs_copilot/config.py') }}
+      - name: Download the pinned docs unless restored from the cache
+        run: |
+          if [ ! -f data/raw/manifest.json ] || [ ! -d data/tokenizer ]; then
+            uv run python -m docs_copilot.ingest.download
+          fi
+      - name: Ingest (chunk, embed, write to the database)
+        run: uv run python -m docs_copilot.ingest --source data/raw
+      - name: Retrieval evals
+        run: uv run python -m evals.run_evals --variant vector --golden evals/golden/golden_v2.jsonl
+      - name: Answer evals
+        run: uv run python -m evals.run_answer_evals --variant vector
+      - name: Gate
+        run: uv run python -m evals.check_thresholds --base-ref origin/main --summary "$GITHUB_STEP_SUMMARY"
+      # Reports and run logs, also when a step failed, to see why.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-reports
+          path: |
+            evals/reports/
+            runs/
+          if-no-files-found: warn

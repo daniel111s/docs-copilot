@@ -35,6 +35,7 @@ Scope is fixed in SCOPE.md. Do not work outside it.
 - `uv run python -m evals.check_golden [path] [--db]`: check the golden file (format, and that every expected page and heading exists in `data/raw`; with `--db` also that every expected source matches an ingested chunk). Local files and database only, free
 - `uv run python -m evals.find_sources "words"`: full-text search over the ingested chunks, shows pages and headings to use as expected sources. Local database only, free
 - `uv run python -m evals.run_evals --variant <vector|hybrid|vector_rerank|hybrid_rerank> [--golden evals/golden/golden_v2.jsonl]`: retrieval evals on a golden set (default v1). Calls paid APIs, always ask before running
+- `uv run python -m evals.check_thresholds [--base-ref origin/main]`: the eval gate: checks the latest reports against `evals/thresholds.yaml` and lists questions that got worse than on the base branch. Free, run in CI by `.github/workflows/evals.yml`
 - `uv run python -m evals.build_calibration_set`: build the frozen calibration set from the answer reports, their run logs and the local database. Free
 - `uv run python -m evals.label [--redo K07]`: label the calibration answers by hand (I run this, never Claude)
 - `uv run python -m evals.calibrate [--rubric evals/rubrics/answer_v1.yaml] [--repeats 2]`: judge the calibration set and report Cohen's kappa against my labels. Calls paid APIs, always ask before running
@@ -60,7 +61,7 @@ evals/
   golden/        # golden.jsonl (v1, regression) and golden_v2.jsonl with v2_source/, frozen
   golden_set.py  # golden case format, loading and source checks
   check_golden.py, find_sources.py  # helpers for writing the golden set
-  thresholds.yaml
+  thresholds.yaml, check_thresholds.py  # the eval gate (agreed thresholds, changed only with my OK)
   run_evals.py   # retrieval evals
   rubrics/       # versioned judge rubrics (answer_v1.yaml), never edited once used
   calibration/   # answers_v1.jsonl + labels_v1.jsonl for judge calibration, frozen

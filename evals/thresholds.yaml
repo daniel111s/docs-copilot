@@ -1,0 +1,20 @@
+# The eval gate (evals.check_thresholds, run by .github/workflows/evals.yml). Changed only with
+# Daniel's explicit OK. Values agreed in DC-22, for the default configuration: variant vector,
+# golden v2, Gemini 3.5 Flash-Lite, prompt answer_v1, judge Qwen4 35B A3B, rubric answer_v2.
+# Margins allow for run-to-run noise (about 0.03 in correctness and faithfulness); refusal has
+# none, because answering a question the docs do not answer breaks a hard project rule.
+
+retrieval:
+  report: evals/reports/retrieval_vector_golden_v2.json
+  min:
+    recall_at_5: 0.92  # baseline 0.947
+    mrr: 0.75  # baseline 0.786
+
+answers:
+  report: evals/reports/answers_vector_golden_v2.json
+  min:
+    faithfulness: 0.93  # baseline 0.978-1.000
+    correctness: 0.68  # baseline 0.696-0.745
+    refusal: 1.0  # baseline 1.000 in every Gemini run
+  max:
+    empty_answers: 2  # baseline 0; one empty reply is provider noise, not a regression

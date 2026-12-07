@@ -36,11 +36,17 @@ class ParsedAnswer:
 
 
 def parse_answer(text: str, chunks: Sequence[RetrievedChunk]) -> ParsedAnswer:
-    if text.strip() == NOT_FOUND_ANSWER:
-        return ParsedAnswer(text=text, citations=[], answered=False)
+    """A refusal is an answer that starts with the not-found sentence and cites nothing.
 
+    Models sometimes add a sentence after it ("The sources do not mention X."); that is still a
+    refusal. An answer that goes on to cite sources states facts from them, so it counts as an
+    answer, and its citations are checked like any other.
+    """
     prose = INLINE_CODE.sub("", FENCED_CODE.sub("", text))
     numbers = list(dict.fromkeys(int(match) for match in CITATION.findall(prose)))
+    if text.strip().startswith(NOT_FOUND_ANSWER) and not numbers:
+        return ParsedAnswer(text=text, citations=[], answered=False)
+
     invalid = [number for number in numbers if not 1 <= number <= len(chunks)]
     if invalid:
         cited = ", ".join(f"[{number}]" for number in invalid)

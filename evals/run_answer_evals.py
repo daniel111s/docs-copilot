@@ -29,7 +29,11 @@ from docs_copilot.config import ReasoningEffort, RetrievalVariant, Settings, get
 from docs_copilot.embeddings import create_query_embedder
 from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.citations import InvalidCitationError
-from docs_copilot.generation.llm_client import create_llm_client, open_judge_client
+from docs_copilot.generation.llm_client import (
+    EmptyCompletionError,
+    create_llm_client,
+    open_judge_client,
+)
 from docs_copilot.generation.prompt import load_prompt
 from docs_copilot.logging_setup import log_event, request_context
 from docs_copilot.retrieval.rerank import create_reranker
@@ -101,6 +105,18 @@ async def evaluate_case(case: GoldenCase, answer: AnswerService, judge: Judge) -
     started = time.perf_counter()
     try:
         asked = await answer(case.question)
+    except EmptyCompletionError as error:
+        # Counted against the service instead of stopping the whole run.
+        return AnswerResult(
+            **labels_of(case),
+            answer="",
+            answered=False,
+            cited=[],
+            context_has_source=None,
+            error=str(error),
+            empty_answer=True,
+            answer_cost_usd=0.0,
+        )
     except InvalidCitationError as error:
         return AnswerResult(
             **labels_of(case),
@@ -291,6 +307,8 @@ def format_scores(scores: AnswerScores) -> str:
             parts.append(f"{name} {value:.3f} ({count})")
     if scores.refused_answerable:
         parts.append(f"not found on answerable {scores.refused_answerable}")
+    if scores.empty_answers:
+        parts.append(f"empty answers {scores.empty_answers}")
     if scores.judge_errors:
         parts.append(f"judge errors {scores.judge_errors}")
     return ", ".join(parts)
@@ -300,6 +318,9 @@ def format_failures(results: list[AnswerResult]) -> list[str]:
     """One line per failed score, with the judge's reason, so a failure can be checked by hand."""
     lines = ["Failed or unreadable:"]
     for result in results:
+        if result.empty_answer:
+            lines.append(f"  {result.id} empty answer: {result.error}")
+            continue
         if result.error is not None:
             lines.append(f"  {result.id} error: {result.error}")
             continue

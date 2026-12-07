@@ -814,3 +814,24 @@ exact sentence and cites nothing, which is a code decision about what counts as 
 (2) an `answer_v3` that keeps the partial-answer rule but forbids anything after the refusal
 sentence and claims about what the sources lack unless needed. The prompt file `answer_v2.txt`
 stays as a used version.
+
+## A refusal may carry an explanation; an empty answer is scored, not fatal (DC-21)
+
+**Refusal:** `parse_answer` counted an answer as a refusal only when the whole text was the
+not-found sentence. With `answer_v2` the model refused G51 and G70 and then added "The provided
+sources do not mention ...", which made refusal look broken although the behaviour was right. A
+refusal is now an answer that starts with the exact sentence and cites nothing. One that goes on
+to cite sources states facts from them, so it is an answer and its citations are checked. The
+text is kept as written, so the API still shows the explanation. Re-parsing every stored report
+changes only those two answers in the `answer_v2` report; the decision on `answer_v2` stands,
+because its faithfulness fell below 0.95 in one run.
+
+**Empty answer:** when the answer model returns no text (`EmptyCompletionError`, reasoning used
+the output budget), the answer evals now record an empty answer instead of stopping: a wrong
+answer for an answerable question, a missed refusal for a question the docs do not answer,
+nothing to judge, and a count in the report. The API still returns 503 for it.
+
+**Check:** `run_answer_evals --variant vector` (answer_v1, Gemini, judge Qwen) against the DC-19
+baseline: correctness 0.745 (was 0.737), faithfulness 1.000 (0.978), refusal 1.000, 9 "not
+found" on answerable questions (11), no empty answers, p95 1,660 ms. Three questions better and
+one worse (G37), within run-to-run noise. Cost about $0.08.

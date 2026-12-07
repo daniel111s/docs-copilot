@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from docs_copilot.generation.llm_client import Completion
+from docs_copilot.generation.llm_client import Completion, EmptyCompletionError
 from docs_copilot.retrieval.vector import RetrievedChunk
 from evals.judge import (
     CRITERIA_SLOT,
@@ -184,3 +184,21 @@ async def test_unreadable_reply_is_kept_as_a_judge_error_not_a_fail() -> None:
     assert verdict.passed is None
     assert "I think it passes." in verdict.reasoning
     assert verdict.cost_usd == pytest.approx(0.0001)  # the call was paid for all the same
+
+
+class EmptyReplyLLM:
+    async def complete(self, *, system: str, prompt: str, max_output_tokens: int) -> Completion:
+        raise EmptyCompletionError("OpenRouter returned no text (finish_reason=length)")
+
+
+@pytest.mark.anyio
+async def test_a_judge_reply_without_text_is_a_judge_error_not_a_crash() -> None:
+    # Seen in CI: the judge used its whole budget on reasoning while grading a long answer,
+    # which stopped the answer evals before the gate could report.
+    judge = Judge(EmptyReplyLLM(), load_rubric(DEFAULT_RUBRIC), PROMPTS_DIR, max_output_tokens=2048)
+
+    verdict = await judge.grade_correctness("q?", "reference", "answer")
+
+    assert verdict.passed is None
+    assert "no text" in verdict.reasoning
+    assert verdict.cost_usd == 0.0

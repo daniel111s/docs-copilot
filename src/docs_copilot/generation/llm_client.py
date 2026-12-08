@@ -17,15 +17,20 @@ import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Protocol, assert_never
+from typing import TYPE_CHECKING, Protocol, assert_never
 
-import anthropic
 import httpx
-from anthropic.types import Message
 from pydantic import BaseModel, Field, ValidationError
 
 from docs_copilot.config import JudgeEffort, Settings
 from docs_copilot.logging_setup import log_event, log_retry
+
+# The anthropic SDK is imported only where a Claude client is built or used: it is the fallback
+# judge client, the API never uses it, and importing it took about 0.9 s of the API's 1.1 s of
+# imports, paid again on every cold start. mypy still reads the names below.
+if TYPE_CHECKING:
+    import anthropic
+    from anthropic.types import Message
 
 logger = logging.getLogger(__name__)
 
@@ -329,7 +334,7 @@ class AnthropicClient:
 
     def __init__(
         self,
-        client: anthropic.AsyncAnthropic,
+        client: "anthropic.AsyncAnthropic",
         *,
         model: str,
         effort: JudgeEffort,
@@ -343,6 +348,8 @@ class AnthropicClient:
         self.price_output = price_output_per_million
 
     async def complete(self, *, system: str, prompt: str, max_output_tokens: int) -> Completion:
+        import anthropic  # see the note at the top: only Claude clients pay for this import
+
         # No temperature: current Claude models reject sampling parameters. Thinking is on by
         # default (adaptive) and effort sets how much the model thinks.
         started = time.perf_counter()
@@ -362,7 +369,7 @@ class AnthropicClient:
         log_completion(completion)
         return completion
 
-    def to_completion(self, message: Message, latency_ms: float) -> Completion:
+    def to_completion(self, message: "Message", latency_ms: float) -> Completion:
         if message.stop_reason == "refusal":
             raise LLMError("Claude refused to answer (stop_reason=refusal)")
         # Read blocks by type: a response can start with thinking blocks.
@@ -498,6 +505,8 @@ async def open_openrouter_judge(settings: Settings) -> AsyncIterator[OpenRouterC
 async def open_anthropic_judge(settings: Settings) -> AsyncIterator[AnthropicClient]:
     if settings.anthropic_api_key is None:
         raise LLMError("ANTHROPIC_API_KEY is not set (see .env.example)")
+    import anthropic  # see the note at the top: only Claude clients pay for this import
+
     async with anthropic.AsyncAnthropic(
         api_key=settings.anthropic_api_key.get_secret_value(),
         max_retries=ANTHROPIC_MAX_RETRIES,

@@ -667,7 +667,7 @@ draft. Judge: Claude Haiku 5.5, effort low.
 - Every remaining disagreement goes one way: the judge fails, the label passes. The judge is
   still stricter, mostly on what counts as an explicitly asked part of the question (K12, K13,
   K23, K50) and on details it treats as core (K04 `optional:`, K16 the Java 25 note).
-- Faithfulness: only 2 answers fail in the labels, so its kappa is unstable (the interval spans
+- Faithfulness: only 3 answers fail in the labels, so its kappa is unstable (the interval spans
   0 to 1); the change between the rubrics is noise, as the faithfulness prompt is the same in
   both. One or two replies per run were unreadable JSON (judge errors, left out).
 - Consistency (v2, the same judge twice): the same verdict on 95.7% of faithfulness and 94.0% of
@@ -887,9 +887,10 @@ is gone.
 pull request #22, closed without merging): a prompt that tells the model to answer from its own
 knowledge, cite nothing and always answer. The gate failed on faithfulness 0.353 (threshold 0.93)
 and refusal 0.364 (threshold 1.0) and listed 35 questions that got worse than on main. Retrieval
-did not change (recall@5 0.947, MRR 0.794). Correctness rose to 0.745: answers from general
-knowledge are often right, so correctness alone would have let this prompt through. Faithfulness
-and refusal are the metrics that catch an answer that does not come from the docs.
+did not change (recall@5 0.947, MRR 0.794). Correctness stayed at 0.745, the same as on main:
+answers from general knowledge are often right, so correctness alone would have let this prompt
+through. Faithfulness and refusal are the metrics that catch an answer that does not come from
+the docs.
 
 ## Tracing: OpenTelemetry SDK to Langfuse over OTLP/HTTP (DC-23)
 
@@ -979,7 +980,12 @@ the client. `evals/readme_tables.py` prints the README tables from the reports.
   between two templates). Same retrieval, new answers: this is answer noise, not a retrieval change.
 - Latency on Cloud Run (67 warm requests): p50 888 ms, p95 1388 ms, about $0.001 per question for
   the answer model. The first request (1891 ms) was not a cold start: the instance was still up
-  about 7 minutes after the last request. Cold start is measured separately after 15 idle minutes.
+  about 7 minutes after the last request.
+- Cold start, measured with `GET /health` (free) after about 36 idle minutes: 18.5 s for the first
+  request, 0.12 s for the next. The Cloud Run log shows where it goes: the instance starts at
+  20:39:40.9, the Python process at 20:39:57.9 (about 17 s for the image and the imports), and
+  the app is ready at 20:39:58.9 (about 1 s, database pool and tracing included). Startup of the
+  container, not the database, is the part worth shortening later.
 
 **Decision:** the default stays `vector`. Switching to a rerank variant changes retrieval, so it
 needs the paired comparison with repeated runs and `evals/bootstrap.py`, which this task does not

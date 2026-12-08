@@ -919,3 +919,39 @@ traces, so `FastAPI(telemetry=...)` turns it off; the `ask` span is the trace.
   plain httpx, so it would see only HTTP calls, not tokens or cost.
 - Only the JSON logs (DC-16): they already have tokens, cost and latency per question, but no
   view of the steps of one request and no dashboard.
+
+## Deploy: one container on Cloud Run, Postgres on Neon's free plan (DC-24)
+
+**What:** a two-stage `Dockerfile` (uv installs the locked dependencies; the final image is
+`python:3.12-slim` with the virtualenv and `prompts/` only, running as a user without root) and
+`.github/workflows/deploy.yml`, which on a push to main builds the image, pushes it to Artifact
+Registry tagged with the commit, deploys a new Cloud Run revision and checks `GET /health`. The
+cloud resources are created in `ai-platform-infra`; docs/deploy.md lists them.
+
+**Database on Neon, not Cloud SQL:** the data is 518 chunks, a few MB. The smallest Cloud SQL
+instance runs all the time, about $9-10 a month, for no gain at this size. Neon's free plan
+(checked 2026-12-07 on neon.com/pricing: 1 GB per project, 100 CU-hours a month, pgvector, free
+projects are not paused for inactivity) is enough with room to spare. Costs of that choice, kept
+visible: the compute suspends after 5 minutes idle, so the first question after a pause waits for
+it to wake up (to be measured for the README); the connection goes over the internet, so it uses
+TLS with `sslmode=verify-full` (certificate and host name checked) and the password lives only in
+Secret Manager. Moving to Cloud SQL means changing `DATABASE_URL`, not code.
+
+**The service reads with a read-only role:** the API only selects from `chunks`, so its database
+role has `SELECT` on that table and nothing else. Ingestion uses the owner role, from a laptop.
+
+**Workload Identity Federation, not a service account key:** GitHub's OIDC token for main of
+this repository is exchanged for short-lived credentials of a deploy account. No long-lived key
+is stored in GitHub, and other repositories or branches cannot deploy.
+
+**Public URL without authentication** (authentication is out of scope): at most one instance,
+the question length limit, and a credit limit on the OpenRouter key cap what a stranger can
+spend.
+
+**Alternatives considered:**
+- Cloud SQL: all in GCP and no database password over the internet (built-in Cloud SQL
+  connection), but a fixed monthly cost for an idle demo.
+- Supabase free plan: pauses projects after a week without activity, so the public URL would
+  stop answering.
+- Building with Cloud Build or `gcloud run deploy --source`: one tool less, but the image would
+  be built outside the workflow that the rest of CI uses, with no layer cache shared with it.

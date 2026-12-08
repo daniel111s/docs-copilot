@@ -50,3 +50,26 @@ jobs:
       - run: uv sync --locked
       # Tests marked integration need Postgres. They create and drop their own test database.
       - run: uv run pytest -m integration
+
+  # The deploy image must build on every pull request, not first after merging to main. Nothing
+  # is pushed. The image is also checked to hold no .env and no downloaded data.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: docs-copilot:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: The image has the app and prompts, and no secrets or data
+        run: |
+          docker run --rm --entrypoint sh docs-copilot:ci -c '
+            test "$(id -u)" != 0 &&
+            test -d /app/prompts &&
+            python -c "import docs_copilot.api.main" &&
+            test ! -e /app/.env && test ! -e /app/data
+          '

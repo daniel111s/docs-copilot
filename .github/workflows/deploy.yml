@@ -1,0 +1,105 @@
+name: Deploy
+
+# Builds the API image and deploys it to Cloud Run after a change reaches main. Pull requests
+# have already passed CI and the eval gate before they could be merged, so this workflow does not
+# run them again. It can also be started by hand (workflow_dispatch), e.g. to redeploy.
+#
+# The cloud resources (Artifact Registry, Cloud Run service, service accounts, Workload Identity,
+# Secret Manager) are created in the ai-platform-infra repository, not here: this workflow only
+# pushes an image and creates a new revision. Their names come from repository variables (vars.*),
+# which are not secrets; docs/deploy.md lists them.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "prompts/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # lets the job get a GitHub OIDC token, exchanged for short-lived GCP credentials
+
+# Deploys run one after another, never cancelled halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_ARTIFACT_REPOSITORY }}/docs-copilot:${{ github.sha }}
+
+jobs:
+  deploy:
+    # Skipped until the repository variables exist (docs/deploy.md), so merging this workflow
+    # before the cloud resources are ready does not leave a failed run on main.
+    if: vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Actions are pinned to a commit SHA, the comment names the version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Workload Identity Federation: no service account key is stored in GitHub. Google trusts
+      # tokens that GitHub issues for this repository and lets them act as the deploy account.
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ vars.GCP_REGION }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # The image is tagged with the commit, so every revision can be traced to its code.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # A new revision with this image. Scaling, the runtime service account and public access
+      # are set on the service by ai-platform-infra and are not changed here. Secrets are read
+      # by Cloud Run from Secret Manager at start; they never pass through this workflow.
+      - id: deploy
+        uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          region: ${{ vars.GCP_REGION }}
+          service: ${{ vars.CLOUD_RUN_SERVICE }}
+          image: ${{ env.IMAGE }}
+          secrets: |-
+            DATABASE_URL=docs-copilot-database-url:latest
+            OPENROUTER_API_KEY=docs-copilot-openrouter-api-key:latest
+            VOYAGE_API_KEY=docs-copilot-voyage-api-key:latest
+            LANGFUSE_PUBLIC_KEY=docs-copilot-langfuse-public-key:latest
+            LANGFUSE_SECRET_KEY=docs-copilot-langfuse-secret-key:latest
+
+      # The new revision must answer /health (free: it only checks the database), or the job fails.
+      - name: Smoke test
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl --silent --fail --max-time 20 "$URL/health"; then
+              echo
+              echo "Deployed: $URL"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$URL/health did not answer 200"
+          exit 1

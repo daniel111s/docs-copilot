@@ -8,6 +8,7 @@ small dependency functions, which tests replace with fakes (app.dependency_overr
 """
 
 import logging
+import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -21,6 +22,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.telemetry import TelemetryConfig
 from psycopg_pool import AsyncConnectionPool
 
+from docs_copilot import IMPORT_STARTED
 from docs_copilot.api.models import AskRequest, AskResponse, to_response
 from docs_copilot.config import Settings, get_settings
 from docs_copilot.embeddings import EmbeddingError, QueryEmbedder, create_query_embedder
@@ -28,7 +30,7 @@ from docs_copilot.generation.answer import AskResult, answer_question
 from docs_copilot.generation.citations import InvalidCitationError
 from docs_copilot.generation.llm_client import LLMClient, LLMError, create_llm_client
 from docs_copilot.generation.prompt import load_prompt
-from docs_copilot.logging_setup import configure_logging, log_fields, request_context
+from docs_copilot.logging_setup import configure_logging, log_event, log_fields, request_context
 from docs_copilot.retrieval.rerank import Reranker, RerankError, create_reranker
 from docs_copilot.retrieval.variants import retrieve_with_variant
 from docs_copilot.retrieval.vector import RetrievedChunk
@@ -89,9 +91,21 @@ class Services:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Code before `yield` runs at startup, code after it at shutdown."""
+    # The cold start in three parts, read from the log: the container and uvicorn start before
+    # the first line, import_ms is our package and its dependencies, startup_ms is the work
+    # below (prompt, tracing, database pool, clients).
+    startup_started = time.perf_counter()
     configure_logging(console="json")  # Cloud Run sends stdout to Cloud Logging, line by line
     settings = get_settings()
-    log_fields(logger, "service.start", git_state() | {"settings": settings_snapshot(settings)})
+    log_fields(
+        logger,
+        "service.start",
+        git_state()
+        | {
+            "settings": settings_snapshot(settings),
+            "import_ms": round((startup_started - IMPORT_STARTED) * 1000),
+        },
+    )
     system_prompt = load_prompt(settings.prompts_dir, settings.answer_prompt_version)
     tracer_provider = configure_tracing(settings)
     try:
@@ -115,6 +129,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 system_prompt=system_prompt,
                 settings=settings,
             )
+            startup_ms = round((time.perf_counter() - startup_started) * 1000)
+            log_event(logger, "service.ready", startup_ms=startup_ms)
             yield
     finally:
         shutdown_tracing(tracer_provider)  # send the spans still waiting

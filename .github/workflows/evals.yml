@@ -95,9 +95,9 @@ jobs:
       - name: Ingest (chunk, embed, write to the database)
         run: uv run python -m docs_copilot.ingest --source data/raw
       - name: Retrieval evals
-        run: uv run python -m evals.run_evals --variant vector --golden evals/golden/golden_v2.jsonl
+        run: uv run python -m evals.run_evals --variant vector_rerank --golden evals/golden/golden_v2.jsonl
       - name: Answer evals
-        run: uv run python -m evals.run_answer_evals --variant vector
+        run: uv run python -m evals.run_answer_evals --variant vector_rerank
       - name: Gate
         run: uv run python -m evals.check_thresholds --base-ref origin/main --summary "$GITHUB_STEP_SUMMARY"
       # Reports and run logs, also when a step failed, to see why.

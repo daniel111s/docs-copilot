@@ -1040,3 +1040,53 @@ not pursued.
 - Removing ingestion-only packages (`tokenizers`, `beautifulsoup4`) from the image: Cloud Run
   streams images, so a smaller image is not a measured gain here, and the API does not import them.
 - More cold-start samples by forcing deployments: more precise, but not worth more tooling.
+
+## vector_rerank deployed after a paired comparison with vector (DC-27)
+
+**What:** `evals/bootstrap.py` computes a paired bootstrap: per question, the candidate's score
+minus the baseline's, averaged, with a 95% percentile interval over 10,000 resamples of the
+questions (fixed seed). `evals/compare_variants.py` runs it for recall@5, MRR, faithfulness and
+correctness on two variants' committed reports, using only the questions scored in both, and
+lists the questions that got worse. It reads files only, so it costs nothing.
+
+**Rule, fixed before the comparison was run:** switch the default to `vector_rerank` only if the
+correctness interval lies entirely above zero, recall@5 and MRR are not worse, and
+`vector_rerank` keeps faithfulness at least 0.93 and refusal at 1.0.
+
+**Result** (reports `answers_*_golden_v2.json` and `retrieval_*_golden_v2.json`, one run each):
+
+| Metric | Pairs | vector | vector_rerank | Difference | 95% CI |
+|---|---|---|---|---|---|
+| recall@5 | 57 | 0.947 | 1.000 | +0.053 | [+0.000, +0.123] |
+| MRR | 57 | 0.786 | 0.909 | +0.124 | [+0.041, +0.208] |
+| faithfulness | 46 | 1.000 | 0.957 | -0.043 | [-0.109, +0.000] |
+| correctness | 54 | 0.741 | 0.870 | +0.130 | [+0.019, +0.241] |
+
+- Correctness: 9 questions better, 2 worse (G38, G69). Six of the nine (G01, G22, G41, G46, G49,
+  G66) were "not found" with `vector`: the right chunk was retrieved but ranked too low, and the
+  reranker moved it up. That matches DC-11, which found every expected source in the vector top 20.
+- Faithfulness: two answers worse (C13, G67), both adding a detail from outside the sources. The
+  interval touches zero, and earlier `vector_rerank` runs with the same judge scored 0.980, so
+  this is likely answer noise; the gate keeps watching it.
+- Refusal stays 1.0 in both.
+
+**Decision:** every condition holds, so `RETRIEVAL_VARIANT` defaults to `vector_rerank`
+(`config.py`). The API, the command line and the eval gate in CI now use it: `evals.yml` runs
+`vector_rerank`, and `evals/thresholds.yaml` reads its reports (paths changed with Daniel's OK;
+the threshold values are the ones agreed in DC-22). Each question makes
+one more call, to Voyage `rerank-3` (about $0.0015 per question after the free tokens, DC-12);
+the latency in the README was measured with `vector`.
+
+**Limits:** the interval covers the choice of questions, not run-to-run noise in the answers:
+each variant has one report. The percentile interval is used instead of BCa: with 54-57 pairs and
+scores of 0 and 1 the two differ little, and the percentile method is a few lines anyone can
+check.
+
+**Alternatives considered:**
+- Repeated paid runs of both variants before deciding: would cover answer noise, at about $0.15
+  a pair of runs. The eval gate runs `vector_rerank` on every relevant pull request, which adds a
+  fresh run each time.
+- `hybrid_rerank`: the same retrieval scores as `vector_rerank` (DC-12) with one more query per
+  question, so nothing to gain.
+- A significance test (McNemar) on the pass/fail pairs: answers yes or no, while the interval
+  also shows how large the gain may be.

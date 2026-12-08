@@ -39,15 +39,15 @@ Shortened. If the docs do not answer the question, the service says so instead o
 
 | Retrieval variant | recall@5 | MRR | faithfulness | correctness |
 |---|---|---|---|---|
-| `vector` (deployed) | 0.947 | 0.786 | 1.000 | 0.745 |
+| `vector` | 0.947 | 0.786 | 1.000 | 0.745 |
 | `hybrid`: vector + full-text, RRF | 0.895 | 0.753 | 0.978 | 0.714 |
 | `hybrid_rerank`: hybrid top 50, reranked | 1.000 | 0.909 | 0.980 | 0.873 |
-| `vector_rerank`: vector top 50, reranked | 1.000 | 0.909 | 0.942 | 0.875 |
+| `vector_rerank` (deployed): vector top 50, reranked | 1.000 | 0.909 | 0.942 | 0.875 |
 
 - **recall@5**: the expected source is among the 5 chunks the model gets. **MRR**: how high it is ranked.
 - **faithfulness**: every claim in an answer is backed by the chunks it cites (answered questions only). **correctness**: the answer gives the core facts of the reference answer.
 - Full-text search made ranking worse here, not better ([why](docs/failure-modes.md#5-hybrid-retrieval-with-plain-rrf-ranked-worse-than-vector-alone-dc-10)).
-- Reranking lifts correctness by about 13 points, but `vector_rerank` also dropped to 0.942 faithfulness in this run. Each variant ran once, so `vector` stays deployed until a paired comparison over repeated runs settles it.
+- `vector_rerank` is deployed because a paired comparison with `vector` on the same questions, decided by a rule fixed before it was run, shows it gives more correct answers: correctness +0.13, 95% CI [+0.02, +0.24]. Six of the nine gains are questions `vector` answered with "not found" because the right chunk was ranked too low. The price: faithfulness fell from 1.000 to 0.957 on the paired questions (CI [-0.11, 0.00], two answers added a detail from outside the sources) and each question makes one more API call ([details](docs/decisions.md#vector_rerank-deployed-after-a-paired-comparison-with-vector-dc-27)).
 - Every variant refused all 11 questions that the docs do not answer.
 
 Tables are generated from the committed reports by `uv run python -m evals.readme_tables`.

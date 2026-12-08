@@ -46,7 +46,7 @@ def test_snapshot_keeps_what_shapes_a_result_and_no_secret(tmp_path: Path) -> No
     snapshot = settings_snapshot(settings(tmp_path))
 
     assert snapshot["llm_model"] == "google/gemini-3.5-flash-lite"
-    assert snapshot["retrieval_variant"] == "vector"
+    assert snapshot["retrieval_variant"] == "vector_rerank"
     assert snapshot["answer_prompt_version"] == "answer_v1"
     assert re.fullmatch(r"[0-9a-f]{64}", str(snapshot["answer_prompt_sha256"]))
     text = json.dumps(snapshot, default=str)

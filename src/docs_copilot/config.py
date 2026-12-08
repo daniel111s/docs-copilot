@@ -98,7 +98,8 @@ class Settings(BaseSettings):
     # Retrieval: how many chunks go to the model as context, and how they are found
     # (retrieval/variants.py).
     retrieval_top_k: int = Field(default=5, gt=0)
-    retrieval_variant: RetrievalVariant = "vector"
+    # vector_rerank since DC-27: the paired comparison with vector (docs/decisions.md).
+    retrieval_variant: RetrievalVariant = "vector_rerank"
 
     # Embeddings (Voyage AI). The key is optional here because only the embedding step needs it;
     # SecretStr keeps it out of logs and repr().

@@ -69,12 +69,11 @@ Docs
 
 ## Done when
 
-- [ ] Public URL answers questions with citations
-- [ ] README has the 3-variant table: recall@5, MRR, faithfulness, correctness
-- [ ] README reports Cohen's kappa for the judge, before and after
-- [ ] README reports cost per query and p50/p95 latency
-- [ ] A PR with a deliberately broken prompt is blocked by CI and the report lists the worse questions
-- [ ] docs/failure-modes.md has at least 3 real failures with how they were found and fixed
-- [ ] I can explain every module without looking at the code
+- [x] Public URL answers questions with citations
+- [x] README has the 3-variant table: recall@5, MRR, faithfulness, correctness
+- [x] README reports Cohen's kappa for the judge, before and after
+- [x] README reports cost per query and p50/p95 latency
+- [x] A PR with a deliberately broken prompt is blocked by CI and the report lists the worse questions
+- [x] docs/failure-modes.md has at least 3 real failures with how they were found and fixed
 
 ## Later (not now)

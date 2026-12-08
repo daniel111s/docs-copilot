@@ -51,7 +51,7 @@ pool, the clients for embeddings, reranker and LLM, the system prompt) is built 
 `lifespan` and reached through FastAPI dependencies, which tests replace with fakes.
 
 **2. Retrieve (`retrieval/`).** `retrieve_with_variant` picks one of four variants by name, set
-by `RETRIEVAL_VARIANT` (the deployed service uses `vector`):
+by `RETRIEVAL_VARIANT` (the deployed service uses `vector_rerank`):
 
 - `vector` (`vector.py`): embeds the question and takes the 5 nearest chunks by cosine distance.
 - `hybrid` (`hybrid.py`): the top 50 from vector search and the top 50 from Postgres full-text

@@ -955,3 +955,37 @@ spend.
   stop answering.
 - Building with Cloud Build or `gcloud run deploy --source`: one tool less, but the image would
   be built outside the workflow that the rest of CI uses, with no layer cache shared with it.
+
+## Results for the README: every variant answered, latency measured on the public URL (DC-25)
+
+**What:** answer evals (golden v2, rubric `answer_v2`, Qwen judge) for the variants that had none,
+and `vector_rerank` again so every row comes from the same code; and `evals/latency_probe.py`,
+which sends the 68 golden v2 questions to the deployed `/ask` one at a time and times each on
+the client. `evals/readme_tables.py` prints the README tables from the reports.
+
+**Result (2026-12-08):**
+
+| Variant | recall@5 | MRR | faithfulness | correctness |
+|---|---|---|---|---|
+| vector (default) | 0.947 | 0.786 | 1.000 | 0.745 |
+| hybrid | 0.895 | 0.753 | 0.978 | 0.714 |
+| hybrid_rerank | 1.000 | 0.909 | 0.980 | 0.873 |
+| vector_rerank | 1.000 | 0.909 | 0.942 | 0.875 |
+
+- The reranker variants answer correctly about 13 points more often than `vector`, because every
+  expected source is in their top 5. One run each, with answer and judge noise mixed in.
+- `vector_rerank` faithfulness fell from 0.980 (2026-12-04) to 0.942 on three answers that add a
+  detail from outside the sources (G22 a container image tag, G67 a history claim, C13 a link
+  between two templates). Same retrieval, new answers: this is answer noise, not a retrieval change.
+- Latency on Cloud Run (67 warm requests): p50 888 ms, p95 1388 ms, about $0.001 per question for
+  the answer model. The first request (1891 ms) was not a cold start: the instance was still up
+  about 7 minutes after the last request. Cold start is measured separately after 15 idle minutes.
+
+**Decision:** the default stays `vector`. Switching to a rerank variant changes retrieval, so it
+needs the paired comparison with repeated runs and `evals/bootstrap.py`, which this task does not
+cover. The README reports all four rows and says which one is deployed.
+
+**Alternatives considered:**
+- Latency from the answer eval reports: they time only the model call, not retrieval, the
+  network or Cloud Run.
+- Latency from Cloud Run request logs: server-side only, and not reproducible from this repo.

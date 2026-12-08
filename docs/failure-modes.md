@@ -168,3 +168,81 @@ with this run.
 **Update (DC-11):** the candidate pool was measured. Vector has every v2 expected source in its
 top 20, hybrid in its top 50, so hybrid adds nothing measurable to the pool a reranker would get
 (docs/decisions.md, "Candidate pool for the reranker").
+
+## 6. The judge failed correct answers (DC-14, DC-17)
+
+**Symptom:** the first answer evals gave correctness 0.281 for `vector`, although reading the
+answers showed most of them were right.
+
+**How it was found:** a second model went through all 32 correctness fails of that run. Only 3
+really missed the fix; 21 gave the fix but left out an alternative, a caveat or background,
+and the judge often called the omission minor and failed the answer anyway.
+
+**Cause:** rubric `answer_v1` made every fact of the reference answer required.
+
+**Fix:** rubric `answer_v2` splits the reference into core facts (the fix, the cause when the
+question asks why) and supporting facts, and fails only a missing or wrong core fact.
+Correctness for the same answers rose to 0.684.
+
+**Guard:** calibration against 50 human-reviewed labels (`evals/calibrate.py`). Cohen's kappa
+for correctness rose from 0.14 [0.05, 0.28] with `answer_v1` to 0.60 [0.29, 0.86] with
+`answer_v2`, and the judge model was then chosen by the same measurement (Qwen, 0.78). A judge
+is trusted only after it agrees with people on labelled answers.
+
+## 7. A correct refusal was counted as an answer (DC-20, DC-21)
+
+**Symptom:** with the candidate prompt `answer_v2`, refusal fell from 1.000 to 0.818: two
+questions the docs do not answer (G51 Spring Cloud Gateway, G70 Resilience4j) counted as
+answered.
+
+**How it was found:** reading the two answers behind the drop. The model did refuse, with the
+exact not-found sentence, and then added "The provided sources do not mention ...".
+
+**Cause:** `parse_answer` recognised a refusal only when the whole answer was that sentence.
+The new prompt's rule to say what the sources do not cover leaked into refusals.
+
+**Fix:** a refusal is now an answer that starts with the not-found sentence and cites nothing.
+One that goes on to cite sources states facts from them, so it stays an answer and its
+citations are checked. `answer_v2` was still rejected, because its faithfulness fell below
+the rule fixed before the runs.
+
+**Guard:** `test_not_found_sentence_followed_by_an_explanation_without_citations_is_a_refusal`
+and `test_not_found_sentence_followed_by_cited_claims_is_an_answer` in
+`tests/test_prompt_and_citations.py`.
+
+## 8. One empty judge reply hid the eval gate's result (DC-22)
+
+**Symptom:** the first run of the broken-prompt demo in CI failed before the gate: no
+thresholds and no list of worse questions in the job summary.
+
+**How it was found:** the job log ended with `EmptyCompletionError` from the judge.
+
+**Cause:** grading one of the long, unsourced answers, the judge model used its whole output
+budget on reasoning and returned no text. `calibrate` already counted such a reply as a judge
+error, but the answer evals did not, so one bad reply stopped the whole run.
+
+**Fix:** `Judge.grade` turns an empty reply into a judge error for both callers. A judge error
+stays in the report, is counted and is left out of the average.
+
+**Guard:** a test in `tests/test_judge.py` for an empty judge reply. The demo's second run reached the gate and
+failed it on faithfulness 0.353 and refusal 0.364.
+
+## 9. A check script deleted the production chunks (DC-24)
+
+**Symptom:** after a check meant to prove that the service's database role cannot delete
+rows, the `chunks` table in Neon was empty.
+
+**How it was found:** the check printed "delete was allowed" and a count of 0, and the
+`current_user` it printed was the owner role, not the read-only one.
+
+**Cause:** the script was run with the owner's URL instead of the read-only role's, and it ran
+the `DELETE` inside psycopg's `with connect()` block, expecting a rollback at the end. psycopg 3
+commits when that block ends without an exception.
+
+**Fix:** a second ingest without `--reset`. All 518 embeddings came from the cache, so it cost
+nothing and took seconds.
+
+**Guard:** checks against a real database must be unable to change data: they use
+`autocommit=True` with `transaction(force_rollback=True)`, a `WHERE false` on any write, and
+stop unless `current_user` is the expected role. The service itself connects with a role that
+has only `SELECT` on `chunks` (`docs/deploy.md`).

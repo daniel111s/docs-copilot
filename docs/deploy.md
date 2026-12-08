@@ -115,4 +115,6 @@ curl -s -X POST "<service URL>/ask" -H 'content-type: application/json' -d '{"qu
 
 The URL is public and has no authentication (out of scope), so anyone can spend the LLM budget.
 What limits it: at most one instance, questions of at most `MAX_QUESTION_CHARS` characters, and a
-credit limit on the OpenRouter key (set one, for example $5, in OpenRouter's key settings).
+credit limit on the OpenRouter key. The service shares one key with the evals in CI, which has a
+$20 limit; the accepted worst case is that abuse spends what is left of it and the eval gate stops
+until the limit is raised. A separate key with its own small limit would isolate the two.

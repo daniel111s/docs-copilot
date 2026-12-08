@@ -986,6 +986,9 @@ the client. `evals/readme_tables.py` prints the README tables from the reports.
   20:39:40.9, the Python process at 20:39:57.9 (about 17 s for the image and the imports), and
   the app is ready at 20:39:58.9 (about 1 s, database pool and tracing included). Startup of the
   container, not the database, is the part worth shortening later.
+  **Update (DC-26):** two more cold starts of the same code took 13.4 s and 6.9 s, so 18 s was
+  the slow end of a wide range, not a fixed cost (see "Cold start: the anthropic SDK left out of
+  the API").
 
 **Decision:** the default stays `vector`. Switching to a rerank variant changes retrieval, so it
 needs the paired comparison with repeated runs and `evals/bootstrap.py`, which this task does not
@@ -995,3 +998,45 @@ cover. The README reports all four rows and says which one is deployed.
 - Latency from the answer eval reports: they time only the model call, not retrieval, the
   network or Cloud Run.
 - Latency from Cloud Run request logs: server-side only, and not reproducible from this repo.
+
+## Cold start: the anthropic SDK left out of the API, startup timed in the log (DC-26)
+
+**What:** `generation/llm_client.py` imports the `anthropic` SDK only where a Claude client is
+built or used. The SDK is the fallback judge client and the API never calls it, but the import at
+the top of the module took about 0.9 s of the API's 1.1 s of imports on a Mac. `service.start` now
+logs `import_ms` (from the first import of the package) and a new `service.ready` logs
+`startup_ms` (prompt, tracing, database pool, clients), so a cold start splits into container,
+imports and app startup.
+
+**Results** (Cloud Run, 1 vCPU, startup CPU boost on in both; times from the Cloud Run log, instance
+start to app ready):
+
+| Code | Start reason | Instance start to uvicorn | of which imports | App startup | Total |
+|---|---|---|---|---|---|
+| before | deployment | 10.5 s | - | 2.9 s | 13.4 s |
+| before | first request after idle | 17.0 s | - | 1.0 s | 18.1 s |
+| before | first request after idle | 5.6 s | - | 1.3 s | 6.9 s |
+| after | deployment | 4.8 s | 3.5 s | 1.1 s | 5.9 s |
+| after | first request after idle | 4.6 s | 3.2 s | 1.1 s | 5.7 s |
+| after | first request after idle | 4.4 s | 3.1 s | 1.0 s | 5.4 s |
+
+- Locally the import of `docs_copilot.api.main` fell from 1.1 s to 0.42 s.
+- On Cloud Run the three starts after the change took 5.4-5.9 s; the three before took 6.9-18.1 s.
+  With three starts on each side this shows a narrower range, not a measured mean improvement:
+  the slow starts before the change were mostly time before Python ran, which the change does not
+  touch, and could have been platform noise.
+- The imports are still about 3.2 s on Cloud Run, eight times the local time. They are now the
+  largest part of a cold start; the container and interpreter take about 1.3 s.
+- Startup CPU boost was already on: `gcloud run deploy` enabled it when the service was created.
+
+**Stopped here.** Shortening the remaining imports (FastAPI, pydantic, OpenTelemetry, psycopg)
+would mean lazy imports across the service for about a second or two of a cold start that only
+the first visitor after an idle period sees. The project is about answer quality, so this is
+not pursued.
+
+**Alternatives considered:**
+- `min-instances=1`: no cold start at all, but one instance billed all the time for a demo
+  service.
+- Removing ingestion-only packages (`tokenizers`, `beautifulsoup4`) from the image: Cloud Run
+  streams images, so a smaller image is not a measured gain here, and the API does not import them.
+- More cold-start samples by forcing deployments: more precise, but not worth more tooling.

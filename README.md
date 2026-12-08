@@ -78,9 +78,9 @@ Cloud Run with 1 vCPU and 512 MiB, scaling to zero. 68 questions sent one after 
 
 | p50 | p95 | cold start | answer model cost |
 |---|---|---|---|
-| 888 ms | 1388 ms | about 18 s | about $0.001 per question |
+| 888 ms | 1388 ms | about 6 s | about $0.001 per question |
 
-p50 and p95 are over 67 requests on a running instance. The cold start is the first request after the service scaled to zero, almost all of it container start rather than app or database ([details](docs/decisions.md#results-for-the-readme-every-variant-answered-latency-measured-on-the-public-url-dc-25)). Long answers cost more, like the $0.0023 example above.
+p50 and p95 are over 67 requests on a running instance. The cold start is the first request after the service scaled to zero: about 6 s (three starts, 5.4-5.9 s from instance start to app ready), about 3 s of it Python imports and 1 s app startup. Before the API stopped importing an unused SDK, three starts took 6.9-18.1 s; that is too few to credit the change with all of the difference ([details](docs/decisions.md#cold-start-the-anthropic-sdk-left-out-of-the-api-startup-timed-in-the-log-dc-26)). Long answers cost more, like the $0.0023 example above.
 
 ## How it works
 
@@ -146,7 +146,7 @@ Each failure is written up in [docs/failure-modes.md](docs/failure-modes.md) wit
 - One run per variant and one reviewer for the labels, so small differences are within noise.
 - Spring Boot 3.5 reference docs only, English only, single-turn questions.
 - The public endpoint has no authentication. Spend is capped by one instance, a 1000-character question limit and a credit limit on the model API key.
-- The cold start of about 18 s is the price of scaling to zero.
+- A cold start of about 6 s is the price of scaling to zero.
 
 ## Run it locally
 

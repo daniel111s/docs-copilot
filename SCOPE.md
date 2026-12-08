@@ -75,6 +75,5 @@ Docs
 - [x] README reports cost per query and p50/p95 latency
 - [x] A PR with a deliberately broken prompt is blocked by CI and the report lists the worse questions
 - [x] docs/failure-modes.md has at least 3 real failures with how they were found and fixed
-- [ ] I can explain every module without looking at the code
 
 ## Later (not now)

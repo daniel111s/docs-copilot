@@ -42,6 +42,11 @@ postgresql://<role>:<password>@<endpoint>.eu-central-1.aws.neon.tech/docs_copilo
 
 Region: `europe-west3` (Frankfurt), next to the database.
 
+The first set (project `docs-copilot-517117`, 2026-12-08) was created by hand in the Google Cloud
+console with exactly these settings; moving it to Terraform in `ai-platform-infra` (with
+`terraform import`) is still to do. The Cloud Run service was created with Google's sample image
+`us-docker.pkg.dev/cloudrun/container/hello`, which the first run of `deploy.yml` replaces.
+
 - **Artifact Registry**: a Docker repository, with a cleanup policy that keeps the last 3 images
   (the free tier is 0.5 GB of storage).
 - **Secret Manager**: one secret each, names fixed by `deploy.yml`:

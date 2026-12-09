@@ -74,13 +74,14 @@ The first rubric failed good answers for missing minor details; splitting the re
 
 ## Cost and latency
 
-Cloud Run with 1 vCPU and 512 MiB, scaling to zero. 68 questions sent one after another to the public URL:
+Cloud Run with 1 vCPU and 512 MiB, scaling to zero. Golden v2 questions sent one after another to the public URL:
 
-| p50 | p95 | cold start | answer model cost |
-|---|---|---|---|
-| 888 ms | 1388 ms | about 6 s | about $0.001 per question |
+| Variant | Requests | p50 | p95 | cold start | answer model cost |
+|---|---|---|---|---|---|
+| vector | 67 | 888 ms | 1388 ms | about 6 s | about $0.001 per question |
+| vector_rerank (deployed) | 9 | 1344 ms | 1838 ms | - | about $0.001 per question |
 
-p50 and p95 are over 67 requests on a running instance. The cold start is the first request after the service scaled to zero: about 6 s (three starts, 5.4-5.9 s from instance start to app ready), about 3 s of it Python imports and 1 s app startup. Before the API stopped importing an unused SDK, three starts took 6.9-18.1 s; that is too few to credit the change with all of the difference ([details](docs/decisions.md#cold-start-the-anthropic-sdk-left-out-of-the-api-startup-timed-in-the-log-dc-26)). Long answers cost more, like the $0.0023 example above.
+p50 and p95 are over requests on a running instance. The reranker adds one call to Voyage: on the same 9 questions the median retrieval time went from 203 ms to 590 ms and the median total from 904 ms to 1344 ms. With 9 requests the rerank p95 is close to the slowest one, a rough figure. The rerank call itself costs about $0.0015 per question on top of the answer model. The cold start is the first request after the service scaled to zero: about 6 s (three starts, 5.4-5.9 s from instance start to app ready), about 3 s of it Python imports and 1 s app startup. Before the API stopped importing an unused SDK, three starts took 6.9-18.1 s; that is too few to credit the change with all of the difference ([details](docs/decisions.md#cold-start-the-anthropic-sdk-left-out-of-the-api-startup-timed-in-the-log-dc-26)). Long answers cost more, like the $0.0023 example above.
 
 ## How it works
 

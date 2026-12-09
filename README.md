@@ -62,7 +62,7 @@ Correctness stayed at 0.745, the same as on `main`: answers from general knowled
 
 ## Can the judge be trusted?
 
-Answers are graded by an LLM judge, so the judge was graded first. 50 answers were labelled pass or fail: a model drafted the labels without seeing the judge's verdicts, and I reviewed and corrected every one. Each candidate judge then graded the same 50 answers. Agreement is Cohen's kappa (1 is perfect, 0 is chance) with a 95% bootstrap interval:
+Answers are graded by an LLM judge, so the judge was graded first. 50 answers were labelled pass or fail: a model drafted the labels without seeing the judge's verdicts, and I reviewed every one and kept all 100 verdicts as drafted. Each candidate judge then graded the same 50 answers. Agreement is Cohen's kappa (1 is perfect, 0 is chance) with a 95% bootstrap interval:
 
 | Judge setup | correctness kappa |
 |---|---|
@@ -145,6 +145,7 @@ Each failure is written up in [docs/failure-modes.md](docs/failure-modes.md) wit
 ## Limitations
 
 - One run per variant and one reviewer for the labels, so small differences are within noise.
+- The calibration labels are a model's drafts that I reviewed without changing any. Reviewing a draft can anchor on it, so the judge's kappa may partly measure agreement with that model; labelling a sample blind, without the drafts, would check it.
 - Spring Boot 3.5 reference docs only, English only, single-turn questions.
 - The public endpoint has no authentication. Spend is capped by one instance, a 1000-character question limit and a credit limit on the model API key.
 - A cold start of about 6 s is the price of scaling to zero.

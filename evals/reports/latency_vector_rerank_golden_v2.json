@@ -1,0 +1,121 @@
+{
+  "metadata": {
+    "url": "https://docs-copilot-196505111466.europe-west3.run.app",
+    "golden": "evals/golden/golden_v2.jsonl",
+    "golden_sha256": "7d4af8da5141fa3607ca5585e3aa7eb2c76157fa58553c7c99c9c27311ed4d61",
+    "git_commit": "52efb8430d732a01cee0c58db74bb774ff76338e",
+    "created_at": "2026-12-09T07:07:49+00:00"
+  },
+  "summary": {
+    "requests": 10,
+    "errors": 0,
+    "first_request_ms": 9088.2,
+    "warm_requests": 9,
+    "p50_ms": 1344.5,
+    "p95_ms": 1838.2,
+    "mean_cost_usd": 0.00116059,
+    "total_cost_usd": 0.0116059
+  },
+  "questions": [
+    {
+      "id": "G01",
+      "status": 200,
+      "latency_ms": 9088.2,
+      "retrieval_ms": 719.8045390000001,
+      "llm_ms": 1274.5791769999996,
+      "cost_usd": 0.0012583,
+      "answered": true,
+      "error": null
+    },
+    {
+      "id": "G02",
+      "status": 200,
+      "latency_ms": 1838.2,
+      "retrieval_ms": 612.3129709999997,
+      "llm_ms": 1182.9468489999986,
+      "cost_usd": 0.0015488,
+      "answered": true,
+      "error": null
+    },
+    {
+      "id": "G03",
+      "status": 200,
+      "latency_ms": 1344.5,
+      "retrieval_ms": 549.9425789999997,
+      "llm_ms": 746.4926599999994,
+      "cost_usd": 0.0010318,
+      "answered": false,
+      "error": null
+    },
+    {
+      "id": "G04",
+      "status": 200,
+      "latency_ms": 1270.0,
+      "retrieval_ms": 477.0235290000002,
+      "llm_ms": 749.2146340000012,
+      "cost_usd": 0.0007239,
+      "answered": true,
+      "error": null
+    },
+    {
+      "id": "G05",
+      "status": 200,
+      "latency_ms": 1767.7,
+      "retrieval_ms": 590.1174429999987,
+      "llm_ms": 1136.563088999999,
+      "cost_usd": 0.0016637,
+      "answered": true,
+      "error": null
+    },
+    {
+      "id": "G09",
+      "status": 200,
+      "latency_ms": 1158.6,
+      "retrieval_ms": 477.548144,
+      "llm_ms": 636.7046060000004,
+      "cost_usd": 0.0008521,
+      "answered": false,
+      "error": null
+    },
+    {
+      "id": "G10",
+      "status": 200,
+      "latency_ms": 1788.1,
+      "retrieval_ms": 913.730503,
+      "llm_ms": 831.2190279999995,
+      "cost_usd": 0.0011833,
+      "answered": true,
+      "error": null
+    },
+    {
+      "id": "G11",
+      "status": 200,
+      "latency_ms": 1342.3,
+      "retrieval_ms": 607.0239489999984,
+      "llm_ms": 690.9396640000018,
+      "cost_usd": 0.0009485,
+      "answered": true,
+      "error": null
+    },
+    {
+      "id": "G12",
+      "status": 200,
+      "latency_ms": 1186.7,
+      "retrieval_ms": 522.9052299999992,
+      "llm_ms": 622.0686959999995,
+      "cost_usd": 0.0011718,
+      "answered": true,
+      "error": null
+    },
+    {
+      "id": "G13",
+      "status": 200,
+      "latency_ms": 1833.6,
+      "retrieval_ms": 930.0009329999988,
+      "llm_ms": 824.7841040000026,
+      "cost_usd": 0.0012237,
+      "answered": true,
+      "error": null
+    }
+  ]
+}

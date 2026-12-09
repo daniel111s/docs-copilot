@@ -1090,3 +1090,29 @@ check.
   question, so nothing to gain.
 - A significance test (McNemar) on the pass/fail pairs: answers yes or no, while the interval
   also shows how large the gain may be.
+
+## Latency of vector_rerank on the public URL (DC-28)
+
+**What:** `evals/latency_probe.py --limit 10` against the deployed service after the switch to
+`vector_rerank` (2026-12-09), about $0.01 for the answer model. The report is
+`evals/reports/latency_vector_rerank_golden_v2.json`; `latency_golden_v2.json` keeps the 68-question
+`vector` run from DC-25.
+
+**Result:** the first request took 9.1 s (the service had been idle since the deploy, so a cold
+start plus the answer). Over the next 9 requests p50 1344 ms and p95 1838 ms. On the same 9
+questions in the DC-25 run (`vector`):
+
+| | median total | median retrieval | median model call |
+|---|---|---|---|
+| vector (DC-25) | 904 ms | 203 ms | 616 ms |
+| vector_rerank | 1344 ms | 590 ms | 749 ms |
+
+The reranker adds about 0.4 s to retrieval. The model call difference is two runs a day apart on a
+shared provider, not something the reranker causes.
+
+**Decision:** the README shows both rows and the number of requests behind each. About 0.4 s more
+per answer is the price of +0.13 correctness (DC-27).
+
+**Alternatives considered:**
+- All 68 questions, as in DC-25: a tighter p95 for about $0.15 more in rerank and answer calls;
+  10 questions answer the question that matters here, how much the reranker adds.
